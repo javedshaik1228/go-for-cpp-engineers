@@ -58,6 +58,10 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - javascripts/pomodoro-core.js
+  - javascripts/pomodoro.js
+
 markdown_extensions:
   - abbr
   - admonition

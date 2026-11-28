@@ -26,3 +26,7 @@ site-serve: venv ## Preview at http://localhost:8000/go-for-cpp-engineers/ with 
 .PHONY: site-build
 site-build: venv ## Build the site into ./site and fail on broken links or snippets
 	$(ZENSICAL) build --clean --strict
+
+.PHONY: test-js
+test-js: ## Run the Pomodoro timer unit tests (Node 20+)
+	node --test tests/js/*.test.js
