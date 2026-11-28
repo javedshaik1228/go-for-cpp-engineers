@@ -70,8 +70,8 @@ A second group, linked to the first:
 
 ## Code you can trust
 
-Longer code on the site is included at build time from files that CI
-compiles and tests, so it can't drift from what actually runs. If an included
+Longer code on the site is included at build time from files that
+`make check` compiles and tests, so it can't drift from what actually runs. If an included
 file is renamed or deleted, the site build fails. This program comes from
 `examples/hello/main.go`:
 
@@ -108,7 +108,7 @@ Try first, then open them.
 
 ??? success "Reference solution"
     The full solution for the milestone, also pulled from
-    `solutions/dayNN/`. It's the code CI tests on every push.
+    `solutions/dayNN/`. It's the code `make check` tests.
 
 ??? note "Model answer"
     Under each drill: what the interviewer is testing, a senior-level answer

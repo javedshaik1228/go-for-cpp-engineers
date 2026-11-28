@@ -20,7 +20,7 @@ $(VENV)/.installed: requirements-docs.txt
 venv: $(VENV)/.installed ## Create the local Python venv with the pinned site toolchain
 
 .PHONY: site-serve
-site-serve: venv ## Preview at http://localhost:8000/go-for-cpp-engineers/ with live reload
+site-serve: venv ## Serve the course at http://localhost:8000/ with live reload
 	$(ZENSICAL) serve
 
 .PHONY: site-build

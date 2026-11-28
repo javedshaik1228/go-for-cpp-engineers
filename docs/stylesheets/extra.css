@@ -1,4 +1,302 @@
-/* Site-wide tweaks. Colors come from theme variables so both schemes work. */
+/* Site-wide styles. Colors come from theme variables so both schemes work. */
+
+/* ---- Theme: "espresso and tomato" ----------------------------------------
+ * Warm paper pages, an espresso-ink header, and a tomato accent that matches
+ * the Pomodoro timer. Dark mode is warm charcoal rather than blue-grey.
+ */
+:root {
+  --tomato: #e4572e;
+  --tomato-deep: #b93d1b;
+  --tomato-soft: #ff9a76;
+  --espresso: #2b211c;
+  --espresso-deep: #1d1612;
+  --cream: #fdf6ec;
+}
+
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: var(--espresso);
+  --md-primary-fg-color--light: #4a3a31;
+  --md-primary-fg-color--dark: var(--espresso-deep);
+  --md-primary-bg-color: var(--cream);
+  --md-primary-bg-color--light: hsla(36, 80%, 96%, 0.72);
+}
+
+[data-md-color-accent="custom"] {
+  --md-accent-fg-color: var(--tomato);
+  --md-accent-fg-color--transparent: hsla(14, 77%, 54%, 0.12);
+  --md-accent-bg-color: #ffffff;
+  --md-accent-bg-color--light: hsla(0, 0%, 100%, 0.7);
+}
+
+/* Light: paper, ink, terracotta links, warm syntax colors. */
+[data-md-color-scheme="default"][data-md-color-primary="custom"] {
+  --md-default-fg-color: hsla(20, 22%, 12%, 0.92);
+  --md-default-fg-color--light: hsla(20, 14%, 18%, 0.66);
+  --md-default-fg-color--lighter: hsla(20, 14%, 18%, 0.34);
+  --md-default-fg-color--lightest: hsla(20, 14%, 18%, 0.09);
+  --md-default-bg-color: #fbf7f0;
+  --md-default-bg-color--light: hsla(38, 50%, 96%, 0.7);
+  --md-default-bg-color--lighter: hsla(38, 50%, 96%, 0.3);
+  --md-default-bg-color--lightest: hsla(38, 50%, 96%, 0.12);
+  --md-typeset-color: var(--md-default-fg-color);
+  --md-typeset-a-color: var(--tomato-deep);
+  --md-typeset-mark-color: hsla(36, 100%, 60%, 0.35);
+  --md-typeset-table-color: hsla(20, 14%, 18%, 0.12);
+  --md-typeset-table-color--light: hsla(36, 40%, 88%, 0.5);
+
+  --md-code-bg-color: #f3ebdf;
+  --md-code-fg-color: #3b302a;
+  --md-code-hl-color: hsla(36, 100%, 55%, 1);
+  --md-code-hl-color--light: hsla(36, 100%, 55%, 0.16);
+  --md-code-hl-keyword-color: #b5381a;
+  --md-code-hl-string-color: #4d7c0f;
+  --md-code-hl-name-color: var(--md-code-fg-color);
+  --md-code-hl-function-color: #8f4a12;
+  --md-code-hl-number-color: #a16207;
+  --md-code-hl-constant-color: #9d174d;
+  --md-code-hl-special-color: #be185d;
+  --md-code-hl-operator-color: #6b5e53;
+  --md-code-hl-punctuation-color: #6b5e53;
+  --md-code-hl-comment-color: #8c7f72;
+  --md-code-hl-generic-color: #6b5e53;
+  --md-code-hl-variable-color: #7a4a2a;
+
+  --md-footer-bg-color: var(--espresso);
+  --md-footer-bg-color--dark: var(--espresso-deep);
+  --md-footer-fg-color: var(--cream);
+}
+
+/* Dark: warm charcoal (hue 24), espresso header, peach links. */
+[data-md-color-scheme="slate"] {
+  --md-hue: 24;
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+  --md-primary-fg-color: #2a201a;
+  --md-primary-fg-color--dark: #1a1411;
+  --md-default-bg-color: hsla(24, 12%, 11%, 1);
+  --md-typeset-a-color: var(--tomato-soft);
+
+  --md-code-bg-color: hsla(24, 12%, 15%, 1);
+  --md-code-fg-color: #e9dfd3;
+  --md-code-hl-keyword-color: #ff8a65;
+  --md-code-hl-string-color: #a3c26a;
+  --md-code-hl-name-color: var(--md-code-fg-color);
+  --md-code-hl-function-color: #f2b880;
+  --md-code-hl-number-color: #e7b75f;
+  --md-code-hl-constant-color: #f38fb1;
+  --md-code-hl-special-color: #f38fb1;
+  --md-code-hl-operator-color: #c7b8a8;
+  --md-code-hl-punctuation-color: #c7b8a8;
+  --md-code-hl-comment-color: #9a8c7e;
+  --md-code-hl-generic-color: #c7b8a8;
+  --md-code-hl-variable-color: #e0a98a;
+
+  --md-footer-bg-color: #221a15;
+  --md-footer-bg-color--dark: #19130f;
+}
+
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+  --md-accent-fg-color: var(--tomato-soft);
+  --md-accent-fg-color--transparent: hsla(15, 100%, 73%, 0.12);
+  --md-accent-bg-color: #1d1612;
+}
+
+/* Typography: firmer headings than the theme's light-weight default. */
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.md-typeset h2 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.md-typeset h2::before {
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-right: 0.45em;
+  border-radius: 0.12em;
+  background-color: var(--md-accent-fg-color);
+  vertical-align: 0.12em;
+  content: "";
+}
+
+.md-typeset h3 {
+  font-weight: 600;
+}
+
+/* Header and top tabs: a tomato underline marks where you are. */
+.md-header__title {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.md-tabs__item--active .md-tabs__link {
+  color: var(--md-primary-bg-color);
+  box-shadow: inset 0 -2px 0 var(--md-accent-fg-color);
+}
+
+.md-tabs__link {
+  padding-bottom: 0.25rem;
+}
+
+/* Content tabs (C++ / Go): tomato indicator. */
+.js .md-typeset .tabbed-labels::before {
+  background: var(--md-accent-fg-color);
+}
+
+.md-typeset .tabbed-labels > label:hover {
+  color: var(--md-accent-fg-color);
+}
+
+/* Home page: the 14-day map as two rows of numbered cards. */
+.md-typeset .day-map {
+  display: grid;
+  gap: 1rem;
+  margin: 1em 0 1.5em;
+}
+
+.md-typeset .day-map__label {
+  margin: 0 0 0.4rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.md-typeset ol.day-map__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset ol.day-map__days > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.5rem 0.55rem 0.6rem;
+  border-top: 0.15rem solid var(--md-accent-fg-color);
+  border-radius: 0.3rem;
+  background-color: var(--md-code-bg-color);
+  font-size: 0.64rem;
+  line-height: 1.35;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+
+.md-typeset ol.day-map__days > li > b {
+  color: var(--md-accent-fg-color);
+  font-family: var(--md-code-font-family);
+  font-size: 0.8rem;
+}
+
+/* Secondary buttons: theme default uses the header color, which vanishes in
+ * dark mode. */
+.md-typeset .md-button:not(.md-button--primary) {
+  color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color--lighter);
+}
+
+.md-typeset .md-button:not(.md-button--primary):hover,
+.md-typeset .md-button:not(.md-button--primary):focus {
+  color: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+  background-color: transparent;
+}
+
+@media screen and (max-width: 60em) {
+  .md-typeset ol.day-map__days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 30em) {
+  .md-typeset ol.day-map__days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Callouts in the same warm family (the theme defaults include cyan).
+ * warning = "C++ instinct" (tomato), info = internals (sage),
+ * tip = hints and production notes (mustard), success = solutions (leaf),
+ * example = tests (rosewood), note = model answers (plum). */
+.md-typeset .admonition.warning, .md-typeset details.warning { border-color: #e4572e; }
+.md-typeset .warning > .admonition-title, .md-typeset .warning > summary { background-color: hsla(14, 77%, 54%, 0.1); }
+.md-typeset .warning > .admonition-title::before, .md-typeset .warning > summary::before { background-color: #e4572e; }
+
+.md-typeset .admonition.info, .md-typeset details.info { border-color: #4f8a74; }
+.md-typeset .info > .admonition-title, .md-typeset .info > summary { background-color: hsla(157, 27%, 43%, 0.1); }
+.md-typeset .info > .admonition-title::before, .md-typeset .info > summary::before { background-color: #4f8a74; }
+
+.md-typeset .admonition.tip, .md-typeset details.tip { border-color: #c29b0c; }
+.md-typeset .tip > .admonition-title, .md-typeset .tip > summary { background-color: hsla(47, 88%, 40%, 0.1); }
+.md-typeset .tip > .admonition-title::before, .md-typeset .tip > summary::before { background-color: #c29b0c; }
+
+.md-typeset .admonition.success, .md-typeset details.success { border-color: #4c9a2a; }
+.md-typeset .success > .admonition-title, .md-typeset .success > summary { background-color: hsla(102, 57%, 38%, 0.1); }
+.md-typeset .success > .admonition-title::before, .md-typeset .success > summary::before { background-color: #4c9a2a; }
+
+.md-typeset .admonition.example, .md-typeset details.example { border-color: #b5476b; }
+.md-typeset .example > .admonition-title, .md-typeset .example > summary { background-color: hsla(340, 44%, 49%, 0.1); }
+.md-typeset .example > .admonition-title::before, .md-typeset .example > summary::before { background-color: #b5476b; }
+
+.md-typeset .admonition.note, .md-typeset details.note { border-color: #8e5a9b; }
+.md-typeset .note > .admonition-title, .md-typeset .note > summary { background-color: hsla(288, 26%, 48%, 0.1); }
+.md-typeset .note > .admonition-title::before, .md-typeset .note > summary::before { background-color: #8e5a9b; }
+
+/* Fold chevrons follow the callout color. */
+.md-typeset .warning > summary::after { color: #e4572e; }
+.md-typeset .info > summary::after { color: #4f8a74; }
+.md-typeset .tip > summary::after { color: #c29b0c; }
+.md-typeset .success > summary::after { color: #4c9a2a; }
+.md-typeset .example > summary::after { color: #b5476b; }
+.md-typeset .note > summary::after { color: #8e5a9b; }
+
+.md-typeset .admonition, .md-typeset details {
+  border-width: 0 0 0 0.2rem;
+  border-radius: 0.35rem;
+}
+
+/* Buttons on the home page. */
+.md-typeset .md-button {
+  border-radius: 0.4rem;
+}
+
+.md-typeset .md-button--primary {
+  color: #ffffff;
+  border-color: var(--tomato);
+  background-color: var(--tomato);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus {
+  border-color: var(--tomato-deep);
+  background-color: var(--tomato-deep);
+}
+
+/* Code blocks: slightly rounded, like index cards. */
+.md-typeset pre > code,
+.md-typeset .highlight {
+  border-radius: 0.35rem;
+}
+
+/* Tables: header row tinted, no heavy borders. */
+.md-typeset table:not([class]) {
+  border-radius: 0.35rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--md-default-fg-color--lightest);
+}
 
 /* ---- Pomodoro timer (header widget) ------------------------------------ */
 .pomodoro {

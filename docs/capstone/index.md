@@ -1,3 +1,150 @@
-# Capstone: payd
+# Capstone: `payd`
 
-The payments and double-entry ledger service you build across the course.
+`payd` is a small payments service with a double-entry ledger. Merchants call
+it to take payments; it checks risk, asks a bank to authorize the charge,
+records money movements in a ledger, and notifies the merchant through signed
+webhooks. You build it one milestone per day, and every milestone exists to
+make one senior-level Go topic concrete.
+
+## Payments in five minutes
+
+You don't need payments experience; these are the only terms the course uses.
+
+Merchant
+:   A business that accepts payments through `payd`. Each merchant has an API
+    key, a webhook URL and a webhook signing secret.
+
+Authorization
+:   The bank reserves the customer's funds. **No money moves yet.** An
+    authorization can be captured later, or voided.
+
+Capture
+:   Claims authorized funds, fully or partly. This is when `payd` records
+    money movements in the ledger. A payment created with `capture: true`
+    (the default) authorizes and captures in one call.
+
+Void
+:   Cancels an authorization that was never captured.
+
+Refund
+:   Returns captured money, fully or in parts, never more than was captured.
+
+Acquirer
+:   The merchant's bank, which talks to card networks. `payd` routes each
+    charge to one of several simulated acquirers over gRPC.
+
+Risk check
+:   Fraud scoring before authorization (amount, velocity, device signals).
+    `payd` asks several simulated risk services in parallel. They only read
+    data, which is what makes it safe to send a duplicate request to a second
+    replica when the first is slow (hedging).
+
+Idempotency key
+:   A client-chosen unique key on each request that moves money. If the
+    client retries after a timeout, `payd` returns the original result instead
+    of charging twice.
+
+Double-entry ledger
+:   Every money movement is an **entry** made of **postings** to accounts,
+    and the postings of an entry sum to zero per currency (debits equal
+    credits). Balances are never stored as the source of truth; they're the
+    sum of postings. That single invariant catches whole classes of bugs.
+
+A captured ¥10,000 payment with a 3% fee posts one entry:
+
+| Account | Debit | Credit |
+|---|---:|---:|
+| `acquirer:a1:receivable` (asset: the acquirer owes us) | ¥10,000 | |
+| `merchant:m42:payable` (liability: we owe the merchant) | | ¥9,700 |
+| `revenue:fees` | | ¥300 |
+
+Debits (¥10,000) equal credits (¥9,700 + ¥300). A refund posts the mirror
+image, so the invariant holds after every entry.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  M[Merchant client] -->|REST, API key, Idempotency-Key| API[payd HTTP API]
+  API --> PS[Payment service]
+  PS -->|gRPC fan-out, deadline, hedging| RISK[Risk sims]
+  PS -->|gRPC, breaker per bank, keyed retries| ACQ[Acquirer sims]
+  PS -->|one tx with postings and outbox| PG[(Postgres)]
+  API -.->|rate limit, L2 cache| RD[(Redis)]
+  PG --> RELAY[Outbox relay]
+  RELAY --> BRK[In-memory partitioned broker]
+  BRK --> WH[Webhook dispatcher pool]
+  WH -->|HMAC-signed POST| SINK[Webhook sink]
+  ADM["Admin on localhost: metrics, pprof, probes"] -.- API
+```
+
+Two calls that look alike are handled very differently, and that difference is
+a favorite interview topic (Day 9):
+
+- **Risk checks** are reads. `payd` fans out to every checker with a deadline,
+  caps concurrency, and hedges slow ones: a second request to another replica
+  after a delay, first answer wins.
+- **Authorizations** move money. They're never hedged. They're retried only
+  on errors that are safe to retry, always with the **same idempotency key**,
+  with backoff and jitter, behind a circuit breaker per acquirer.
+
+## Payment lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Created
+  Created --> Declined: risk rejects
+  Created --> Authorized: bank approves
+  Created --> Failed: bank declines or all banks down
+  Authorized --> Captured
+  Authorized --> Voided
+  Captured --> PartiallyRefunded
+  Captured --> Refunded
+  PartiallyRefunded --> Refunded
+```
+
+Day 3 encodes this as a transition table, so an illegal move like
+`Refunded → Captured` is a typed error instead of a silent corruption.
+
+## Packages and when they appear
+
+Module path in the course repo: `example.com/payd` (yours will differ; the
+sync script rewrites it).
+
+| Package | Day | Responsibility |
+|---|---|---|
+| `internal/money` | 1 | `Amount` as int64 minor units plus ISO 4217 currency; overflow-checked math |
+| `internal/ledger` | 2–5 | Accounts, entries, postings, balances, history iterator; `Store` interface and in-memory store (made concurrency-safe on Day 5) |
+| `internal/payment` | 3, 8 | Status and transition table (Day 3); `Service` orchestration (Day 8) |
+| `internal/risk` | 5–6, 9 | Checker interface, fan-out engine with deadlines and hedging; gRPC adapter on Day 9 |
+| `internal/workpool` | 6 | Generic bounded worker pool, reused by webhooks |
+| `internal/cache` | 7 | Generic LRU + TTL cache with a singleflight loader |
+| `internal/merchant` | 7 | Merchant directory: hashed API keys, webhook secrets, settings |
+| `internal/ratelimit` | 8 | Per-merchant token bucket (Redis GCRA as Day 11 stretch) |
+| `internal/httpapi` | 8 | Routes, JSON, problem responses, middleware |
+| `internal/obs` | 8–9 | slog setup, Prometheus metrics, OpenTelemetry tracing |
+| `cmd/payd` | 8 | The service binary and its admin server |
+| `proto/risk/v1`, `proto/acquirer/v1` | 9 | Protobuf APIs and generated code |
+| `internal/breaker` | 9 | Circuit breaker on atomics |
+| `internal/acquirer` | 9 | Bank routing with backoff, jitter and keyed retries |
+| `cmd/sim` | 9, 13 | Risk and acquirer simulators; webhook sink |
+| `migrations/`, `internal/pgstore` | 10 | Schema and the Postgres store on pgxpool |
+| `internal/storetest`, `internal/testdb` | 10 | Store conformance suite; Postgres for tests (env var or testcontainers) |
+| `internal/idempotency` | 11 | Keys, request fingerprints, recovery points |
+| `internal/testredis` | 11 | Redis for tests |
+| `internal/outbox`, `internal/broker` | 12 | Outbox relay; partitioned in-memory broker with consumer groups |
+| `internal/webhook` | 12–13 | Delivery jobs, signing, dispatcher with retries and DLQ |
+| `internal/app` | 13 | Startup order and graceful shutdown |
+| `internal/memlimit`, `internal/chaos` | 14 | cgroup-aware `GOMEMLIMIT`; fault injection behind a build tag |
+
+Amounts in tests use JPY (no minor unit), INR, SAR, AED and USD (two decimal
+places), matching the regions of the companies on your list.
+
+## Running it
+
+From Day 8 on, `go run ./cmd/payd` starts the service with in-process fakes
+for banks and risk checks; from Day 9 the simulators run as their own
+processes, and from Day 10 Postgres and Redis come from `make deps-up`. Each
+day page has the exact commands for that day's demo.
+
+Next: the [API](api.md) and the [security notes](security.md).
