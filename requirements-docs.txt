@@ -1,0 +1,18 @@
+# Site toolchain, pinned exactly (pip install -r requirements-docs.txt).
+# Built with Zensical, which reads the Material-style mkdocs.yml.
+#
+# Fallback (only if a needed feature breaks under Zensical): replace the
+# zensical/zensical-ui lines with
+#   mkdocs-material==9.8.2
+# and build with `mkdocs build --strict` using the same mkdocs.yml.
+zensical==0.1.4
+zensical-ui==0.0.44
+click==8.5.1
+Jinja2==3.1.6
+Markdown==3.11.4
+MarkupSafe==3.0.4
+pathspec==1.1.1
+Pygments==2.21.0
+pymdown-extensions==13.1.2
+PyYAML==6.0.4
+tomli==2.5.0

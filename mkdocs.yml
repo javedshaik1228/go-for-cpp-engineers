@@ -1,0 +1,104 @@
+# Material-style configuration, built with Zensical (`zensical build --strict`).
+# The same file builds with mkdocs-material 9.8.x as a fallback.
+site_name: Go for C++ Engineers
+site_description: >-
+  A 14-day, project-based course that takes a senior C++ engineer to
+  senior-level Go: runtime internals, concurrency, networking, services,
+  data and production operations.
+site_author: javedshaik1228
+site_url: https://javedshaik1228.github.io/go-for-cpp-engineers/
+repo_url: https://github.com/javedshaik1228/go-for-cpp-engineers
+repo_name: go-for-cpp-engineers
+edit_uri: edit/main/docs/
+copyright: Course content © 2026 javedshaik1228. Code samples are MIT licensed.
+
+docs_dir: docs
+site_dir: site
+
+validation:
+  invalid_links: true
+  invalid_link_anchors: true
+
+theme:
+  name: material
+  variant: classic
+  language: en
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.footer
+    - navigation.top
+    - navigation.tracking
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - search.highlight
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: cyan
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: cyan
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Home:
+      - index.md
+      - How to read this course: conventions.md
+  - Setup: setup.md
+  - Course:
+      - course/index.md
+  - Capstone:
+      - capstone/index.md
+  - Interview prep:
+      - interview/index.md
+  - Reference:
+      - reference/index.md
