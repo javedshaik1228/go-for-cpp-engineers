@@ -1,0 +1,25 @@
+goos: darwin
+goarch: arm64
+pkg: example.com/payd/internal/ledger
+cpu: Apple M4 Pro
+           │ bench/before.txt │           bench/after.txt           │
+           │      sec/op      │    sec/op     vs base               │
+Post-12          2.078µ ± 12%   1.095µ ± 11%  -47.27% (p=0.000 n=8)
+Balance-12       9.588n ±  5%   9.526n ±  4%        ~ (p=0.442 n=8)
+geomean          141.1n         102.2n        -27.62%
+
+           │ bench/before.txt │            bench/after.txt            │
+           │       B/op       │     B/op      vs base                 │
+Post-12        2.568Ki ± 3%     1.337Ki ± 2%  -47.95% (p=0.000 n=8)
+Balance-12       0.000 ± 0%       0.000 ± 0%        ~ (p=1.000 n=8) ¹
+geomean                     ²                 -27.85%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+           │ bench/before.txt │           bench/after.txt           │
+           │    allocs/op     │ allocs/op   vs base                 │
+Post-12          8.000 ± 0%     3.000 ± 0%  -62.50% (p=0.000 n=8)
+Balance-12       0.000 ± 0%     0.000 ± 0%        ~ (p=1.000 n=8) ¹
+geomean                     ²               -38.76%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
