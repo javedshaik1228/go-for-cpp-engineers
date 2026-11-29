@@ -4,6 +4,10 @@ version: "2"
 
 run:
   timeout: 5m
+  # Lint the testcontainers code too (internal/testdb, Day 10+). Files with
+  # //go:build !integration, if any, would be skipped.
+  build-tags:
+    - integration
 
 linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, unused
