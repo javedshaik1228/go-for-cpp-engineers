@@ -283,7 +283,8 @@ deadlock on the non-reentrant mutex. Even when it doesn't, a slow callback
 (logging, a network call) stalls every other caller. So `Set` removes the
 victim under the lock, unlocks, and only then calls `onEvict`.
 `TestLRUEvictCallbackCanUseTheCache` calls `Len` from the callback: if `Set`
-still holds the lock, the test deadlocks instead of passing. `Delete`
+still holds the lock, the callback deadlocks and the test fails after two
+seconds (it runs the evicting `Set` on another goroutine so it can time out). `Delete`
 doesn't call `onEvict`: the caller already knows what it removed.
 
 The trade-off: the callback runs after the entry is gone, and possibly after
