@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: payd
+  version: "1.0.0"
+  description: >-
+    Payments and double-entry ledger API from the "Go for C++ Engineers"
+    course. Amounts are integers in minor units of an ISO 4217 currency.
+servers:
+  - url: http://localhost:8080
+security:
+  - apiKey: []
+paths:
+  /v1/payments:
+    post:
+      summary: Create a payment (risk check, authorize, and capture unless capture is false)
+      operationId: createPayment
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePayment" }
+      responses:
+        "201":
+          description: Created. Declined and failed payments are created too.
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/payments/{id}:
+    get:
+      summary: Fetch a payment
+      operationId: getPayment
+      parameters: [{ $ref: "#/components/parameters/PaymentID" }]
+      responses:
+        "200":
+          description: The payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/payments/{id}/capture:
+    post:
+      summary: Capture an authorized payment, fully or partly
+      operationId: capturePayment
+      parameters:
+        - $ref: "#/components/parameters/PaymentID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OptionalAmount" }
+      responses:
+        "200":
+          description: Captured
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/payments/{id}/void:
+    post:
+      summary: Cancel an uncaptured authorization
+      operationId: voidPayment
+      parameters:
+        - $ref: "#/components/parameters/PaymentID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Voided
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/payments/{id}/refunds:
+    post:
+      summary: Refund part or all of the captured amount
+      operationId: refundPayment
+      parameters:
+        - $ref: "#/components/parameters/PaymentID"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [amount]
+              properties:
+                amount: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "201":
+          description: Refunded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/balance:
+    get:
+      summary: What payd owes the authenticated merchant, per currency
+      operationId: getBalance
+      responses:
+        "200":
+          description: Balances
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balances:
+                    type: array
+                    items: { $ref: "#/components/schemas/Money" }
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: The merchant's secret API key.
+  parameters:
+    PaymentID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, example: pay_01936f3a-6b7e-7c2a-9a51-3c8d1f2e4b60 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Required on writes from Day 11. Retries with the same key return the first result.
+      schema: { type: string, maxLength: 255 }
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, format: int64 }
+        currency: { type: string, enum: [JPY, INR, SAR, AED, USD] }
+    CreatePayment:
+      type: object
+      additionalProperties: false
+      required: [amount, currency, source]
+      properties:
+        amount: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, enum: [JPY, INR, SAR, AED, USD] }
+        source: { type: string, description: Opaque card token, example: tok_ok }
+        capture: { type: boolean, default: true }
+    OptionalAmount:
+      type: object
+      additionalProperties: false
+      properties:
+        amount: { type: integer, format: int64, minimum: 1 }
+    Payment:
+      type: object
+      required: [id, status, amount, currency, amount_captured, amount_refunded, risk, created_at, updated_at]
+      properties:
+        id: { type: string }
+        status:
+          type: string
+          enum: [created, declined, authorized, failed, captured, voided, partially_refunded, refunded]
+        amount: { type: integer, format: int64 }
+        currency: { type: string }
+        amount_captured: { type: integer, format: int64 }
+        amount_refunded: { type: integer, format: int64 }
+        acquirer: { type: string }
+        risk:
+          type: object
+          properties:
+            score: { type: integer, minimum: 0, maximum: 100 }
+        failure_reason: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
