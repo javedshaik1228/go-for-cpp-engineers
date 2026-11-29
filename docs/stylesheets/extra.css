@@ -1,156 +1,544 @@
 /* Site-wide styles. Colors come from theme variables so both schemes work. */
 
-/* ---- Theme: "espresso and tomato" ----------------------------------------
- * Warm paper pages, an espresso-ink header, and a tomato accent that matches
- * the Pomodoro timer. Dark mode is warm charcoal rather than blue-grey.
+/* ---- Theme: "tutorial" ---------------------------------------------------
+ * Layout in the style of classic tutorial sites: a white top bar, a dark strip
+ * of section tabs, a full-height grey sidebar, green buttons and accents,
+ * grey "example" frames around code with a green left edge, red inline code.
+ * Text greens are darkened so links and button labels meet 4.5:1 contrast.
  */
 :root {
-  --tomato: #e4572e;
-  --tomato-deep: #b93d1b;
-  --tomato-soft: #ff9a76;
-  --espresso: #2b211c;
-  --espresso-deep: #1d1612;
-  --cream: #fdf6ec;
+  --t-green: #04aa6d;        /* borders and decoration */
+  --t-green-text: #04855a;   /* links and button fills (4.6:1 on white) */
+  --t-green-dark: #036b48;
 }
 
+[data-md-color-scheme="default"] {
+  --t-bar: #2a2b2f;
+  --t-bar-fg: #ffffff;
+  --t-bar-hover: #000000;
+  --t-bar-active-bg: #e7e9eb;
+  --t-bar-active-fg: #000000;
+  --t-side-bg: #e7e9eb;
+  --t-side-hover: #cfd2d5;
+  --t-side-active: #c4c7cb;
+  --t-side-fg: #000000;
+  --t-frame: #e7e9eb;
+  --t-rule: #dddddd;
+  --t-inline-code: #c0143c;
+  --t-inline-code-bg: #f3f3f3;
+  --t-btn2-border: #000000;
+  --t-btn2-hover: #e7e9eb;
+
+  --t-c-warning: #f44336;  --t-c-warning-bg: #ffdddd;
+  --t-c-info: #3c3d42;     --t-c-info-bg: #f1f1f1;
+  --t-c-tip: #ff9800;      --t-c-tip-bg: #fff4e5;
+  --t-c-success: #04aa6d;  --t-c-success-bg: #ddffdd;
+  --t-c-example: #6b6d75;  --t-c-example-bg: #e7e9eb;
+  --t-c-note: #e6c700;     --t-c-note-bg: #ffffcc;
+}
+
+[data-md-color-scheme="slate"] {
+  --t-bar: #111214;
+  --t-bar-fg: #f1f1f1;
+  --t-bar-hover: #000000;
+  --t-bar-active-bg: #3a3b40;
+  --t-bar-active-fg: #ffffff;
+  --t-side-bg: #232428;
+  --t-side-hover: #2e3034;
+  --t-side-active: #3a3b40;
+  --t-side-fg: #ececec;
+  --t-frame: #26272b;
+  --t-rule: rgba(255, 255, 255, 0.1);
+  --t-inline-code: #ff8095;
+  --t-inline-code-bg: #2a2b2f;
+  --t-btn2-border: #9a9ca3;
+  --t-btn2-hover: #2e3034;
+
+  --t-c-warning: #f44336;  --t-c-warning-bg: rgba(244, 67, 54, 0.13);
+  --t-c-info: #9a9ca3;     --t-c-info-bg: rgba(255, 255, 255, 0.05);
+  --t-c-tip: #ff9800;      --t-c-tip-bg: rgba(255, 152, 0, 0.12);
+  --t-c-success: #04aa6d;  --t-c-success-bg: rgba(4, 170, 109, 0.13);
+  --t-c-example: #8b8d93;  --t-c-example-bg: rgba(255, 255, 255, 0.07);
+  --t-c-note: #e6c700;     --t-c-note-bg: rgba(255, 235, 59, 0.1);
+}
+
+/* Header: white in light mode, near-black in dark mode. */
 [data-md-color-primary="custom"] {
-  --md-primary-fg-color: var(--espresso);
-  --md-primary-fg-color--light: #4a3a31;
-  --md-primary-fg-color--dark: var(--espresso-deep);
-  --md-primary-bg-color: var(--cream);
-  --md-primary-bg-color--light: hsla(36, 80%, 96%, 0.72);
+  --md-primary-fg-color: #ffffff;
+  --md-primary-fg-color--light: #f1f1f1;
+  --md-primary-fg-color--dark: #e7e9eb;
+  --md-primary-bg-color: #1a1a1a;
+  --md-primary-bg-color--light: rgba(0, 0, 0, 0.6);
 }
 
 [data-md-color-accent="custom"] {
-  --md-accent-fg-color: var(--tomato);
-  --md-accent-fg-color--transparent: hsla(14, 77%, 54%, 0.12);
+  --md-accent-fg-color: var(--t-green-text);
+  --md-accent-fg-color--transparent: rgba(4, 170, 109, 0.1);
   --md-accent-bg-color: #ffffff;
-  --md-accent-bg-color--light: hsla(0, 0%, 100%, 0.7);
+  --md-accent-bg-color--light: rgba(255, 255, 255, 0.7);
 }
 
-/* Light: paper, ink, terracotta links, warm syntax colors. */
 [data-md-color-scheme="default"][data-md-color-primary="custom"] {
-  --md-default-fg-color: hsla(20, 22%, 12%, 0.92);
-  --md-default-fg-color--light: hsla(20, 14%, 18%, 0.66);
-  --md-default-fg-color--lighter: hsla(20, 14%, 18%, 0.34);
-  --md-default-fg-color--lightest: hsla(20, 14%, 18%, 0.09);
-  --md-default-bg-color: #fbf7f0;
-  --md-default-bg-color--light: hsla(38, 50%, 96%, 0.7);
-  --md-default-bg-color--lighter: hsla(38, 50%, 96%, 0.3);
-  --md-default-bg-color--lightest: hsla(38, 50%, 96%, 0.12);
-  --md-typeset-color: var(--md-default-fg-color);
-  --md-typeset-a-color: var(--tomato-deep);
-  --md-typeset-mark-color: hsla(36, 100%, 60%, 0.35);
-  --md-typeset-table-color: hsla(20, 14%, 18%, 0.12);
-  --md-typeset-table-color--light: hsla(36, 40%, 88%, 0.5);
+  --md-default-fg-color: #1a1a1a;
+  --md-default-fg-color--light: rgba(0, 0, 0, 0.62);
+  --md-default-fg-color--lighter: rgba(0, 0, 0, 0.32);
+  --md-default-fg-color--lightest: rgba(0, 0, 0, 0.07);
+  --md-default-bg-color: #ffffff;
+  --md-typeset-color: #1a1a1a;
+  --md-typeset-a-color: var(--t-green-text);
+  --md-typeset-table-color: #cccccc;
+  --md-typeset-table-color--light: #f1f1f1;
 
-  --md-code-bg-color: #f3ebdf;
-  --md-code-fg-color: #3b302a;
-  --md-code-hl-color: hsla(36, 100%, 55%, 1);
-  --md-code-hl-color--light: hsla(36, 100%, 55%, 0.16);
-  --md-code-hl-keyword-color: #b5381a;
-  --md-code-hl-string-color: #4d7c0f;
-  --md-code-hl-name-color: var(--md-code-fg-color);
-  --md-code-hl-function-color: #8f4a12;
-  --md-code-hl-number-color: #a16207;
-  --md-code-hl-constant-color: #9d174d;
-  --md-code-hl-special-color: #be185d;
-  --md-code-hl-operator-color: #6b5e53;
-  --md-code-hl-punctuation-color: #6b5e53;
-  --md-code-hl-comment-color: #8c7f72;
-  --md-code-hl-generic-color: #6b5e53;
-  --md-code-hl-variable-color: #7a4a2a;
+  --md-code-bg-color: #ffffff;
+  --md-code-fg-color: #000000;
+  --md-code-hl-color: #ffeb3b;
+  --md-code-hl-color--light: rgba(255, 235, 59, 0.3);
+  --md-code-hl-keyword-color: #0000cd;
+  --md-code-hl-string-color: #a52a2a;
+  --md-code-hl-name-color: #000000;
+  --md-code-hl-function-color: #000000;
+  --md-code-hl-number-color: #c0143c;
+  --md-code-hl-constant-color: #0000cd;
+  --md-code-hl-special-color: #a52a2a;
+  --md-code-hl-operator-color: #000000;
+  --md-code-hl-punctuation-color: #000000;
+  --md-code-hl-comment-color: #008000;
+  --md-code-hl-generic-color: #555555;
+  --md-code-hl-variable-color: #000000;
 
-  --md-footer-bg-color: var(--espresso);
-  --md-footer-bg-color--dark: var(--espresso-deep);
-  --md-footer-fg-color: var(--cream);
-}
-
-/* Dark: warm charcoal (hue 24), espresso header, peach links. */
-[data-md-color-scheme="slate"] {
-  --md-hue: 24;
+  --md-footer-bg-color: #2a2b2f;
+  --md-footer-bg-color--dark: #1f2023;
+  --md-footer-fg-color: #ffffff;
 }
 
 [data-md-color-scheme="slate"][data-md-color-primary="custom"] {
-  --md-primary-fg-color: #2a201a;
-  --md-primary-fg-color--dark: #1a1411;
-  --md-default-bg-color: hsla(24, 12%, 11%, 1);
-  --md-typeset-a-color: var(--tomato-soft);
+  --md-primary-fg-color: #232428;
+  --md-primary-fg-color--light: #2c2d31;
+  --md-primary-fg-color--dark: #18191b;
+  --md-primary-bg-color: #f1f1f1;
+  --md-primary-bg-color--light: rgba(241, 241, 241, 0.7);
+  --md-default-fg-color: rgba(236, 236, 236, 0.92);
+  --md-default-fg-color--light: rgba(236, 236, 236, 0.64);
+  --md-default-fg-color--lighter: rgba(236, 236, 236, 0.32);
+  --md-default-fg-color--lightest: rgba(236, 236, 236, 0.1);
+  --md-default-bg-color: #1b1c1f;
+  --md-default-bg-color--light: rgba(27, 28, 31, 0.54);
+  --md-default-bg-color--lighter: rgba(27, 28, 31, 0.26);
+  --md-default-bg-color--lightest: rgba(27, 28, 31, 0.07);
+  --md-typeset-color: var(--md-default-fg-color);
+  --md-typeset-a-color: var(--t-green);
+  --md-typeset-table-color: rgba(255, 255, 255, 0.12);
+  --md-typeset-table-color--light: rgba(255, 255, 255, 0.04);
 
-  --md-code-bg-color: hsla(24, 12%, 15%, 1);
-  --md-code-fg-color: #e9dfd3;
-  --md-code-hl-keyword-color: #ff8a65;
-  --md-code-hl-string-color: #a3c26a;
+  --md-code-bg-color: #141517;
+  --md-code-fg-color: #e8e8e8;
+  --md-code-hl-keyword-color: #7ab8ff;
+  --md-code-hl-string-color: #f0a07a;
   --md-code-hl-name-color: var(--md-code-fg-color);
-  --md-code-hl-function-color: #f2b880;
-  --md-code-hl-number-color: #e7b75f;
-  --md-code-hl-constant-color: #f38fb1;
-  --md-code-hl-special-color: #f38fb1;
-  --md-code-hl-operator-color: #c7b8a8;
-  --md-code-hl-punctuation-color: #c7b8a8;
-  --md-code-hl-comment-color: #9a8c7e;
-  --md-code-hl-generic-color: #c7b8a8;
-  --md-code-hl-variable-color: #e0a98a;
+  --md-code-hl-function-color: var(--md-code-fg-color);
+  --md-code-hl-number-color: #ff8095;
+  --md-code-hl-constant-color: #7ab8ff;
+  --md-code-hl-special-color: #f0a07a;
+  --md-code-hl-operator-color: #d0d0d0;
+  --md-code-hl-punctuation-color: #d0d0d0;
+  --md-code-hl-comment-color: #6fbf73;
+  --md-code-hl-generic-color: #b0b0b0;
+  --md-code-hl-variable-color: var(--md-code-fg-color);
 
-  --md-footer-bg-color: #221a15;
-  --md-footer-bg-color--dark: #19130f;
+  --md-footer-bg-color: #111214;
+  --md-footer-bg-color--dark: #0b0c0d;
 }
 
 [data-md-color-scheme="slate"][data-md-color-accent="custom"] {
-  --md-accent-fg-color: var(--tomato-soft);
-  --md-accent-fg-color--transparent: hsla(15, 100%, 73%, 0.12);
-  --md-accent-bg-color: #1d1612;
+  --md-accent-fg-color: var(--t-green);
+  --md-accent-fg-color--transparent: rgba(4, 170, 109, 0.12);
+  --md-accent-bg-color: #0b0c0d;
 }
 
-/* Typography: firmer headings than the theme's light-weight default. */
+/* Header and its search box. */
+.md-header {
+  border-bottom: 1px solid var(--t-rule);
+}
+
+.md-header__title {
+  font-weight: 700;
+}
+
+.md-header .md-search__button {
+  color: var(--md-default-fg-color--light);
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 1rem;
+}
+
+.md-header .md-search__button:hover {
+  border-color: var(--md-default-fg-color--light);
+}
+
+.md-progress {
+  background-color: var(--t-green);
+}
+
+/* Dark strip of section tabs; the active one is a light "tab". */
+.md-tabs {
+  color: var(--t-bar-fg);
+  background-color: var(--t-bar);
+}
+
+.md-tabs__list {
+  margin-left: 0;
+}
+
+.md-tabs__item {
+  height: auto;
+  padding: 0;
+}
+
+.md-tabs__link {
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+.md-tabs__link:hover,
+.md-tabs__link:focus {
+  color: var(--t-bar-fg);
+  background-color: var(--t-bar-hover);
+}
+
+.md-tabs__item--active .md-tabs__link,
+.md-tabs__item--active .md-tabs__link:hover {
+  color: var(--t-bar-active-fg);
+  background-color: var(--t-bar-active-bg);
+}
+
+/* Full-width layout: the sidebar sits flush left, text keeps a readable
+ * measure. */
+.md-grid {
+  max-width: none;
+}
+
+.md-content__inner {
+  max-width: 46rem;
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-main__inner {
+    margin-top: 0;
+  }
+
+  /* The grey column is painted on <main> so it runs the full page height,
+   * not just the height of the nav list. 12.1rem is the sidebar width. */
+  .md-main {
+    background-image: linear-gradient(to right, var(--t-side-bg) 12.1rem, transparent 12.1rem);
+  }
+
+  .md-sidebar--primary {
+    padding: 0.6rem 0 1.2rem;
+  }
+
+  .md-nav--primary .md-nav__title,
+  .md-nav--primary .md-nav__list,
+  .md-nav--primary .md-nav__container,
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link {
+    background: var(--t-side-bg);
+    box-shadow: none;
+  }
+
+  /* Section index rows (e.g. "Capstone") are labels with a link inside. */
+  .md-nav--primary .md-nav__container > .md-nav__link {
+    margin: 0;
+    padding: 0;
+  }
+
+  .md-nav--primary .md-nav__container > .md-nav__link--active {
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--md-typeset-a-color);
+  }
+
+  .md-sidebar--primary .md-sidebar__scrollwrap {
+    margin: 0;
+  }
+
+  .md-content__inner {
+    padding-top: 1.2rem;
+  }
+
+  .md-nav--primary .md-nav__item {
+    padding: 0;
+  }
+
+  .md-nav--primary .md-nav__link {
+    margin: 0;
+    padding: 0.16rem 0.8rem;
+    color: var(--t-side-fg);
+    font-size: 0.68rem;
+  }
+
+  .md-nav--primary .md-nav .md-nav .md-nav__link {
+    padding-left: 1.5rem;
+  }
+
+  .md-nav--primary .md-nav__link:hover,
+  .md-nav--primary .md-nav__link:focus-visible {
+    color: var(--t-side-fg);
+    background-color: var(--t-side-hover);
+  }
+
+  .md-nav--primary .md-nav__link--active,
+  .md-nav--primary .md-nav__link--active:hover {
+    color: var(--t-side-fg);
+    font-weight: 600;
+    background-color: var(--t-side-active);
+    box-shadow: inset 0.2rem 0 0 var(--t-green);
+  }
+
+  .md-nav--primary .md-nav__item--section > .md-nav__link {
+    margin-top: 0.4rem;
+    color: var(--md-default-fg-color--light);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .md-nav--primary .md-nav__item--section > .md-nav__link:hover {
+    background-color: transparent;
+  }
+}
+
+/* Typography: large, plain headings; a rule above each section. */
+.md-typeset h1,
+.md-typeset h2 {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 .md-typeset h1 {
+  margin: 0 0 0.6em;
   color: var(--md-default-fg-color);
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-size: 2.1em;
 }
 
 .md-typeset h2 {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.md-typeset h2::before {
-  display: inline-block;
-  width: 0.45em;
-  height: 0.45em;
-  margin-right: 0.45em;
-  border-radius: 0.12em;
-  background-color: var(--md-accent-fg-color);
-  vertical-align: 0.12em;
-  content: "";
+  margin-top: 1.6em;
+  padding-top: 0.9em;
+  font-size: 1.55em;
+  border-top: 1px solid var(--t-rule);
 }
 
 .md-typeset h3 {
   font-weight: 600;
 }
 
-/* Header and top tabs: a tomato underline marks where you are. */
-.md-header__title {
-  font-weight: 600;
-  letter-spacing: 0.01em;
+/* Inline code: red on light grey. */
+.md-typeset :not(pre) > code {
+  color: var(--t-inline-code);
+  background-color: var(--t-inline-code-bg);
 }
 
-.md-tabs__item--active .md-tabs__link {
-  color: var(--md-primary-bg-color);
-  box-shadow: inset 0 -2px 0 var(--md-accent-fg-color);
+.md-typeset a > code {
+  color: inherit;
 }
 
-.md-tabs__link {
-  padding-bottom: 0.25rem;
+/* Code blocks: a grey "example" frame around white code with a green edge. */
+.md-typeset .highlight {
+  padding: 0.6rem;
+  border-radius: 0.25rem;
+  background-color: var(--t-frame);
 }
 
-/* Content tabs (C++ / Go): tomato indicator. */
+.md-typeset .highlight pre > code {
+  border-left: 0.2rem solid var(--t-green);
+  border-radius: 0;
+}
+
+.md-typeset .highlight > .filename {
+  padding: 0 0 0.4rem;
+  background-color: transparent;
+  font-weight: 700;
+}
+
+/* C++ / Go tabs: the frame wraps the whole tab set instead. */
+.md-typeset .tabbed-set {
+  padding: 0 0.6rem 0.6rem;
+  border-radius: 0.25rem;
+  background-color: var(--t-frame);
+}
+
+.md-typeset .tabbed-set .highlight {
+  padding: 0;
+  background-color: transparent;
+}
+
 .js .md-typeset .tabbed-labels::before {
-  background: var(--md-accent-fg-color);
+  background: var(--t-green);
+}
+
+.md-typeset .tabbed-labels > label {
+  color: var(--md-default-fg-color--light);
+  font-weight: 600;
 }
 
 .md-typeset .tabbed-labels > label:hover {
-  color: var(--md-accent-fg-color);
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset .tabbed-set > input:checked + label,
+.md-typeset .tabbed-set > input:first-child:checked ~ .tabbed-labels > :first-child,
+.md-typeset .tabbed-set > input:nth-child(2):checked ~ .tabbed-labels > :nth-child(2),
+.md-typeset .tabbed-set > input:nth-child(3):checked ~ .tabbed-labels > :nth-child(3),
+.md-typeset .tabbed-set > input:nth-child(4):checked ~ .tabbed-labels > :nth-child(4) {
+  color: var(--md-default-fg-color);
+}
+
+/* Callouts: flat tinted panels with a thick left border. */
+.md-typeset .admonition,
+.md-typeset details {
+  border: 0;
+  border-left: 0.25rem solid;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 0.74rem;
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+  font-weight: 700;
+}
+
+.md-typeset .admonition.warning, .md-typeset details.warning { border-color: var(--t-c-warning); background-color: var(--t-c-warning-bg); }
+.md-typeset .admonition.info, .md-typeset details.info { border-color: var(--t-c-info); background-color: var(--t-c-info-bg); }
+.md-typeset .admonition.tip, .md-typeset details.tip { border-color: var(--t-c-tip); background-color: var(--t-c-tip-bg); }
+.md-typeset .admonition.success, .md-typeset details.success { border-color: var(--t-c-success); background-color: var(--t-c-success-bg); }
+.md-typeset .admonition.example, .md-typeset details.example { border-color: var(--t-c-example); background-color: var(--t-c-example-bg); }
+.md-typeset .admonition.note, .md-typeset details.note { border-color: var(--t-c-note); background-color: var(--t-c-note-bg); }
+
+.md-typeset .warning > .admonition-title, .md-typeset .warning > summary,
+.md-typeset .info > .admonition-title, .md-typeset .info > summary,
+.md-typeset .tip > .admonition-title, .md-typeset .tip > summary,
+.md-typeset .success > .admonition-title, .md-typeset .success > summary,
+.md-typeset .example > .admonition-title, .md-typeset .example > summary,
+.md-typeset .note > .admonition-title, .md-typeset .note > summary {
+  background-color: transparent;
+}
+
+.md-typeset .warning > .admonition-title::before, .md-typeset .warning > summary::before { background-color: var(--t-c-warning); }
+.md-typeset .info > .admonition-title::before, .md-typeset .info > summary::before { background-color: var(--t-c-info); }
+.md-typeset .tip > .admonition-title::before, .md-typeset .tip > summary::before { background-color: var(--t-c-tip); }
+.md-typeset .success > .admonition-title::before, .md-typeset .success > summary::before { background-color: var(--t-c-success); }
+.md-typeset .example > .admonition-title::before, .md-typeset .example > summary::before { background-color: var(--t-c-example); }
+.md-typeset .note > .admonition-title::before, .md-typeset .note > summary::before { background-color: var(--t-c-note); }
+
+.md-typeset .warning > summary::after { color: var(--t-c-warning); }
+.md-typeset .info > summary::after { color: var(--t-c-info); }
+.md-typeset .tip > summary::after { color: var(--t-c-tip); }
+.md-typeset .success > summary::after { color: var(--t-c-success); }
+.md-typeset .example > summary::after { color: var(--t-c-example); }
+.md-typeset .note > summary::after { color: var(--t-c-note); }
+
+/* Buttons: green primary, outlined secondary. */
+.md-typeset .md-button {
+  padding: 0.45em 1.1em;
+  border-radius: 0.25rem;
+  font-weight: 600;
+}
+
+.md-typeset .md-button--primary,
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus {
+  color: #ffffff;
+  border-color: var(--t-green-text);
+  background-color: var(--t-green-text);
+}
+
+.md-typeset .md-button--primary:hover,
+.md-typeset .md-button--primary:focus {
+  border-color: var(--t-green-dark);
+  background-color: var(--t-green-dark);
+}
+
+.md-typeset .md-button:not(.md-button--primary) {
+  color: var(--md-default-fg-color);
+  border-color: var(--t-btn2-border);
+}
+
+.md-typeset .md-button:not(.md-button--primary):hover,
+.md-typeset .md-button:not(.md-button--primary):focus {
+  color: var(--md-default-fg-color);
+  border-color: var(--t-btn2-border);
+  background-color: var(--t-btn2-hover);
+}
+
+/* ❮ Previous / Next ❯ at the top and bottom of every page. */
+.md-typeset .pager {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0 0 1.4rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--t-rule);
+}
+
+.md-typeset .pager--bottom {
+  margin: 2rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--t-rule);
+  border-bottom: 0;
+}
+
+.md-typeset .pager__btn {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  color: var(--md-default-fg-color);
+  border: 1px solid var(--t-btn2-border);
+  border-radius: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.md-typeset .pager__btn:hover,
+.md-typeset .pager__btn:focus {
+  color: var(--md-default-fg-color);
+  background-color: var(--t-btn2-hover);
+}
+
+.md-typeset .pager__btn--next {
+  margin-left: auto;
+  color: #ffffff;
+  border-color: var(--t-green-text);
+  background-color: var(--t-green-text);
+}
+
+.md-typeset .pager__btn--next:hover,
+.md-typeset .pager__btn--next:focus {
+  color: #ffffff;
+  border-color: var(--t-green-dark);
+  background-color: var(--t-green-dark);
+}
+
+/* Tables: bordered, header row tinted, zebra rows. */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--md-typeset-table-color);
+  border-radius: 0;
+  font-size: 0.72rem;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--t-frame);
+}
+
+.md-typeset table:not([class]) tbody tr:nth-child(even) {
+  background-color: var(--md-typeset-table-color--light);
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background-color: var(--md-accent-fg-color--transparent);
+  box-shadow: none;
 }
 
 /* Home page: the 14-day map as two rows of numbered cards. */
@@ -163,9 +551,9 @@
 .md-typeset .day-map__label {
   margin: 0 0 0.4rem;
   color: var(--md-default-fg-color--light);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -184,33 +572,17 @@
   gap: 0.25rem;
   margin: 0;
   padding: 0.5rem 0.55rem 0.6rem;
-  border-top: 0.15rem solid var(--md-accent-fg-color);
-  border-radius: 0.3rem;
-  background-color: var(--md-code-bg-color);
+  border-top: 0.2rem solid var(--t-green);
+  background-color: var(--t-frame);
   font-size: 0.64rem;
   line-height: 1.35;
   overflow-wrap: normal;
-  hyphens: manual;
 }
 
 .md-typeset ol.day-map__days > li > b {
-  color: var(--md-accent-fg-color);
+  color: var(--md-typeset-a-color);
   font-family: var(--md-code-font-family);
   font-size: 0.8rem;
-}
-
-/* Secondary buttons: theme default uses the header color, which vanishes in
- * dark mode. */
-.md-typeset .md-button:not(.md-button--primary) {
-  color: var(--md-default-fg-color);
-  border-color: var(--md-default-fg-color--lighter);
-}
-
-.md-typeset .md-button:not(.md-button--primary):hover,
-.md-typeset .md-button:not(.md-button--primary):focus {
-  color: var(--md-accent-fg-color);
-  border-color: var(--md-accent-fg-color);
-  background-color: transparent;
 }
 
 @media screen and (max-width: 60em) {
@@ -225,79 +597,6 @@
   }
 }
 
-/* Callouts in the same warm family (the theme defaults include cyan).
- * warning = "C++ instinct" (tomato), info = internals (sage),
- * tip = hints and production notes (mustard), success = solutions (leaf),
- * example = tests (rosewood), note = model answers (plum). */
-.md-typeset .admonition.warning, .md-typeset details.warning { border-color: #e4572e; }
-.md-typeset .warning > .admonition-title, .md-typeset .warning > summary { background-color: hsla(14, 77%, 54%, 0.1); }
-.md-typeset .warning > .admonition-title::before, .md-typeset .warning > summary::before { background-color: #e4572e; }
-
-.md-typeset .admonition.info, .md-typeset details.info { border-color: #4f8a74; }
-.md-typeset .info > .admonition-title, .md-typeset .info > summary { background-color: hsla(157, 27%, 43%, 0.1); }
-.md-typeset .info > .admonition-title::before, .md-typeset .info > summary::before { background-color: #4f8a74; }
-
-.md-typeset .admonition.tip, .md-typeset details.tip { border-color: #c29b0c; }
-.md-typeset .tip > .admonition-title, .md-typeset .tip > summary { background-color: hsla(47, 88%, 40%, 0.1); }
-.md-typeset .tip > .admonition-title::before, .md-typeset .tip > summary::before { background-color: #c29b0c; }
-
-.md-typeset .admonition.success, .md-typeset details.success { border-color: #4c9a2a; }
-.md-typeset .success > .admonition-title, .md-typeset .success > summary { background-color: hsla(102, 57%, 38%, 0.1); }
-.md-typeset .success > .admonition-title::before, .md-typeset .success > summary::before { background-color: #4c9a2a; }
-
-.md-typeset .admonition.example, .md-typeset details.example { border-color: #b5476b; }
-.md-typeset .example > .admonition-title, .md-typeset .example > summary { background-color: hsla(340, 44%, 49%, 0.1); }
-.md-typeset .example > .admonition-title::before, .md-typeset .example > summary::before { background-color: #b5476b; }
-
-.md-typeset .admonition.note, .md-typeset details.note { border-color: #8e5a9b; }
-.md-typeset .note > .admonition-title, .md-typeset .note > summary { background-color: hsla(288, 26%, 48%, 0.1); }
-.md-typeset .note > .admonition-title::before, .md-typeset .note > summary::before { background-color: #8e5a9b; }
-
-/* Fold chevrons follow the callout color. */
-.md-typeset .warning > summary::after { color: #e4572e; }
-.md-typeset .info > summary::after { color: #4f8a74; }
-.md-typeset .tip > summary::after { color: #c29b0c; }
-.md-typeset .success > summary::after { color: #4c9a2a; }
-.md-typeset .example > summary::after { color: #b5476b; }
-.md-typeset .note > summary::after { color: #8e5a9b; }
-
-.md-typeset .admonition, .md-typeset details {
-  border-width: 0 0 0 0.2rem;
-  border-radius: 0.35rem;
-}
-
-/* Buttons on the home page. */
-.md-typeset .md-button {
-  border-radius: 0.4rem;
-}
-
-.md-typeset .md-button--primary {
-  color: #ffffff;
-  border-color: var(--tomato);
-  background-color: var(--tomato);
-}
-
-.md-typeset .md-button--primary:hover,
-.md-typeset .md-button--primary:focus {
-  border-color: var(--tomato-deep);
-  background-color: var(--tomato-deep);
-}
-
-/* Code blocks: slightly rounded, like index cards. */
-.md-typeset pre > code,
-.md-typeset .highlight {
-  border-radius: 0.35rem;
-}
-
-/* Tables: header row tinted, no heavy borders. */
-.md-typeset table:not([class]) {
-  border-radius: 0.35rem;
-}
-
-.md-typeset table:not([class]) th {
-  background-color: var(--md-default-fg-color--lightest);
-}
-
 /* ---- Pomodoro timer (header widget) ------------------------------------ */
 .pomodoro {
   display: flex;
@@ -308,7 +607,7 @@
   margin: 0 0.2rem;
   padding: 0 0.15rem 0 0.45rem;
   border-radius: 0.8rem;
-  background-color: hsla(0, 0%, 0%, 0.16);
+  background-color: var(--t-bar-active-bg);
   font-size: 0.7rem;
   line-height: 1;
 }
@@ -348,7 +647,7 @@
 }
 
 .pomodoro__btn:hover {
-  background-color: hsla(0, 0%, 100%, 0.2);
+  background-color: rgba(127, 127, 127, 0.22);
 }
 
 .pomodoro__btn:focus-visible {

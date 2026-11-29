@@ -21,6 +21,7 @@ validation:
 theme:
   name: material
   variant: classic
+  custom_dir: overrides
   language: en
   features:
     - navigation.instant
@@ -28,7 +29,6 @@ theme:
     - navigation.tabs
     - navigation.sections
     - navigation.indexes
-    - navigation.footer
     - navigation.top
     - navigation.tracking
     - content.code.copy
@@ -36,7 +36,7 @@ theme:
     - content.tabs.link
     - search.highlight
     - toc.follow
-  # Custom "espresso and tomato" palette, defined in stylesheets/extra.css.
+  # Custom "tutorial" palette (white bar, dark tabs, green), in stylesheets/extra.css.
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -53,8 +53,8 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
   font:
-    text: IBM Plex Sans
-    code: IBM Plex Mono
+    text: Source Sans 3
+    code: Source Code Pro
   logo: assets/logo.svg
   favicon: assets/favicon.svg
   icon:
@@ -107,6 +107,8 @@ nav:
       - course/index.md
   - Capstone:
       - capstone/index.md
+      - API: capstone/api.md
+      - Security notes: capstone/security.md
   - Interview prep:
       - interview/index.md
   - Reference:
