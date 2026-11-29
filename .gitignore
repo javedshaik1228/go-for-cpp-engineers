@@ -27,3 +27,6 @@ node_modules/
 # Local env files (never commit secrets)
 .env
 .env.*
+
+# Local build notes
+.build-notes.md
