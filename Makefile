@@ -63,6 +63,7 @@ DEPS_YAML    = solutions/day$(DAY)/deploy/dev-deps.yaml
 deps-up: ## Start Postgres (and Redis from Day 11) in a Podman pod on 127.0.0.1
 	$(PODMAN) kube play --replace $(DEPS_YAML)
 	@echo 'export TEST_DATABASE_URL=postgres://payd:payd@127.0.0.1:55432/payd?sslmode=disable'
+	@echo 'export TEST_REDIS_URL=redis://127.0.0.1:56379/15'
 
 .PHONY: deps-down
 deps-down: ## Stop and remove the dependency pod (and its data)
