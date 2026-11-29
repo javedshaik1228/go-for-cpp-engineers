@@ -102,6 +102,18 @@ on Pages:
 - optionally restore `repo_url`/edit links in `mkdocs.yml`;
 - re-check pages that say "local only".
 
+## Pushing
+
+`origin` is `https://github.com/javedshaik1228/go-for-cpp-engineers.git`.
+On this laptop, HTTPS pushes fail with a 403: the cached HTTPS credential is
+the work account `pjshaik1_amadeus`. Push over SSH with the personal key
+instead:
+
+```sh
+GIT_SSH_COMMAND='ssh -i ~/.ssh/id_ed25519_javedshaik1228 -o IdentitiesOnly=yes' \
+  git push git@github.com:javedshaik1228/go-for-cpp-engineers.git main
+```
+
 ## Environment
 
 - Go: `export PATH=$HOME/sdk/go1.26.11/bin:$HOME/sdk/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin GOTOOLCHAIN=go1.26.11 GOFLAGS=`
