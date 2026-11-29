@@ -579,7 +579,24 @@
   overflow-wrap: normal;
 }
 
-.md-typeset ol.day-map__days > li > b {
+/* Days that exist are links; the rest are muted until they're built. */
+.md-typeset ol.day-map__days > li:not(.is-ready) {
+  opacity: 0.55;
+}
+
+.md-typeset ol.day-map__days > li.is-ready > a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: inherit;
+}
+
+.md-typeset ol.day-map__days > li.is-ready:hover {
+  background-color: var(--t-side-hover);
+}
+
+.md-typeset ol.day-map__days > li > b,
+.md-typeset ol.day-map__days > li > a > b {
   color: var(--md-typeset-a-color);
   font-family: var(--md-code-font-family);
   font-size: 0.8rem;

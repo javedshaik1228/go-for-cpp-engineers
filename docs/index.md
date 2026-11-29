@@ -23,6 +23,7 @@ delivers signed webhooks from a worker pool, shuts down cleanly on `SIGTERM`,
 and ships as a container with sane `GOMAXPROCS` and `GOMEMLIMIT`.
 
 [Set up your machine](setup.md){ .md-button .md-button--primary }
+[Start Day 1](course/day-01.md){ .md-button .md-button--primary }
 [How to read the course](conventions.md){ .md-button }
 
 ## The 14 days
@@ -32,7 +33,7 @@ and ships as a container with sane `GOMAXPROCS` and `GOMEMLIMIT`.
 <div class="day-map__week" markdown>
 <p class="day-map__label">Week 1 · language, runtime, concurrency</p>
 <ol class="day-map__days">
-<li><b>D01</b><span>Modules, values, errors</span></li>
+<li class="is-ready"><a href="course/day-01/"><b>D01</b><span>Modules, values, errors</span></a></li>
 <li><b>D02</b><span>Slices, maps, iterators</span></li>
 <li><b>D03</b><span>Interfaces, generics</span></li>
 <li><b>D04</b><span>Memory, GC, profiling</span></li>

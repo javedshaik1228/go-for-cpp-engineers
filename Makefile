@@ -30,3 +30,40 @@ site-build: venv ## Build the site into ./site and fail on broken links or snipp
 .PHONY: test-js
 test-js: ## Run the Pomodoro timer unit tests (Node 20+)
 	node --test tests/js/*.test.js
+
+# ---- Go solutions -------------------------------------------------------------
+# Every snapshot builds with exactly this toolchain: no Go 1.27 can leak in.
+export GOTOOLCHAIN := go1.26.11
+
+DAYS     := $(sort $(patsubst solutions/day%/,%,$(wildcard solutions/day*/)))
+DAY      ?= $(lastword $(DAYS))
+GOLANGCI_LINT ?= golangci-lint
+LINT_CFG := $(CURDIR)/.golangci.yml
+
+.PHONY: test
+test: ## Race-test one day's solution: make test DAY=01 (default: latest day)
+	cd solutions/day$(DAY) && go vet ./... && go test -race -count=1 ./...
+
+.PHONY: lint
+lint: ## Lint one day's solution: make lint DAY=01
+	cd solutions/day$(DAY) && $(GOLANGCI_LINT) run --config $(LINT_CFG) ./...
+
+.PHONY: fuzz
+fuzz: ## Fuzz the money parser for 30s: make fuzz DAY=01
+	cd solutions/day$(DAY) && go test -run='^$$' -fuzz=FuzzParse -fuzztime=30s ./internal/money
+
+.PHONY: test-scripts
+test-scripts: ## Check sync-tests.sh and checkpoint.sh against every day
+	scripts/test-scripts.sh
+
+.PHONY: check
+check: ## Everything: gofmt, vet, race tests and lint for all days, script, timer and site checks
+	@set -e; for d in $(DAYS); do \
+		echo "== day $$d"; \
+		test -z "$$(cd solutions/day$$d && gofmt -l .)" || { echo "gofmt needed in day $$d"; (cd solutions/day$$d && gofmt -l .); exit 1; }; \
+		$(MAKE) --no-print-directory test DAY=$$d; \
+		$(MAKE) --no-print-directory lint DAY=$$d; \
+	done
+	$(MAKE) --no-print-directory test-scripts
+	$(MAKE) --no-print-directory test-js
+	$(MAKE) --no-print-directory site-build

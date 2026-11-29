@@ -105,6 +105,7 @@ nav:
   - Setup: setup.md
   - Course:
       - course/index.md
+      - "Day 1 · Modules, values, errors": course/day-01.md
   - Capstone:
       - capstone/index.md
       - API: capstone/api.md
