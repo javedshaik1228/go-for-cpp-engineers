@@ -88,7 +88,10 @@ func TestLRUEvictCallbackCanUseTheCache(t *testing.T) {
 		close(done)
 	})
 	c.Set(1, 1)
-	c.Set(2, 2)
+	// Run the evicting Set on another goroutine so a deadlock shows up as a
+	// failure after 2s instead of hanging the whole test binary. (The stuck
+	// goroutine is then leaked, which is fine: the test has already failed.)
+	go c.Set(2, 2)
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
