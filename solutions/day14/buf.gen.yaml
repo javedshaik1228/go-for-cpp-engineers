@@ -1,0 +1,12 @@
+# Generate with: go run github.com/bufbuild/buf/cmd/buf@v1.75.0 generate
+# The plugins are pinned as tool directives in go.mod and run via `go tool`.
+version: v2
+inputs:
+  - directory: proto
+plugins:
+  - local: ["go", "tool", "protoc-gen-go"]
+    out: gen
+    opt: paths=source_relative
+  - local: ["go", "tool", "protoc-gen-go-grpc"]
+    out: gen
+    opt: paths=source_relative
