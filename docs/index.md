@@ -34,25 +34,25 @@ and ships as a container with sane `GOMAXPROCS` and `GOMEMLIMIT`.
 <p class="day-map__label">Week 1 · language, runtime, concurrency</p>
 <ol class="day-map__days">
 <li class="is-ready"><a href="course/day-01/"><b>D01</b><span>Modules, values, errors</span></a></li>
-<li><b>D02</b><span>Slices, maps, iterators</span></li>
-<li><b>D03</b><span>Interfaces, generics</span></li>
-<li><b>D04</b><span>Memory, GC, profiling</span></li>
-<li><b>D05</b><span>Goroutines, scheduler</span></li>
-<li><b>D06</b><span>Context, errgroup, leaks</span></li>
-<li><b>D07</b><span>sync, atomics, caches</span></li>
+<li class="is-ready"><a href="course/day-02/"><b>D02</b><span>Slices, maps, iterators</span></a></li>
+<li class="is-ready"><a href="course/day-03/"><b>D03</b><span>Interfaces, generics</span></a></li>
+<li class="is-ready"><a href="course/day-04/"><b>D04</b><span>Memory, GC, profiling</span></a></li>
+<li class="is-ready"><a href="course/day-05/"><b>D05</b><span>Goroutines, scheduler</span></a></li>
+<li class="is-ready"><a href="course/day-06/"><b>D06</b><span>Context, errgroup, leaks</span></a></li>
+<li class="is-ready"><a href="course/day-07/"><b>D07</b><span>sync, atomics, caches</span></a></li>
 </ol>
 </div>
 
 <div class="day-map__week" markdown>
 <p class="day-map__label">Week 2 · services, data, production</p>
 <ol class="day-map__days">
-<li><b>D08</b><span>net/http service</span></li>
-<li><b>D09</b><span>gRPC, resilience</span></li>
-<li><b>D10</b><span>Postgres, pgx</span></li>
-<li><b>D11</b><span>Idempotency, Redis</span></li>
-<li><b>D12</b><span>Outbox, events</span></li>
-<li><b>D13</b><span>Webhooks, shutdown</span></li>
-<li><b>D14</b><span>Production, war stories</span></li>
+<li class="is-ready"><a href="course/day-08/"><b>D08</b><span>net/http service</span></a></li>
+<li class="is-ready"><a href="course/day-09/"><b>D09</b><span>gRPC, resilience</span></a></li>
+<li class="is-ready"><a href="course/day-10/"><b>D10</b><span>Postgres, pgx</span></a></li>
+<li class="is-ready"><a href="course/day-11/"><b>D11</b><span>Idempotency, Redis</span></a></li>
+<li class="is-ready"><a href="course/day-12/"><b>D12</b><span>Outbox, events</span></a></li>
+<li class="is-ready"><a href="course/day-13/"><b>D13</b><span>Webhooks, shutdown</span></a></li>
+<li class="is-ready"><a href="course/day-14/"><b>D14</b><span>Production, war stories</span></a></li>
 </ol>
 </div>
 

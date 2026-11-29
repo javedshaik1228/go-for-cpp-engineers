@@ -6,8 +6,10 @@ site_description: >-
   senior-level Go: runtime internals, concurrency, networking, services,
   data and production operations.
 site_author: javedshaik1228
-# Hosted locally only (`make site-serve`). Instant navigation needs site_url.
-site_url: http://localhost:8000/
+site_url: https://javedshaik1228.github.io/go-for-cpp-engineers/
+repo_url: https://github.com/javedshaik1228/go-for-cpp-engineers
+repo_name: javedshaik1228/go-for-cpp-engineers
+edit_uri: edit/main/docs/
 dev_addr: localhost:8000
 copyright: Course content © 2026 javedshaik1228. Code samples are MIT licensed.
 

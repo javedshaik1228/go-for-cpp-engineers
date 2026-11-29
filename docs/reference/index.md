@@ -99,3 +99,17 @@ collected on the [gotchas](gotchas.md) page; the sources are on the
 | gdb, lldb | Delve (`dlv`) | Understands goroutines and the runtime; editors with Go support use it as their debugger. Not covered in the course | n/a |
 | clang-format | `gofmt` | One format, no options | [1](../course/day-01.md) |
 | clang-tidy, `-Wall` | `go vet`, golangci-lint, `go fix` | `go fix` (revamped in Go 1.26) applies modernizers that rewrite code to current idioms | [1](../course/day-01.md) |
+| `#ifdef CHAOS` | `//go:build chaos` vs `//go:build !chaos` | Fault injection compiles out completely unless `-tags=chaos` is passed | [14](../course/day-14.md) |
+| LTTng ring buffer, `perf` | `runtime/trace.FlightRecorder`, `net/http/pprof` | Rolling in-memory execution trace buffer (Go 1.25+) snapped via `WriteTo` on slow tails | [14](../course/day-14.md) |
+| Manual thread affinity, jemalloc limit | Container-aware `GOMAXPROCS` (Go 1.25+), `debug.SetMemoryLimit` | Runtime adjusts `GOMAXPROCS` from CPU quotas; `memlimit` reads `/sys/fs/cgroup/memory.max` to set 90% soft heap budget | [14](../course/day-14.md) |
+
+## Data, messaging and operations
+
+| C++ | Go | Notes | Day |
+|---|---|---|---|
+| libpqxx / ODB | `github.com/jackc/pgx/v5` (`pgxpool`) | Native Postgres types, batches, context-aware pool limits and `40001`/`40P01` retries (`pgstore.InTx`) | [10](../course/day-10.md) |
+| hiredis / redis++ | `github.com/redis/go-redis/v9` | Cache-aside `RedisSource` decorator with `JitterTTL` and non-fatal DB fallback | [11](../course/day-11.md) |
+| Distributed try-lock + WAL state machine | Postgres `(merchant_id, key)` idempotency + recovery points | SHA-256 request fingerprint (`422`), stale-lock expiry (`409`), bank pinning across retries | [11](../course/day-11.md) |
+| Multi-store SQL tx + worker table | `Transactor` + `SELECT ... FOR UPDATE SKIP LOCKED` | `payments`, `ledger`, and `outbox` commit together; `Outbox.Drain` feeds a partitioned broker | [12](../course/day-12.md) |
+| OpenSSL HMAC + `CRYPTO_memcmp` + ordered teardown | `crypto/hmac` + `hmac.Equal`, `workpool.Pool`, `app.App` | `t=...,v1=...` signatures with 5m replay window; leased workers, per-merchant bulkheads, ordered `SIGTERM` drain | [13](../course/day-13.md) |
+| Static musl container | `CGO_ENABLED=0` -> `gcr.io/distroless/static-debian12:nonroot` | No shell, read-only rootfs, loopback-only admin `:9090` separated from public `Service` | [14](../course/day-14.md) |
