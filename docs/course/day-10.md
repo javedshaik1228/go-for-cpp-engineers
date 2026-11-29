@@ -19,7 +19,7 @@ composite indexes and `EXPLAIN`, and throwaway databases on Podman.
 
 **By the end of today** `go test -race ./...` is green with the conformance
 suite running against both the in-memory stores and Postgres, 50 concurrent
-debits against a balance of 10 leave exactly 10 paid, `payd` keeps its
+debits of 100 against a balance of 1,000 leave exactly 10 paid, `payd` keeps its
 balances across a restart, and you can explain row locks, version columns
 and serializable retries out loud, with when to pick each.
 
@@ -544,7 +544,7 @@ cd ~/code/payd
 go get github.com/jackc/pgx/v5@v5.13.0 github.com/testcontainers/testcontainers-go@v0.45.0 \
   github.com/testcontainers/testcontainers-go/modules/postgres@v0.45.0 \
   github.com/testcontainers/testcontainers-go/modules/podman@v0.45.0
-go test ./...   # migrations and internal/pgstore don't exist yet
+go test ./...   # internal/storetest, migrations and internal/pgstore don't build yet
 ```
 
 The extra paths are provided in full: `internal/storetest` (the conformance
