@@ -1929,3 +1929,95 @@
   font-size: 0.6rem;
   font-weight: 600;
 }
+
+/* ---- Day 0 declaration anatomy (illustrations/day00.js) ---- */
+.illo__svg .illo-decl {
+  font-family: var(--md-code-font-family);
+  font-size: 18px;
+}
+
+.illo__svg .illo-decl__part {
+  fill: var(--tone);
+  font-weight: 600;
+}
+
+.illo__svg .illo-decl__bracket,
+.illo__svg .illo-decl__lead {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.5;
+}
+
+.illo__svg .illo-decl__lead {
+  stroke-dasharray: 2 3;
+}
+
+.illo__svg .illo-decl__label {
+  fill: var(--tone);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Pinned syntax card: it takes clicks, with doc links and a Day 0 button. */
+.gosyn-tip.is-pinned {
+  pointer-events: auto;
+}
+
+.gosyn-tip__hint {
+  margin-top: 0.2rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.6rem;
+}
+
+.gosyn-tip__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--t-rule);
+}
+
+.gosyn-tip__doc,
+.md-typeset .gosyn-tip__doc {
+  color: var(--md-typeset-a-color);
+  font-weight: 600;
+}
+
+.gosyn-tip__doc::after {
+  content: " \2197";
+}
+
+.gosyn-tip__day0 {
+  padding: 0;
+  color: var(--md-typeset-a-color);
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* "New Go syntax on this page": each chip opens its Day 0 lesson. */
+.md-typeset a.syntax-chip {
+  display: inline-block;
+  margin: 0 0.2rem 0.4rem 0;
+  padding: 0.1rem 0.4rem;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-code-font-family);
+  font-size: 0.65rem;
+  background-color: var(--md-code-bg-color);
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  transition: border-color 120ms var(--ease);
+}
+
+.md-typeset a.syntax-chip:hover {
+  border-color: var(--md-typeset-a-color);
+}
+
+.illo__svg .illo-decl__note {
+  fill: var(--illo-muted);
+  font-family: var(--md-code-font-family);
+  font-size: 14px;
+}

@@ -369,7 +369,7 @@
     scene: scene, cell: cell, filled: filled, person: person, laptop: laptop,
     figure: figure, stepper: stepper, comic: comic, panel: panel,
     sandbox: sandbox, btn: btn, select: select, readout: readout,
-    register: register,
+    register: register, refresh: refresh,
   };
 
   if (window.document$ && typeof window.document$.subscribe === "function") {

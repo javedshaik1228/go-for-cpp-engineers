@@ -1,9 +1,10 @@
 /*
  * Go syntax helper. Every Go code block gets a "Syntax" toggle: in a C++/Go
  * tab set it sits in the tab bar, otherwise in the block's corner. Turned on,
- * it underlines the Go-specific syntax in that snippet (hover, focus or tap
- * for what it means and the C++ equivalent) and lists it under the block.
- * The rules live in syntax-core.js.
+ * it underlines the Go-specific syntax in that snippet and lists it under the
+ * block. Hover (or focus) an underline for a quick explanation; click (or
+ * press Enter) to pin it, with links to the official docs on go.dev and to
+ * the Day 0 section that teaches it. The rules live in syntax-core.js.
  */
 (function () {
   "use strict";
@@ -19,22 +20,38 @@
     return e;
   }
 
-  // Which Day 0 section explains each rule (javascripts/lookup.js opens it).
-  var DAY0 = {
-    package: "packages", import: "packages", method: "methods", generic: "generics",
-    func: "functions", closure: "closures", results: "functions", "short-decl": "variables",
-    var: "variables", const: "constants", iota: "constants", "type-decl": "structs",
-    struct: "structs", interface: "interfaces", any: "interfaces", "err-check": "errors",
-    nil: "variables", array: "arrays", slice: "slices", map: "maps", chan: "channels",
-    arrow: "channels", go: "goroutines", defer: "defer", range: "loops", "for-ever": "loops",
-    select: "channels", switch: "if-switch", "type-switch": "assertions", assert: "assertions",
-    "addr-lit": "pointers", make: "slices", append: "slices", panic: "defer",
-    variadic: "variadic", blank: "blank", tag: "tags",
-  };
+  // Title, meaning, C++ equivalent and, with links, the official docs and a
+  // button that opens the Day 0 section in the syntax lookup.
+  function fill(box, rule, links) {
+    box.replaceChildren(
+      el("div", "gosyn-tip__title", rule.title),
+      el("div", "gosyn-tip__go", rule.go),
+      el("div", "gosyn-tip__cpp", "C++: " + rule.cpp)
+    );
+    if (!links) {
+      box.append(el("div", "gosyn-tip__hint", "Click for the Go docs"));
+      return;
+    }
+    var row = el("div", "gosyn-tip__links");
+    if (window.GoLookup && rule.day0) {
+      var day0 = el("button", "gosyn-tip__day0", "Day 0 lesson");
+      day0.type = "button";
+      day0.addEventListener("click", function () { hideTip(); window.GoLookup.open(rule.day0); });
+      row.append(day0);
+    }
+    rule.docs.forEach(function (d) {
+      var a = el("a", "gosyn-tip__doc", d[0]);
+      a.href = d[1];
+      a.target = "_blank";
+      a.rel = "noopener";
+      row.append(a);
+    });
+    box.append(row);
+  }
 
   // ---- Tooltip (one for the page) -------------------------------------------
 
-  var tip = null, tipFor = null;
+  var tip = null, tipFor = null, pinned = false;
 
   function tipEl() {
     if (!tip) {
@@ -46,20 +63,16 @@
     return tip;
   }
 
-  function fill(box, rule) {
-    box.replaceChildren(
-      el("div", "gosyn-tip__title", rule.title),
-      el("div", "gosyn-tip__go", rule.go),
-      el("div", "gosyn-tip__cpp", "C++: " + rule.cpp)
-    );
-  }
-
-  function showTip(mark) {
+  function showTip(mark, pin) {
     var rule = Core.rule(mark.dataset.rule);
     if (!rule) return;
+    if (pinned && !pin) return; // a pinned card stays until dismissed
     var t = tipEl();
-    fill(t, rule);
+    pinned = !!pin;
+    fill(t, rule, pinned);
     t.classList.add("is-open");
+    t.classList.toggle("is-pinned", pinned);
+    t.setAttribute("role", pinned ? "dialog" : "tooltip");
     tipFor = mark;
     var r = mark.getBoundingClientRect();
     var w = t.offsetWidth, h = t.offsetHeight;
@@ -71,31 +84,23 @@
   }
 
   function hideTip() {
-    if (tip) tip.classList.remove("is-open");
+    if (tip) tip.classList.remove("is-open", "is-pinned");
     tipFor = null;
+    pinned = false;
   }
 
   // ---- Marking a code block ------------------------------------------------------
 
-  function tokenClass(node, code) {
-    for (var p = node.parentNode; p && p !== code; p = p.parentNode) {
-      if (p.classList && p.classList.length === 1 && Core.isMaskedClass(p.className)) return true;
-    }
-    return false;
-  }
-
   // Wraps every match in <span class="gosyn" data-rule>, splitting text nodes
   // where a match crosses Pygments token boundaries. Returns the matches.
   function mark(code) {
-    var nodes = [], raw = "", masked = "";
+    var nodes = [], raw = "";
     var walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
     for (var n; (n = walk.nextNode());) {
-      var text = n.nodeValue;
-      nodes.push({ node: n, start: raw.length, end: raw.length + text.length });
-      raw += text;
-      masked += tokenClass(n, code) ? Core.mask(text) : text;
+      nodes.push({ node: n, start: raw.length, end: raw.length + n.nodeValue.length });
+      raw += n.nodeValue;
     }
-    var matches = Core.find(raw, masked);
+    var matches = Core.find(raw);
     if (!matches.length) return matches;
 
     var mi = 0;
@@ -122,11 +127,13 @@
     return matches;
   }
 
+  var HINT = "Hover or tap the underlined code, or pick one.";
+
   function panelFor(block, matches) {
     var panel = el("div", "gosyn-panel");
     panel.append(el("div", "gosyn-panel__label", "Go syntax in this snippet"));
     var chips = el("div", "gosyn-panel__chips");
-    var detail = el("div", "gosyn-panel__detail", "Hover or tap the underlined code, or pick one.");
+    var detail = el("div", "gosyn-panel__detail", HINT);
     var active = null;
     Core.used(matches).forEach(function (rule) {
       var chip = el("button", "gosyn-chip", rule.title);
@@ -134,16 +141,10 @@
       chip.addEventListener("click", function () {
         if (active) active.classList.remove("is-active");
         block.querySelectorAll(".gosyn.is-lit").forEach(function (s) { s.classList.remove("is-lit"); });
-        if (active === chip) { active = null; detail.textContent = "Hover or tap the underlined code, or pick one."; return; }
+        if (active === chip) { active = null; detail.textContent = HINT; return; }
         active = chip;
         chip.classList.add("is-active");
-        fill(detail, rule);
-        if (window.GoLookup && DAY0[rule.id]) {
-          var more = el("button", "gosyn-panel__more", "More in the syntax lookup");
-          more.type = "button";
-          more.addEventListener("click", function () { window.GoLookup.open(DAY0[rule.id]); });
-          detail.append(more);
-        }
+        fill(detail, rule, true);
         block.querySelectorAll('.gosyn[data-rule="' + rule.id + '"]').forEach(function (s) { s.classList.add("is-lit"); });
       });
       chips.append(chip);
@@ -219,24 +220,37 @@
     });
   }
 
+  function markAt(target) {
+    return target.closest ? target.closest(".gosyn-on .gosyn") : null;
+  }
+
   document.addEventListener("mouseover", function (e) {
-    var m = e.target.closest && e.target.closest(".gosyn-on .gosyn");
-    if (m) showTip(m);
-    else if (tipFor && !(e.target.closest && e.target.closest(".gosyn-tip"))) hideTip();
+    var m = markAt(e.target);
+    if (m) showTip(m, false);
+    else if (tipFor && !pinned && !(e.target.closest && e.target.closest(".gosyn-tip"))) hideTip();
   });
   document.addEventListener("focusin", function (e) {
-    if (e.target.matches && e.target.matches(".gosyn-on .gosyn")) showTip(e.target);
+    if (e.target.matches && e.target.matches(".gosyn-on .gosyn")) showTip(e.target, false);
   });
   document.addEventListener("focusout", function (e) {
-    if (e.target === tipFor) hideTip();
+    if (e.target === tipFor && !pinned) hideTip();
   });
   document.addEventListener("click", function (e) {
-    var m = e.target.closest && e.target.closest(".gosyn-on .gosyn");
-    if (m) { showTip(m); return; }
+    var m = markAt(e.target);
+    if (m) { pinned = false; showTip(m, true); return; }
     if (!(e.target.closest && e.target.closest(".gosyn-tip"))) hideTip();
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") hideTip(); });
-  window.addEventListener("scroll", hideTip, { passive: true });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { var back = pinned ? tipFor : null; hideTip(); if (back) back.focus(); }
+    if (e.key === "Enter" && e.target.matches && e.target.matches(".gosyn-on .gosyn")) {
+      e.preventDefault();
+      pinned = false;
+      showTip(e.target, true);
+      var first = tip && tip.querySelector("button, a");
+      if (first) first.focus();
+    }
+  });
+  window.addEventListener("scroll", function () { if (!pinned) hideTip(); }, { passive: true });
 
   window.__goSyntaxRefresh = refresh;
 

@@ -19,6 +19,20 @@ chime, take the break, repeat.
 Heavier days mark some build items as **Stretch**. Skip them if the session
 runs out; nothing later depends on them.
 
+### Go syntax is never assumed
+
+[Day 0](course/day-00.md) teaches every piece of Go syntax the course uses,
+starting from how to read a declaration. After that:
+
+- Each day opens with **New Go syntax on this page**: the constructs that
+  appear in the course for the first time that day. Click one to open its
+  Day 0 lesson in a small card, without leaving the page.
+- Every Go code block has a **Syntax** button. It underlines the Go syntax in
+  that snippet; hover an underline for what it means, or click it for links
+  to the official docs on go.dev (the language spec, Effective Go, the Go
+  blog and wiki) and to its Day 0 lesson.
+- The **Go syntax** bar in the header (Ctrl+K) searches Day 0 from any page.
+
 ### The page keeps your place
 
 You don't have to remember where you stopped:

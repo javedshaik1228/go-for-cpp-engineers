@@ -28,8 +28,12 @@ site-build: venv ## Build the site into ./site and fail on broken links or snipp
 	$(ZENSICAL) build --clean --strict
 
 .PHONY: test-js
-test-js: ## Run the Pomodoro timer unit tests (Node 20+)
+test-js: ## Run the site's JavaScript unit tests (Node 20+)
 	node --test tests/js/*.test.js
+
+.PHONY: new-syntax
+new-syntax: ## Refresh each day's "New Go syntax on this page" list
+	node tools/new-syntax.js
 
 # ---- Go solutions -------------------------------------------------------------
 # Every snapshot builds with exactly this toolchain: no Go 1.27 can leak in.

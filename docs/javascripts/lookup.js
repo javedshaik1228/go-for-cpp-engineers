@@ -206,6 +206,7 @@
     body.append(more);
     body.scrollTop = 0;
     if (window.__goSyntaxRefresh) window.__goSyntaxRefresh();
+    if (window.Illo && window.Illo.refresh) window.Illo.refresh();
   }
 
   function update() {
@@ -291,6 +292,22 @@
       hide();
     }
   });
+
+  // Links to a Day 0 section (the "New Go syntax" chips, inline references)
+  // open it in the lookup card instead of leaving the page. Modified clicks
+  // and links on Day 0 itself behave normally.
+  document.addEventListener("click", function (ev) {
+    if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var a = ev.target.closest && ev.target.closest("a[href]");
+    if (!a || (canvas && canvas.contains(a))) return;
+    var u;
+    try { u = new URL(a.href, location.href); } catch (_e) { return; }
+    var day0 = /\/course\/day-00(?:\/|\/index\.html)?$/;
+    if (u.origin !== location.origin || !day0.test(u.pathname) || u.hash.length < 2 || day0.test(location.pathname)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    open("", decodeURIComponent(u.hash.slice(1)));
+  }, true);
 
   window.addEventListener("resize", place);
   document.addEventListener("pointerdown", function (ev) {
