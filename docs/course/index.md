@@ -6,6 +6,7 @@ with `go test -race ./...` green and one interview drill answered out loud.
 
 | Day | Go topics (C++ anchor) | `payd` milestone | Drill |
 |---|---|---|---|
+| [**0**](day-00.md) | Optional warm-up: the shape of a program and the everyday syntax, each next to its C++ equivalent | None | None |
 | [**1**](day-01.md) | Modules and packages (translation units, CMake), zero values (constructors), methods, errors as values (`std::expected`), `errors.AsType` | Repo scaffold; `money`: int64 minor units, ISO 4217 exponents, overflow-checked math, fuzz test | Sentinel vs typed vs wrapped errors |
 | [**2**](day-02.md) | Slices (`std::span` + `std::vector`), `append` growth and aliasing, `s[a:b:c]`, Swiss-table maps (`absl::flat_hash_map`), strings and runes, iterators (C++20 ranges) | In-memory double-entry ledger with a history iterator; aliasing bug hunt | What happens when a callee appends to your slice |
 | [**3**](day-03.md) | Interfaces and itabs (vtables), implicit satisfaction (concepts), typed nil, embedding (inheritance), generics (templates) | `ledger.Store` interface; payment state machine | The typed-nil error bug |
@@ -29,9 +30,11 @@ or on your machine.
 
 ## Before Day 1
 
-1. Work through [Setup](../setup.md): either open the course in GitHub
+1. Skim [Day 0](day-00.md) if Go syntax is new to you. The **syntax lookup**
+   in the header searches it from any page.
+2. Work through [Setup](../setup.md): either open the course in GitHub
    Codespaces (nothing to install) or install Go 1.26.11, golangci-lint and
-   Podman locally, and create your `payd` workspace with one script.
-2. Read [how to read this course](../conventions.md) once.
-3. Skim the [capstone overview](../capstone/index.md) so you know where the
+   Podman locally, and create your `payd` workspace with one command.
+3. Read [how to read this course](../conventions.md) once.
+4. Skim the [capstone overview](../capstone/index.md) so you know where the
    two weeks are heading.

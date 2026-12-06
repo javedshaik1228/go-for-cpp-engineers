@@ -36,7 +36,6 @@ theme:
     - content.code.copy
     - content.code.annotate
     - content.tabs.link
-    - search.highlight
     - toc.follow
   # Custom "tutorial" palette (white bar, dark tabs, green), in stylesheets/extra.css.
   # Light is the default whatever the OS setting; the toggle switches and remembers.
@@ -69,6 +68,9 @@ extra_javascript:
   - javascripts/pomodoro.js
   - javascripts/playground-core.js
   - javascripts/playground.js
+  - javascripts/syntax-core.js
+  - javascripts/syntax.js
+  - javascripts/lookup.js
   - javascripts/illustrations.js
   - javascripts/illustrations/day01.js
   - javascripts/illustrations/day02.js
@@ -84,6 +86,12 @@ extra_javascript:
   - javascripts/illustrations/day12.js
   - javascripts/illustrations/day13.js
   - javascripts/illustrations/day14.js
+
+# The header holds a Go syntax lookup (javascripts/lookup.js) instead of
+# site-wide search.
+plugins:
+  - search:
+      enabled: false
 
 markdown_extensions:
   - abbr
@@ -123,6 +131,7 @@ nav:
   - Setup: setup.md
   - Course:
       - course/index.md
+      - "Day 0 · Go in an hour": course/day-00.md
       - "Day 1 · Modules, values, errors": course/day-01.md
       - "Day 2 · Slices, maps, iterators": course/day-02.md
       - "Day 3 · Interfaces, generics": course/day-03.md

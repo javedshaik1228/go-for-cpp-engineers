@@ -1368,3 +1368,357 @@
 .illo-comic .illo__svg .illo-box__sub { font-size: 9px; }
 
 .illo__svg .illo-layer__name { fill: var(--illo-ink); font-family: var(--md-code-font-family); font-size: 13px; }
+
+/* ---- Go syntax helper (javascripts/syntax.js) ----------------------------
+   Orange means "look here", as in the illustrations. */
+.md-typeset .gosyn-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 1.4rem;
+  padding: 0 0.6rem;
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-text-font-family);
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: color 120ms var(--ease), border-color 120ms var(--ease), background-color 120ms var(--ease);
+}
+
+.md-typeset .gosyn-toggle:hover {
+  color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .gosyn-toggle:focus-visible {
+  outline: 2px solid var(--t-green);
+  outline-offset: 2px;
+}
+
+.md-typeset .gosyn-toggle[aria-pressed="true"] {
+  color: var(--illo-orange);
+  border-color: var(--illo-orange);
+}
+
+/* In the C++/Go tab bar, right after the tabs. */
+.md-typeset .tabbed-labels > .gosyn-toggle--tabs {
+  align-self: center;
+  flex: none;
+  margin-left: 0.8rem;
+}
+
+/* In a lone block's top-right corner, left of the copy button. */
+.md-typeset pre > .gosyn-toggle--corner {
+  position: absolute;
+  top: 0.4rem;
+  right: 2.4rem;
+  z-index: 1;
+}
+
+/* With a mouse, it shows only while you point at the block, like the copy
+   button, so it never sits on top of the code you're reading. */
+@media (hover: hover) {
+  .md-typeset pre > .gosyn-toggle--corner {
+    opacity: 0;
+    transition: opacity 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
+  }
+}
+
+.md-typeset pre:hover > .gosyn-toggle--corner,
+.md-typeset pre > .gosyn-toggle--corner:focus-visible,
+.md-typeset pre > .gosyn-toggle--corner[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.md-typeset .gosyn-on .gosyn {
+  text-decoration: underline dotted var(--illo-orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  border-radius: 0.2rem;
+  cursor: help;
+}
+
+.md-typeset .gosyn-on .gosyn:hover,
+.md-typeset .gosyn-on .gosyn:focus-visible,
+.md-typeset .gosyn-on .gosyn.is-lit {
+  background-color: color-mix(in srgb, var(--illo-orange) 20%, transparent);
+  outline: none;
+}
+
+.md-typeset .gosyn-panel {
+  margin-top: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.7rem;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+}
+
+.md-typeset .gosyn-panel__label {
+  margin-bottom: 0.4rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+
+.md-typeset .gosyn-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.md-typeset .gosyn-chip {
+  padding: 0.2rem 0.4rem;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-code-font-family);
+  font-size: 0.6rem;
+  background-color: var(--md-code-bg-color);
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease);
+}
+
+.md-typeset .gosyn-chip:hover {
+  border-color: var(--t-rule);
+}
+
+.md-typeset .gosyn-chip.is-active {
+  border-color: var(--illo-orange);
+}
+
+.md-typeset .gosyn-panel__detail {
+  margin-top: 0.6rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.gosyn-tip {
+  position: fixed;
+  z-index: 10;
+  display: none;
+  max-width: 20rem;
+  padding: 0.6rem 0.8rem;
+  color: var(--md-default-fg-color);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+
+.gosyn-tip.is-open {
+  display: block;
+}
+
+.gosyn-tip__title,
+.md-typeset .gosyn-panel__detail .gosyn-tip__title {
+  margin-bottom: 0.2rem;
+  color: var(--md-default-fg-color);
+  font-weight: 600;
+}
+
+.gosyn-tip__cpp {
+  margin-top: 0.2rem;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .gosyn-panel__more {
+  display: block;
+  margin-top: 0.4rem;
+  padding: 0;
+  color: var(--md-typeset-a-color);
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* ---- Go syntax lookup (javascripts/lookup.js) ------------------------------
+   Takes the place of site search in the header; the canvas sits on the right
+   of the page you're reading. */
+.lookup-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.8rem;
+  margin: 0 0.4rem;
+  padding: 0 0.4rem 0 0.6rem;
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-text-font-family);
+  font-size: 0.7rem;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.lookup-trigger:hover {
+  color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color--light);
+}
+
+.lookup-trigger:focus-visible {
+  outline: 2px solid var(--t-green);
+  outline-offset: 2px;
+}
+
+.lookup-trigger svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: currentColor;
+  flex: none;
+}
+
+.lookup-trigger__label {
+  min-width: 4.8rem;
+  text-align: left;
+}
+
+.lookup-trigger__kbd {
+  padding: 0.1rem 0.2rem;
+  font-family: var(--md-text-font-family);
+  font-size: 0.6rem;
+  background-color: var(--md-code-bg-color);
+  border-radius: 0.2rem;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .lookup-trigger__label,
+  .lookup-trigger__kbd {
+    display: none;
+  }
+}
+
+.lookup-canvas {
+  position: fixed;
+  top: 2.4rem;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: min(32rem, 100vw);
+  color: var(--md-default-fg-color);
+  background-color: var(--md-default-bg-color);
+  border-left: 1px solid var(--t-rule);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+}
+
+.lookup-canvas[hidden] {
+  display: none;
+}
+
+.lookup-canvas__head {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.8rem 0.8rem 0.4rem;
+}
+
+.lookup-canvas__input {
+  flex: 1;
+  min-width: 0;
+  height: 1.8rem;
+  padding: 0 0.6rem;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-text-font-family);
+  font-size: 0.8rem;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+}
+
+.lookup-canvas__input:focus {
+  border-color: var(--t-green);
+  outline: none;
+}
+
+.lookup-canvas__close {
+  height: 1.8rem;
+  padding: 0 0.6rem;
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-text-font-family);
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: none;
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.lookup-canvas__close:hover {
+  color: var(--md-default-fg-color);
+}
+
+.lookup-canvas__results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-height: 6.4rem;
+  padding: 0.4rem 0.8rem 0.8rem;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--t-rule);
+}
+
+.lookup-chip {
+  padding: 0.2rem 0.6rem;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-text-font-family);
+  font-size: 0.65rem;
+  background-color: var(--md-code-bg-color);
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease);
+}
+
+.lookup-chip:hover {
+  border-color: var(--t-rule);
+}
+
+.lookup-chip.is-active {
+  border-color: var(--t-green);
+}
+
+.lookup-canvas__empty {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+}
+
+.lookup-canvas__body {
+  flex: 1;
+  padding: 0 0.8rem 1.6rem;
+  overflow-y: auto;
+  font-size: 0.75rem;
+}
+
+.lookup-canvas__body:focus {
+  outline: none;
+}
+
+.md-typeset .lookup-canvas__title {
+  margin: 0.8rem 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.md-typeset .lookup-canvas__more {
+  display: inline-block;
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+/* Touch screens can't hover, so the corner toggle moves under the code
+   instead of covering it. */
+@media (hover: none) {
+  .md-typeset pre > .gosyn-toggle--corner {
+    position: static;
+    margin: 0.4rem 0 0 0.6rem;
+  }
+}
