@@ -1,0 +1,33 @@
+# The workspace plus the Postgres and Redis that Days 10-14 need. Both share
+# the workspace's network namespace, so they answer on 127.0.0.1 at the same
+# ports, user, password and database as deploy/dev-deps.yaml in the course:
+# every command and URL on the site works unchanged.
+# Credentials are for this throwaway dev environment only.
+services:
+  workspace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+
+  postgres:
+    image: docker.io/library/postgres:18.7-alpine
+    network_mode: service:workspace
+    command: ["postgres", "-p", "55432"]
+    environment:
+      POSTGRES_USER: payd
+      POSTGRES_PASSWORD: payd
+      POSTGRES_DB: payd
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "55432", "-U", "payd", "-d", "payd"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/library/redis:8.12.0-alpine
+    network_mode: service:workspace
+    command: ["redis-server", "--port", "56379", "--bind", "127.0.0.1", "--save", ""]
+    restart: unless-stopped

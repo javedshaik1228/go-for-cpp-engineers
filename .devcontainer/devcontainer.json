@@ -1,0 +1,41 @@
+{
+  "name": "Go for C++ Engineers",
+  "dockerComposeFile": "compose.yaml",
+  "service": "workspace",
+  "runServices": ["workspace", "postgres", "redis"],
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "remoteUser": "vscode",
+  "features": {
+    // Day 14 builds and runs the service image; testcontainers (Option B on
+    // Day 10) also needs a container engine. Use `docker` where a page says `podman`.
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "containerEnv": {
+    "COURSE": "/workspaces/${localWorkspaceFolderBasename}",
+    "PAYD": "/workspaces/payd",
+    "TEST_DATABASE_URL": "postgres://payd:payd@127.0.0.1:55432/payd?sslmode=disable",
+    "TEST_REDIS_URL": "redis://127.0.0.1:56379/15",
+    "PAYD_DATABASE_URL": "postgres://payd:payd@127.0.0.1:55432/payd?sslmode=disable",
+    "PAYD_REDIS_URL": "redis://127.0.0.1:56379/0"
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "forwardPorts": [8080, 8000],
+  "portsAttributes": {
+    "8080": { "label": "payd" },
+    "8000": { "label": "course site" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["docs/setup.md"] },
+    "vscode": {
+      "extensions": ["golang.go"],
+      "settings": {
+        "go.toolsManagement.autoUpdate": false,
+        "go.lintTool": "golangci-lint",
+        "go.lintFlags": ["--fast-only"],
+        "[go]": { "editor.formatOnSave": true, "editor.codeActionsOnSave": { "source.organizeImports": "explicit" } },
+        "terminal.integrated.cwd": "/workspaces/payd"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+goos: darwin
+goarch: arm64
+pkg: example.com/payd/internal/ledger
+cpu: Apple M4 Pro
+BenchmarkPost-12       	 1249317	       973.8 ns/op	    1348 B/op	       3 allocs/op
+BenchmarkPost-12       	 1000000	      1040 ns/op	    1369 B/op	       3 allocs/op
+BenchmarkPost-12       	 1000000	      1099 ns/op	    1369 B/op	       3 allocs/op
+BenchmarkPost-12       	 1000000	      1188 ns/op	    1369 B/op	       3 allocs/op
+BenchmarkPost-12       	 1000000	      1131 ns/op	    1369 B/op	       3 allocs/op
+BenchmarkPost-12       	 1000000	      1107 ns/op	    1369 B/op	       3 allocs/op
+BenchmarkPost-12       	 1000000	      1092 ns/op	    1369 B/op	       3 allocs/op
+BenchmarkPost-12       	 1000000	      1089 ns/op	    1369 B/op	       3 allocs/op
+BenchmarkBalance-12    	100000000	        10.15 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBalance-12    	124933611	         9.633 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBalance-12    	124925862	         9.607 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBalance-12    	127780149	         9.445 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBalance-12    	131652441	         9.125 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBalance-12    	128932496	         9.302 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBalance-12    	129138298	         9.348 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBalance-12    	124072594	         9.672 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	example.com/payd/internal/ledger	19.534s

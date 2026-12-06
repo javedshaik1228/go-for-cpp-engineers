@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+// A bank (acquirer). Every call moves or reserves money, so every request
+// carries an idempotency key: the bank performs each key at most once.
+package acquirer.v1;
+
+option go_package = "example.com/payd/gen/acquirer/v1;acquirerv1";
+
+service AcquirerService {
+  rpc Authorize(AuthorizeRequest) returns (AuthorizeResponse);
+  rpc Capture(CaptureRequest) returns (CaptureResponse);
+  rpc Void(VoidRequest) returns (VoidResponse);
+  rpc Refund(RefundRequest) returns (RefundResponse);
+}
+
+message AuthorizeRequest {
+  string idempotency_key = 1;
+  string payment_id = 2;
+  string merchant_id = 3;
+  int64 amount_minor = 4; // minor units: 1050 USD is $10.50
+  string currency = 5; // ISO 4217
+  string source = 6; // opaque card token
+}
+
+message AuthorizeResponse {
+  bool approved = 1;
+  string reference = 2; // the bank's ID for later captures and refunds
+  string decline_code = 3; // set when approved is false
+  string acquirer = 4;
+}
+
+// One message per RPC, even when the fields match today: each can then
+// evolve on its own without breaking the others.
+message CaptureRequest {
+  string idempotency_key = 1;
+  string payment_id = 2;
+  string reference = 3;
+  int64 amount_minor = 4;
+  string currency = 5;
+}
+
+message CaptureResponse {}
+
+message VoidRequest {
+  string idempotency_key = 1;
+  string payment_id = 2;
+  string reference = 3;
+}
+
+message VoidResponse {}
+
+message RefundRequest {
+  string idempotency_key = 1;
+  string payment_id = 2;
+  string reference = 3;
+  int64 amount_minor = 4;
+  string currency = 5;
+}
+
+message RefundResponse {}

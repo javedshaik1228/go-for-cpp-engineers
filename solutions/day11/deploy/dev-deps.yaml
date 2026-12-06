@@ -1,0 +1,54 @@
+# payd's development dependencies as one Podman pod: Postgres and Redis.
+#
+#   podman kube play --replace deploy/dev-deps.yaml   # start (or restart)
+#   podman kube down deploy/dev-deps.yaml             # stop and remove
+#
+#   export PAYD_DATABASE_URL='postgres://payd:payd@127.0.0.1:55432/payd?sslmode=disable'
+#   export TEST_DATABASE_URL="$PAYD_DATABASE_URL"
+#   export PAYD_REDIS_URL='redis://127.0.0.1:56379/0'
+#   export TEST_REDIS_URL='redis://127.0.0.1:56379/15'
+#
+# Ports bind to 127.0.0.1 only, on non-default numbers so they don't clash
+# with services you already run. The credentials are for local development
+# only. Data lives in the pod: `kube down` deletes it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: payd-deps
+  labels:
+    app: payd-deps
+spec:
+  containers:
+    - name: postgres
+      image: docker.io/library/postgres:18.7-alpine
+      env:
+        - name: POSTGRES_USER
+          value: payd
+        - name: POSTGRES_PASSWORD
+          value: payd
+        - name: POSTGRES_DB
+          value: payd
+      ports:
+        - containerPort: 5432
+          hostPort: 55432
+          hostIP: 127.0.0.1
+      readinessProbe:
+        exec:
+          command: ["pg_isready", "-h", "127.0.0.1", "-U", "payd", "-d", "payd"] # TCP: the init-time server is socket-only
+        periodSeconds: 2
+      resources:
+        limits:
+          memory: 512Mi
+    - name: redis
+      image: docker.io/library/redis:8.12.0-alpine
+      ports:
+        - containerPort: 6379
+          hostPort: 56379
+          hostIP: 127.0.0.1
+      readinessProbe:
+        exec:
+          command: ["redis-cli", "-h", "127.0.0.1", "ping"]
+        periodSeconds: 2
+      resources:
+        limits:
+          memory: 256Mi

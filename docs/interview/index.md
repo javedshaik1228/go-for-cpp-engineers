@@ -1,0 +1,118 @@
+# Interview prep
+
+Senior Go interviews have a predictable shape. A screen checks fundamentals
+fast, often by phone or as an online test. Then come live coding or a
+take-home, a system design round, and a deep dive into something you built.
+Syntax gets five minutes. The senior signal is whether you can say what the
+runtime does underneath your code, write concurrent code that survives
+`-race` and cancellation, and argue about failure modes in a distributed
+design without hand-waving.
+
+For a C++ engineer the gaps are predictable as well. The runtime (scheduler,
+GC, escape analysis) now makes decisions you used to make yourself, and the
+service layer (context, timeouts, idempotency, the outbox) is where Go
+interviews spend most of their time. The course is ordered to close both, and
+`payd` gives you one system you can defend end to end.
+
+## Depth needed
+
+The five pillars these interviews test, how deep each one goes, and where the
+course covers it.
+
+| Pillar | Depth | What gets probed | Days |
+|---|---|---|---|
+| Go language and runtime internals | Medium-high | Slice headers and aliasing, interface layout, escape analysis, GC pacing, scheduler basics | [1](../course/day-01.md), [2](../course/day-02.md), [3](../course/day-03.md), [4](../course/day-04.md), [5](../course/day-05.md) |
+| Concurrency and synchronization | Deep | Channels and `select`, `context`, errgroup, leaks, mutexes vs atomics, the memory model, live coding under `-race` | [5](../course/day-05.md), [6](../course/day-06.md), [7](../course/day-07.md) |
+| Microservices, RPC and event-driven | Deep | HTTP and gRPC servers, timeouts, retries, circuit breakers, idempotency, outbox, Kafka semantics, graceful shutdown | [8](../course/day-08.md), [9](../course/day-09.md), [11](../course/day-11.md), [12](../course/day-12.md), [13](../course/day-13.md) |
+| Databases and caching | Medium-high | Connection pools, isolation levels, row locking, indexes, cache-aside, stampedes | [7](../course/day-07.md), [10](../course/day-10.md), [11](../course/day-11.md) |
+| Cloud, Kubernetes and observability | Practical | Container limits, `GOMAXPROCS` and `GOMEMLIMIT`, probes, metrics, tracing, pprof in production | [8](../course/day-08.md), [9](../course/day-09.md), [14](../course/day-14.md) |
+
+"Practical" means you've done it and can explain the knobs. Nobody expects
+you to design the Kubernetes scheduler.
+
+## Readiness checklist
+
+Tick an item when you can do it from memory, out loud, in about five
+minutes, and answer one follow-up. The day links show where each item is
+built and drilled.
+
+### Go internals
+
+- [ ] **Slice internals.** Draw the slice header (pointer, length,
+  capacity), say when `append` reallocates and roughly how capacity grows,
+  and show how a callee's `append` overwrites a caller's elements. Fix it
+  with a full slice expression `s[a:b:c]`, `copy` or `slices.Clone`.
+  Day [2](../course/day-02.md).
+- [ ] **Interface layout and typed nil.** Explain `iface` (itab plus data
+  pointer) vs `eface` (type plus data pointer), how a method call dispatches
+  through the itab, and why a nil `*MyError` returned as `error` is not
+  `nil`. Day [3](../course/day-03.md).
+- [ ] **Escape analysis and GC pacing.** Read `go build -gcflags=-m` output
+  and explain why a value escapes, what a heap allocation costs compared
+  with the stack, and how `GOGC` and `GOMEMLIMIT` set the GC's pace inside a
+  container. Day [4](../course/day-04.md).
+
+### Concurrency
+
+- [ ] **The GMP scheduler.** Walk through G, M and P, local and global run
+  queues and work stealing. Contrast a blocking syscall (the P is handed off
+  so other goroutines keep running, sysmon notices long syscalls) with a
+  network read (the goroutine parks on the netpoller and the thread keeps
+  working). Explain cooperative and asynchronous preemption.
+  Day [5](../course/day-05.md).
+- [ ] **A bounded worker pool that can't leak.** `errgroup.WithContext` with
+  `SetLimit`, the first error cancels the rest, and no goroutine stays
+  blocked after an early failure or a timeout. Prove it with goleak.
+  Day [6](../course/day-06.md).
+- [ ] **Live-code concurrency under `go test -race`.** A thread-safe LRU
+  cache with TTLs, a token-bucket rate limiter, and a singleflight loader,
+  each with a test that hammers it from many goroutines.
+  Days [7](../course/day-07.md), [8](../course/day-08.md).
+
+### Microservices and RPC
+
+- [ ] **Graceful shutdown.** `signal.NotifyContext`, flip readiness, wait
+  for the load balancer, `http.Server.Shutdown` with a deadline, gRPC
+  `GracefulStop` with a `Stop` fallback, then drain background workers in
+  dependency order. Day [13](../course/day-13.md).
+- [ ] **The 5-minute scatter-gather walkthrough.** Bounded fan-out under a
+  deadline, hedging only for idempotent reads, a circuit breaker on atomics,
+  and the numbers you measured (ghz is optional). Days
+  [6](../course/day-06.md), [9](../course/day-09.md), plus the
+  [walkthrough script](walkthrough.md).
+- [ ] **Kafka consumer groups, idempotency and the outbox.** Partition keys
+  and per-key ordering, rebalancing, offset commits and at-least-once
+  delivery, idempotent consumers, dead-letter queues, and why the outbox
+  beats "publish after commit". Days [11](../course/day-11.md),
+  [12](../course/day-12.md).
+
+### Data and cloud
+
+- [ ] **Connection pools and context-aware queries.** `SetMaxOpenConns`,
+  `SetMaxIdleConns`, `SetConnMaxLifetime` and `SetConnMaxIdleTime` on
+  `database/sql`, the pgxpool equivalents, `QueryContext` everywhere, and
+  what pool exhaustion looks like in metrics. Day [10](../course/day-10.md).
+- [ ] **Capture and read pprof profiles.** `net/http/pprof` on an admin
+  listener, `go tool pprof -http`, CPU, heap and goroutine profiles, and
+  `-base` to diff two heap profiles. Days [4](../course/day-04.md),
+  [14](../course/day-14.md).
+- [ ] **Kubernetes container tuning.** `GOMAXPROCS` follows the cgroup CPU
+  limit since Go 1.25 (so `automaxprocs` is legacy), `GOMEMLIMIT` is still
+  yours to set, readiness vs liveness probes, and OpenTelemetry traces across
+  services. Days [9](../course/day-09.md), [14](../course/day-14.md).
+
+## How to use this section
+
+During the two weeks, each day's S6 drill covers one checklist item. Around
+them:
+
+- [Target companies](companies.md): what's public about each company on your
+  list, and which days and drills to prioritize for each.
+- [Take-home playbook](take-home.md): how to scope, structure and submit a
+  coding test, using `payd` as the model.
+- [Quick-fire fundamentals](rapid-fire.md): about 50 short questions for
+  phone screens and online tests. Run through them the night before.
+- [Extra drills](extra-drills.md): seven design drills mapped to the
+  companies, with model answers.
+- [5-minute walkthrough](walkthrough.md): a minute-by-minute script for
+  presenting `payd`, with the diagram and the questions that follow.

@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+// Risk checks: read-only scoring, safe to hedge.
+package risk.v1;
+
+option go_package = "example.com/payd/gen/risk/v1;riskv1";
+
+service RiskService {
+  // Check scores one payment from 0 (fine) to 100 (fraud). It has no side
+  // effects, so clients may send it to several replicas at once.
+  rpc Check(CheckRequest) returns (CheckResponse);
+}
+
+message CheckRequest {
+  string payment_id = 1;
+  string merchant_id = 2;
+  int64 amount_minor = 3; // minor units: 1050 USD is $10.50
+  string currency = 4;    // ISO 4217
+  string source = 5;      // opaque card token
+}
+
+message CheckResponse {
+  int32 score = 1;
+  string reason = 2;
+}

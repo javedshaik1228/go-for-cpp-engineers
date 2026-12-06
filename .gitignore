@@ -1,0 +1,32 @@
+# Python / site tooling
+.venv/
+__pycache__/
+site/
+.cache/
+
+# Go build and profiling artifacts
+*.test
+*.out
+*.prof
+*.pprof
+cpu.pprof
+mem.pprof
+trace.out
+/bin/
+coverage.*
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Node
+node_modules/
+
+# Local env files (never commit secrets)
+.env
+.env.*
+
+# Local build notes
+.build-notes.md

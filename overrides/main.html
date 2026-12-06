@@ -1,0 +1,48 @@
+{#- Adds "❮ Previous" / "Next ❯" buttons under the page title and at the end
+    of the page, and on day pages a link that opens the course in GitHub
+    Codespaces. Everything else is the stock content partial. -#}
+{% extends "base.html" %}
+
+{% macro pager(position) %}
+  {% if page.previous_page or page.next_page %}
+    <nav class="pager pager--{{ position }}" aria-label="Previous and next page">
+      {% if page.previous_page %}
+        <a class="pager__btn pager__btn--prev" href="{{ page.previous_page.url | url }}" rel="prev"><span aria-hidden="true">❮</span> Previous<span class="md-visually-hidden">: {{ page.previous_page.title | e }}</span></a>
+      {% endif %}
+      {% if page.next_page %}
+        <a class="pager__btn pager__btn--next" href="{{ page.next_page.url | url }}" rel="next">Next<span class="md-visually-hidden">: {{ page.next_page.title | e }}</span> <span aria-hidden="true">❯</span></a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endmacro %}
+
+{% macro workspace() %}
+  {% if "course/day-" in page.url %}
+    <p class="workspace-link">
+      Build in your browser:
+      <a href="https://codespaces.new/{{ config.repo_name }}?quickstart=1" target="_blank" rel="noopener">open your workspace in GitHub Codespaces <span aria-hidden="true">↗</span></a>
+      · <a href="{{ 'setup/#codespaces' | url }}">what you get</a>
+    </p>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+  {% include "partials/actions.html" %}
+  {% if "</h1>" in page.content %}
+    {% set parts = page.content | split("</h1>", 1) | list %}
+    {{ parts[0] | safe }}</h1>
+    {{ pager("top") }}
+    {{ workspace() }}
+    {{ parts[1] | safe }}
+  {% else %}
+    <h1>{{ page.title | d(config.site_name, true) }}</h1>
+    {{ pager("top") }}
+    {{ workspace() }}
+    {{ page.content }}
+  {% endif %}
+  {{ pager("bottom") }}
+  {% include "partials/tags.html" %}
+  {% include "partials/source-file.html" %}
+  {% include "partials/feedback.html" %}
+  {% include "partials/comments.html" %}
+{% endblock %}
