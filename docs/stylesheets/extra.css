@@ -675,26 +675,16 @@
   opacity: 0.7;
 }
 
-/* Session over: switch to the accent color and gently pulse the next step. */
+/* Session over: switch to the accent color and ring the next step. No
+   motion: a pulse that never stops pulls attention away from the page. */
 .pomodoro[data-status="done"] {
   color: var(--md-accent-bg-color);
   background-color: var(--md-accent-fg-color);
 }
 
 .pomodoro[data-status="done"] .pomodoro__primary {
-  animation: pomodoro-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes pomodoro-pulse {
-  50% {
-    transform: scale(1.08);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pomodoro[data-status="done"] .pomodoro__primary {
-    animation: none;
-  }
+  box-shadow: 0 0 0 2px currentColor;
+  border-radius: 50%;
 }
 
 /* Screen-reader-only live region. */
@@ -1659,7 +1649,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  max-height: 4.4rem;
+  max-height: 5.6rem;
   padding: 0.2rem 0.6rem 0.6rem;
   overflow-y: auto;
   border-bottom: 1px solid var(--t-rule);
@@ -1721,4 +1711,221 @@
     position: static;
     margin: 0.4rem 0 0 0.6rem;
   }
+}
+
+/* ---- Progress (javascripts/progress.js) ------------------------------------
+   Green is the outcome you want: a session done. */
+.md-typeset .session-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin: 0 0 1.2rem;
+}
+
+.md-typeset .session-strip__dots {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.md-typeset .session-dot {
+  min-width: 2rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-text-font-family);
+  font-size: 0.65rem;
+  font-weight: 600;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.md-typeset .session-dot:hover {
+  border-color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .session-dot.is-done {
+  color: #ffffff;
+  background-color: var(--t-green-text);
+  border-color: var(--t-green-text);
+}
+
+.md-typeset .session-dot.is-current {
+  box-shadow: 0 0 0 2px var(--md-default-bg-color), 0 0 0 4px var(--md-default-fg-color--light);
+}
+
+.md-typeset .session-dot:focus-visible,
+.md-typeset .session-strip__focus:focus-visible,
+.md-typeset .session-end button:focus-visible {
+  outline: 2px solid var(--t-green);
+  outline-offset: 2px;
+}
+
+.md-typeset .session-strip__count {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+}
+
+.md-typeset .session-strip__focus,
+.md-typeset .session-end button {
+  height: 1.6rem;
+  padding: 0 0.6rem;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-text-font-family);
+  font-size: 0.65rem;
+  font-weight: 600;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.md-typeset .session-strip__focus {
+  margin-left: auto;
+}
+
+.md-typeset .session-strip__focus:hover,
+.md-typeset .session-end button:hover {
+  border-color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .session-strip__focus[aria-pressed="true"] {
+  color: var(--md-default-bg-color);
+  background-color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color);
+}
+
+.md-typeset .session-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1.2rem 0 1.6rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--t-rule);
+}
+
+.md-typeset .session-end__done[aria-pressed="true"] {
+  color: #ffffff;
+  background-color: var(--t-green-text);
+  border-color: var(--t-green-text);
+}
+
+/* "Next" only matters when the next session is hidden. */
+.md-typeset .session-end__next {
+  display: none;
+}
+
+.focus-mode .md-typeset .session-end__next {
+  display: inline-block;
+}
+
+.md-typeset .session-hidden {
+  display: none !important;
+}
+
+/* Sessions done, next to each day link: "4/6", or a check when finished. */
+.md-typeset a[data-progress]::after,
+.md-nav a[data-progress]::after {
+  margin-left: 0.4rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.6rem;
+  font-weight: 600;
+  content: attr(data-progress);
+}
+
+.md-typeset a[data-progress="done"]::after,
+.md-nav a[data-progress="done"]::after {
+  color: var(--t-green-text);
+  content: "\2713";
+}
+
+.md-typeset .day-map a[data-progress]::after {
+  display: block;
+  margin: 0.2rem 0 0;
+}
+
+.md-typeset .resume-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0 0 1.6rem;
+  padding: 0.8rem 1rem;
+  background-color: color-mix(in srgb, var(--t-green) 8%, var(--md-default-bg-color));
+  border: 1px solid color-mix(in srgb, var(--t-green) 40%, transparent);
+  border-radius: 0.4rem;
+}
+
+.md-typeset .resume-card__label {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.md-typeset .resume-card__what {
+  font-weight: 700;
+}
+
+.md-typeset .resume-card__meta {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+}
+
+.md-typeset .resume-card .resume-card__go {
+  margin: 0;
+}
+
+.session-prompt {
+  position: fixed;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  z-index: 6;
+  max-width: 20rem;
+  padding: 0.8rem;
+  color: var(--md-default-fg-color);
+  font-size: 0.7rem;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.session-prompt__text {
+  margin: 0 0 0.6rem;
+}
+
+.session-prompt__row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.session-prompt button {
+  height: 1.6rem;
+  padding: 0 0.6rem;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-text-font-family);
+  font-size: 0.65rem;
+  font-weight: 600;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.session-prompt .session-prompt__yes {
+  color: #ffffff;
+  background-color: var(--t-green-text);
+  border-color: var(--t-green-text);
+}
+
+.lookup-canvas__group {
+  flex-basis: 100%;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.6rem;
+  font-weight: 600;
 }

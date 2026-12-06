@@ -293,6 +293,8 @@
       state = next;
       save(state);
       chimeOnce(String(stored.endsAt));
+      // progress.js offers to mark the current session done.
+      document.dispatchEvent(new CustomEvent("pomodoro:end", { detail: { mode: stored.mode } }));
       announce(
         stored.mode === "focus"
           ? "Focus session done. Time for a " + length(config.breakMs) + " break."

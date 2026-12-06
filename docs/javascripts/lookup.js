@@ -94,9 +94,29 @@
     return s;
   }
 
+  // The last few entries you opened, newest first, so an empty lookup shows
+  // them before everything else.
+  var RECENT_KEY = "gocourse.lookup.recent.v1", RECENT_MAX = 5, recentCount = 0;
+
+  function recentIds() {
+    try { return JSON.parse(window.localStorage.getItem(RECENT_KEY)) || []; } catch (_e) { return []; }
+  }
+
+  function remember(id) {
+    var ids = [id].concat(recentIds().filter(function (x) { return x !== id; })).slice(0, RECENT_MAX);
+    try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(ids)); } catch (_e) { /* private mode */ }
+  }
+
   function search(query) {
     var words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return entries.slice();
+    recentCount = 0;
+    if (!words.length) {
+      var recent = recentIds().map(function (id) {
+        return entries.filter(function (e) { return e.id === id; })[0];
+      }).filter(Boolean);
+      recentCount = recent.length;
+      return recent.concat(entries.filter(function (e) { return recent.indexOf(e) < 0; }));
+    }
     return entries
       .map(function (e) {
         var total = 0;
@@ -159,6 +179,8 @@
   function renderList() {
     list.replaceChildren();
     results.forEach(function (e, i) {
+      if (recentCount && i === 0) list.append(el("span", "lookup-canvas__group", "Recent"));
+      if (recentCount && i === recentCount) list.append(el("span", "lookup-canvas__group", "All"));
       var b = el("button", "lookup-chip" + (i === cursor ? " is-active" : ""), e.title);
       b.type = "button";
       b.setAttribute("role", "option");
@@ -174,6 +196,7 @@
   function show(e) {
     if (!e || current === e) return;
     current = e;
+    remember(e.id);
     var h = el("h2", "lookup-canvas__title", e.title);
     var nodes = e.nodes.map(function (n) { return clean(n.cloneNode(true)); });
     var more = el("a", "lookup-canvas__more", "Open in Day 0");

@@ -66,6 +66,8 @@ extra_css:
 extra_javascript:
   - javascripts/pomodoro-core.js
   - javascripts/pomodoro.js
+  - javascripts/progress-core.js
+  - javascripts/progress.js
   - javascripts/playground-core.js
   - javascripts/playground.js
   - javascripts/syntax-core.js

@@ -19,6 +19,26 @@ chime, take the break, repeat.
 Heavier days mark some build items as **Stretch**. Skip them if the session
 runs out; nothing later depends on them.
 
+### The page keeps your place
+
+You don't have to remember where you stopped:
+
+- **Session strip.** Under each day's title, S1 to S6 show which sessions are
+  done (filled) and where you are (outlined). Click one to jump to it.
+- **Mark done.** Each session ends with a **Mark done** button. When a focus
+  block on the timer ends, a small prompt offers to mark the current session
+  done too.
+- **Pick up where you left off.** The home page and the course overview open
+  with a card that takes you back to the session you were on. The sidebar
+  shows each day's progress, such as `4/6`, and a check once it's finished.
+- **Focus mode.** The **Focus mode** button on the strip shows one session at
+  a time instead of the whole day, with a **Next** button at the end of each
+  one. Links in the table of contents still work: they switch to the
+  session they point into.
+
+All of this stays in your browser. Nothing is sent anywhere, and clearing the
+site's data resets it.
+
 ## C++ and Go side by side
 
 Comparisons use linked tabs. Pick **Go** once and every tab group on the site
