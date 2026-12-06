@@ -1,7 +1,7 @@
 /*
  * Go syntax lookup. Replaces site-wide search: a bar in the header opens a
- * canvas on the right of the current page that searches the Day 0 syntax
- * sections and shows the best match in place, so you never leave the page.
+ * small canvas right under it that searches the Day 0 syntax sections and
+ * shows the best match in place, so you never leave the page.
  * Ctrl+K (Cmd+K on macOS) opens it from anywhere; Esc closes it.
  *
  * The entries are Day 0's own h3 sections (plus "The shape of a Go
@@ -129,7 +129,7 @@
     input.spellcheck = false;
     var close = el("button", "lookup-canvas__close", "Close");
     close.type = "button";
-    close.addEventListener("click", hide);
+    close.addEventListener("click", function () { hide(); });
     head.append(input, close);
 
     list = el("div", "lookup-canvas__results");
@@ -193,9 +193,20 @@
     if (results.length && input.value.trim()) show(results[0]);
   }
 
+  // Pin the canvas under the header bar, right-aligned to it.
+  function place() {
+    if (!canvas || canvas.hidden) return;
+    var r = trigger ? trigger.getBoundingClientRect() : { bottom: 48, right: window.innerWidth - 16 };
+    var w = canvas.offsetWidth;
+    var right = Math.min(window.innerWidth - 16, Math.max(r.right, w + 16));
+    canvas.style.top = Math.round(r.bottom + 8) + "px";
+    canvas.style.left = Math.round(right - w) + "px";
+  }
+
   function open(query, id) {
     if (!canvas) build();
     canvas.hidden = false;
+    place();
     document.documentElement.classList.add("lookup-open");
     if (query != null) input.value = query;
     input.focus();
@@ -216,11 +227,11 @@
     });
   }
 
-  function hide() {
+  function hide(keepFocus) {
     if (!canvas || canvas.hidden) return;
     canvas.hidden = true;
     document.documentElement.classList.remove("lookup-open");
-    if (trigger) trigger.focus();
+    if (trigger && keepFocus !== true) trigger.focus();
   }
 
   // ---- Header trigger ----------------------------------------------------------------
@@ -256,6 +267,14 @@
     } else if (ev.key === "Escape" && canvas && !canvas.hidden) {
       hide();
     }
+  });
+
+  window.addEventListener("resize", place);
+  document.addEventListener("pointerdown", function (ev) {
+    if (!canvas || canvas.hidden) return;
+    if (canvas.contains(ev.target) || (trigger && trigger.contains(ev.target))) return;
+    if (ev.target.closest && ev.target.closest(".gosyn-panel__more")) return;
+    hide(true);
   });
 
   window.GoLookup = { open: function (id) { open("", id); } };
