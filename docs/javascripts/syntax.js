@@ -127,7 +127,7 @@
     return matches;
   }
 
-  var HINT = "Hover or tap the underlined code, or pick one.";
+  var HINT = "Hover or tap the underlined code, or pick one";
 
   function panelFor(block, matches) {
     var panel = el("div", "gosyn-panel");

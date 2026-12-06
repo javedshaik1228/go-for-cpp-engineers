@@ -99,7 +99,7 @@
       var parts = TYPE.map(function (p, i) { return i <= upTo ? [p[0], p[1], p[2]] : [p[0]]; });
       var words = TYPE.slice(0, upTo + 1).map(function (p) { return p[1]; }).join(" ");
       return {
-        say: upTo < TYPE.length - 1 ? "Read left to right: " + words + "..." : "Read left to right: " + words + ". No spiral rule, no parentheses.",
+        say: upTo < TYPE.length - 1 ? "Read left to right: " + words + "…" : "Read left to right: " + words + ". No spiral rule, no parentheses.",
         draw: function () {
           var note = upTo === TYPE.length - 1 ? "C++: std::unordered_map<std::string, std::vector<Account*>> m;" : "";
           return frame(parts, note, words);

@@ -142,7 +142,7 @@
     var head = el("div", "lookup-canvas__head");
     input = el("input", "lookup-canvas__input");
     input.type = "search";
-    input.placeholder = "Look up Go syntax: slices, :=, defer, chan...";
+    input.placeholder = "Search Go syntax";
     input.setAttribute("aria-label", "Look up Go syntax");
     input.setAttribute("aria-controls", "lookup-results");
     input.autocomplete = "off";
@@ -236,7 +236,7 @@
     input.focus();
     input.select();
     body.tabIndex = -1;
-    if (!entries) body.replaceChildren(el("p", "lookup-canvas__empty", "Loading Day 0..."));
+    if (!entries) body.replaceChildren(el("p", "lookup-canvas__empty", "Loading Day 0"));
     load().then(function () {
       results = search(input.value);
       cursor = 0;
@@ -313,7 +313,7 @@
   document.addEventListener("pointerdown", function (ev) {
     if (!canvas || canvas.hidden) return;
     if (canvas.contains(ev.target) || (trigger && trigger.contains(ev.target))) return;
-    if (ev.target.closest && ev.target.closest(".gosyn-panel__more")) return;
+    if (ev.target.closest && ev.target.closest(".gosyn-tip__day0")) return;
     hide(true);
   });
 
