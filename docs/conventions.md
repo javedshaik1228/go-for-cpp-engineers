@@ -11,10 +11,10 @@ chime, take the break, repeat.
 
 | Session | What you do | Where it lives on the page |
 |---|---|---|
-| 🍅 S1 | Concepts, mapped from C++ | "S1 · Concepts" |
-| 🍅 S2 | Go internals and the traps your C++ habits walk into | "S2 · Internals and gotchas" |
-| 🍅 S3–S5 | Build the day's capstone milestone against provided tests | "S3–S5 · Build" |
-| 🍅 S6 | One spoken interview drill, then compare with the model answer | "S6 · Drill" |
+| S1 | Concepts, mapped from C++ | "S1 · Concepts" |
+| S2 | Go internals and the traps your C++ habits walk into | "S2 · Internals and gotchas" |
+| S3–S5 | Build the day's capstone milestone against provided tests | "S3–S5 · Build" |
+| S6 | One spoken interview drill, then compare with the model answer | "S6 · Drill" |
 
 Heavier days mark some build items as **Stretch**. Skip them if the session
 runs out; nothing later depends on them.

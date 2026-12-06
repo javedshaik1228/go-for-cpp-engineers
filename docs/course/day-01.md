@@ -6,7 +6,7 @@ parser that a fuzzer can't break. Along the way you meet the three things a
 C++ engineer has to unlearn first: headers, uninitialized state and
 exceptions.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Packages and modules, zero values, methods, errors as values |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | The toolchain pin, integer overflow, wrapping and matching errors |
@@ -32,7 +32,7 @@ sentinel error, a typed error, or plain wrapping.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### Packages replace headers and translation units
 
@@ -204,7 +204,7 @@ invariant), not for "the input was bad". Day 4 covers `defer`, `panic` and
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### The toolchain pin
 
@@ -320,7 +320,7 @@ rely on that shape.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -502,7 +502,7 @@ git add -A && git commit -m "Day 1: money package"
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > You're designing the error handling for a payments library that other

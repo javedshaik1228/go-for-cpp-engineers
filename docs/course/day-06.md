@@ -7,7 +7,7 @@ arrived, and hedged requests for a slow vendor. You also build a generic
 worker pool that shuts down without panicking or leaking, and you prove "no
 leaks" with goleak and a fake clock.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | `context` as a cancellation tree, errgroup, fan-out shapes |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Goroutine leaks and how to find them, `testing/synctest`, timers, hedging, shutdown |
@@ -35,7 +35,7 @@ bounded worker pool from memory.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### Context is a cancellation tree
 
@@ -246,7 +246,7 @@ buffered channel of tokens would do the same job.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Goroutine leaks
 
@@ -456,7 +456,7 @@ calls may send at once (shared), and `Close` needs all of them out
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -677,7 +677,7 @@ git add -A && git commit -m "Day 6: deadlines, hedging, worker pool"
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Implement or describe a bounded worker pool that runs N jobs with at most

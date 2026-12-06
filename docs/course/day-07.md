@@ -8,7 +8,7 @@ merchant directory, with API-key authentication, sits on top. Along the way
 you meet Go's mutexes, atomics without `memory_order`, and the memory model
 underneath both.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | `Mutex` and `RWMutex` specifics, `OnceValue`, atomics without `memory_order`, the memory model, singleflight |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | False sharing, callbacks under locks, a race the detector caught, sharding, stampedes, secrets |
@@ -36,7 +36,7 @@ protection included.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### sync.Mutex does less than std::mutex
 
@@ -257,7 +257,7 @@ ten loads (Day 11).
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### False sharing
 
@@ -423,7 +423,7 @@ the function short enough that every path is visible at a glance.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -652,7 +652,7 @@ git add -A && git commit -m "Day 7: LRU cache, singleflight loader, merchant dir
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Design a thread-safe LRU cache with TTL for a hot read path. How do you

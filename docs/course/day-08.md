@@ -9,7 +9,7 @@ request IDs, metrics, panics, API-key auth and per-merchant rate limits.
 Underneath sit TCP deadlines, `io.Reader` composition, the server's
 goroutine-per-connection model and the client's connection pool.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | TCP and deadlines, `io` composition, the `net/http` server, routing, middleware, slog and metrics, the client pool |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Server timeouts, JSON hardening, the route label, a drifting rate limiter, auth, panics, connection reuse |
@@ -37,7 +37,7 @@ numbers.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### TCP and deadlines
 
@@ -326,7 +326,7 @@ webhook dispatcher on Days 12 and 13 will, and S6 is about this code.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Server timeouts: zero means forever
 
@@ -560,7 +560,7 @@ again in the next.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -887,7 +887,7 @@ git add -A && git commit -m "Day 8: payment service, REST API, rate limiter, cmd
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > A service builds a new `http.Client`, with its own `http.Transport`, for

@@ -7,7 +7,7 @@ Linux cgroup CPU and memory limits, gate runtime fault injection safely behind a
 recorder incident labs, and assemble everything into the five-minute
 architecture walkthrough.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Container-aware `GOMAXPROCS` (Go 1.25+), cgroup `memory.max` -> `GOMEMLIMIT`, distroless non-root images, `//go:build chaos`, `runtime/trace.FlightRecorder` |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Soft vs hard memory limits, why admin `:9090` stays off the Service, compile-time dead-code elimination, rolling trace windows |
@@ -33,7 +33,7 @@ diagnose goroutine leaks, allocation spikes, and rare tail latency using
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read carefully; production defaults catch real teams off guard.
+20 minutes. Read carefully; production defaults catch real teams off guard.
 
 ### Container CPU and memory limits
 
@@ -90,7 +90,7 @@ seconds leading up to the anomaly.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes. Small details that separate green builds from production incidents.
+20 minutes. Small details that separate green builds from production incidents.
 
 ### `GOMEMLIMIT` is a soft target, not a hard cap
 
@@ -140,7 +140,7 @@ go list -tags=chaos -f '{{.GoFiles}}' ./internal/chaos # [chaos.go]
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes across implementation, the three incident labs, and
+About 60 minutes across implementation, the three incident labs, and
 container/Kubernetes manifests.
 
 ### Start
@@ -406,7 +406,7 @@ git add -A && git commit -m "Day 14: memlimit, chaos build tags, load tool, Flig
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, deliver the full architecture summary out loud in
+20 minutes. Set the timer, deliver the full architecture summary out loud in
 five minutes cleanly on the clock, then compare against the
 [5-minute walkthrough](../interview/walkthrough.md).
 

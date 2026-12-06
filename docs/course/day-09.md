@@ -7,7 +7,7 @@ default deadlines into unary interceptors, and put each bank behind an
 atomic circuit breaker and a router that knows when retrying is safe and when
 failing over would charge a customer twice.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Protobuf and `buf`, gRPC clients and servers, interceptors, deadlines, status codes, backoff and jitter, circuit breakers, OpenTelemetry |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Why `Authorize` is never hedged, error classification, two `%w` verbs, `grpc.NewClient`, monotonic breakers, metadata copies, `GracefulStop` |
@@ -36,7 +36,7 @@ between hedging reads and retrying writes out loud.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### Protobuf and buf
 
@@ -210,7 +210,7 @@ spans on shutdown via `tp.Shutdown`.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Why Authorize is never hedged
 
@@ -320,7 +320,7 @@ On the server side (`cmd/sim/main.go`), shutdown runs in three steps:
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -640,7 +640,7 @@ git add -A && git commit -m "Day 9: gRPC risk and acquirer services, breakers, r
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Your service calls two external dependencies: a fraud risk scorer and a

@@ -7,7 +7,7 @@ use in every Go program (slices, maps and strings) and the iterator protocol
 added in Go 1.23. The C++ to unlearn: a slice is not a `std::vector`, and
 passing one around shares memory in ways a vector never does.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Slices and arrays, `append`, maps, strings, iterators, `iota` |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Aliasing through spare capacity, `range` copies, map and string traps, `b.Loop` |
@@ -34,7 +34,7 @@ header and say exactly when `append` shares memory with the caller.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### A slice is a span that can grow
 
@@ -312,7 +312,7 @@ the constants and sized by the compiler.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Aliasing through spare capacity
 
@@ -482,7 +482,7 @@ go test -run '^$' -bench . -benchmem ./internal/ledger
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -715,7 +715,7 @@ git add -A && git commit -m "Day 2: in-memory ledger"
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > A function receives a slice from you and appends to it. What can happen

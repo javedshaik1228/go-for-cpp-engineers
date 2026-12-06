@@ -22,9 +22,11 @@ under concurrent debits, publishes events through a transactional outbox,
 delivers signed webhooks from a worker pool, shuts down cleanly on `SIGTERM`,
 and ships as a container with sane `GOMAXPROCS` and `GOMEMLIMIT`.
 
-[Set up your machine](setup.md){ .md-button .md-button--primary }
 [Start Day 1](course/day-01.md){ .md-button .md-button--primary }
-[How to read the course](conventions.md){ .md-button }
+[Set up your workspace](setup.md){ .md-button }
+
+New here? [How to read the course](conventions.md) explains the page layout,
+the timer and the Run buttons.
 
 ## The 14 days
 
@@ -68,10 +70,10 @@ the header is built for it: start it, work until the chime, take the break.
 
 | Session | What you do |
 |---|---|
-| 🍅 S1 | Concepts, mapped from C++ |
-| 🍅 S2 | Go internals, and the traps your C++ instincts walk into |
-| 🍅 S3–S5 | Build the day's `payd` milestone against the provided tests |
-| 🍅 S6 | One spoken interview drill, then compare with the model answer |
+| S1 | Concepts, mapped from C++ |
+| S2 | Go internals, and the traps your C++ instincts walk into |
+| S3–S5 | Build the day's `payd` milestone against the provided tests |
+| S6 | One spoken interview drill, then compare with the model answer |
 
 Heavier days mark extra build items as **Stretch**. Nothing later depends on them.
 

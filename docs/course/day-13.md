@@ -6,7 +6,7 @@ wire to merchants without letting one slow merchant endpoint stall the whole
 fleet, and without tearing half a delivery or HTTP request in two when `payd`
 receives `SIGTERM`.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Leased dispatch (`lease_until` + `SKIP LOCKED`), per-merchant bulkheads, HMAC `t=...,v1=...` signing, exponential backoff + DLQ, ordered shutdown |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Yielding leases on bulkhead overflow, hard-stop lease release vs retry count, `httptest.Server.Close` trap, draining broker before consumer close |
@@ -32,7 +32,7 @@ and in-flight webhook deliveries in dependency order before closing pools.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and trace each failure mode.
+20 minutes. Read, and trace each failure mode.
 
 ### Why leases beat holding a transaction open over HTTP
 
@@ -135,7 +135,7 @@ next restart poll, and leaves webhook rows leased until `lease_until` expires.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes. Look closely at what happens on the boundaries.
+20 minutes. Look closely at what happens on the boundaries.
 
 ### Don't let hard shutdown burn a retry attempt
 
@@ -189,7 +189,7 @@ endpoint.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -457,7 +457,7 @@ git add -A && git commit -m "Day 13: leased webhook dispatcher, HMAC signing, or
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Walk through everything that happens when Kubernetes (or an operator) sends

@@ -9,7 +9,7 @@ mismatch check (`422`), and durable recovery points that remember which
 payment ID and which bank an interrupted attempt reached. Then you put
 Redis in front of merchant lookups as a cache-aside L2 with TTL jitter.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Idempotency keys, fingerprints, recovery points, `409` vs `422`, cache-aside in Redis, TTL jitter, graceful degradation |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Crash mid-charge and bank pinning, why `ErrAcquirerUnavailable` clears only an unpinned attempt, stale lock expiry, Redis is a cache |
@@ -35,7 +35,7 @@ single point of failure.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### Why bank-side keys aren't enough
 
@@ -135,7 +135,7 @@ because L2 misses go to the database, and authentication keeps working.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Pinning the bank before the RPC leaves
 
@@ -205,7 +205,7 @@ without interfering with each other.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -502,7 +502,7 @@ git add -A && git commit -m "Day 11: idempotency keys with recovery points, Redi
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Walk through what happens when a client sends `POST /v1/payments` with an

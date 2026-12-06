@@ -6,7 +6,7 @@ it, and a new `risk` package asks several fraud checkers at once and
 combines their answers. Underneath sits the part of the runtime that
 replaces your thread pools and event loops: the scheduler.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Goroutines vs threads and coroutines, G, M and P, growable stacks, channels and `select` |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Syscalls vs the netpoller, preemption and sysmon, channel traps, the race detector |
@@ -35,7 +35,7 @@ goroutine blocks.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### A goroutine is a call that runs on its own
 
@@ -251,7 +251,7 @@ exhausted). An empty `select {}` blocks forever.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Three ways to block
 
@@ -456,7 +456,7 @@ and map write`), the map's own cheap check: it works without `-race`, and
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -684,7 +684,7 @@ git add -A && git commit -m "Day 5: race-free ledger, risk fan-out"
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > What does the Go scheduler do when a goroutine makes a blocking system

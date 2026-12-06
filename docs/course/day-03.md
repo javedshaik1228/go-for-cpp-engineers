@@ -6,7 +6,7 @@ behind the same interface). A second package, `payment`, models the payment
 lifecycle as a state machine. The C++ to unlearn: inheritance as the way to
 get polymorphism, and templates as the way to get generic code.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Implicit interfaces, interface values, method sets, embedding, generics |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Typed nil, comparing interfaces, receivers, call cost, GC-shape stenciling |
@@ -33,7 +33,7 @@ and explain why a nil pointer returned as an `error` isn't `nil`.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### Interfaces are satisfied implicitly
 
@@ -303,7 +303,7 @@ walks the wrap chain.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Typed nil: a nil pointer is not a nil interface
 
@@ -448,7 +448,7 @@ same line from the consumer's side.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -749,7 +749,7 @@ git add -A && git commit -m "Day 3: ledger.Store and the payment state machine"
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Explain the typed-nil error bug: why does a function that returns a nil

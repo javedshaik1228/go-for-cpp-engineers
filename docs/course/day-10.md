@@ -8,7 +8,7 @@ dies by: fifty debits racing for one balance. Along the way you meet pgx and
 its pool, isolation levels, row locks and version columns, migrations,
 composite indexes and `EXPLAIN`, and throwaway databases on Podman.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | pgx, pgxpool and `database/sql`, transactions, isolation levels, row locks, optimistic versions, composite indexes, a contract as tests |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | The lost update, lock order and collations, aborted transactions, unclosed rows, pool sizing, retries, migrations |
@@ -37,7 +37,7 @@ and serializable retries out loud, with when to pick each.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### pgx, pgxpool and database/sql
 
@@ -318,7 +318,7 @@ store fails the same tests.
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### The lost update
 
@@ -534,7 +534,7 @@ outbox row in one transaction. Until then, say so when someone asks.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -1100,7 +1100,7 @@ git add -A && git commit -m "Day 10: Postgres stores, migrations, conformance su
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Two payout requests for the same merchant arrive at the same moment. Each

@@ -168,7 +168,7 @@
   color: var(--md-default-fg-color--light);
   background-color: var(--md-default-bg-color);
   border: 1px solid var(--md-default-fg-color--lighter);
-  border-radius: 1rem;
+  border-radius: 0.4rem;
 }
 
 .md-header .md-search__button:hover {
@@ -197,10 +197,7 @@
 .md-tabs__link {
   margin: 0;
   padding: 0.5rem 0.8rem;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.7rem;
   opacity: 1;
 }
 
@@ -301,10 +298,8 @@
   .md-nav--primary .md-nav__item--section > .md-nav__link {
     margin-top: 0.4rem;
     color: var(--md-default-fg-color--light);
-    font-size: 0.62rem;
+    font-size: 0.66rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   .md-nav--primary .md-nav__item--section > .md-nav__link:hover {
@@ -551,10 +546,7 @@
 .md-typeset .day-map__label {
   margin: 0 0 0.4rem;
   color: var(--md-default-fg-color--light);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.7rem;
 }
 
 .md-typeset ol.day-map__days {
@@ -623,7 +615,7 @@
   height: 1.6rem;
   margin: 0 0.2rem;
   padding: 0 0.15rem 0 0.45rem;
-  border-radius: 0.8rem;
+  border-radius: 0.4rem;
   background-color: var(--t-bar-active-bg);
   font-size: 0.7rem;
   line-height: 1;
@@ -694,7 +686,7 @@
 
 @keyframes pomodoro-pulse {
   50% {
-    transform: scale(1.18);
+    transform: scale(1.08);
   }
 }
 
@@ -866,7 +858,7 @@
   font-family: var(--md-code-font-family);
   font-size: 0.62rem;
   border: 1px solid var(--t-rule);
-  border-radius: 1rem;
+  border-radius: 0.2rem;
 }
 
 .md-typeset .playground__editor {
@@ -908,10 +900,7 @@
   margin-bottom: 0.3rem;
   color: var(--md-default-fg-color--light);
   font-family: var(--md-text-font-family);
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.65rem;
 }
 
 .md-typeset .playground__line {

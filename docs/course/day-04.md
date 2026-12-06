@@ -8,7 +8,7 @@ destructors, weak pointers and exceptions. The C++ to unlearn: you don't
 choose stack or heap in Go. The compiler does, and your job is to check its
 decision.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Escape analysis, the GC, `GOGC` and `GOMEMLIMIT`, `sync.Pool`, weak pointers and cleanups, `defer`, `panic` |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Benchmark hygiene, hidden allocations, memory that doesn't come back |
@@ -36,7 +36,7 @@ why each allocation happens.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### Stack or heap: the compiler decides
 
@@ -294,7 +294,7 @@ are `error` values (Day 1).
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes.
+20 minutes.
 
 ### Benchmark hygiene
 
@@ -401,7 +401,7 @@ not escape at all. Don't contort APIs to avoid returning pointers until
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -703,7 +703,7 @@ git add internal bench && git commit -m "Day 4: cut Post allocations from 8 to 3
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > A Go service's memory keeps growing and p99 latency spikes every few

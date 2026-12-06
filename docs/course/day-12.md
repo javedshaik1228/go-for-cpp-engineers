@@ -9,7 +9,7 @@ Postgres and publishing to a broker as two separate network calls is a dual
 write, where a crash in between silently loses the event. Putting `payments`,
 `ledger`, and `outbox` into one Postgres transaction solves both together.
 
-| 🍅 | Session | What you do |
+| | Session | What you do |
 |---|---|---|
 | S1 | [Concepts](#s1-concepts) | Dual writes, transactional outbox, partial indexes, `FOR UPDATE SKIP LOCKED`, partitioned brokers, consumer groups, idempotent consumers |
 | S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Closing the Day 10 gap, why `Update` runs on a copy under `InTx`, notifying the relay *after* commit, partition compaction |
@@ -34,7 +34,7 @@ outbox relay and partitioned broker into deduplicated `webhook_deliveries`.
 
 ## S1 · Concepts {#s1-concepts}
 
-🍅 20 minutes. Read, and run the snippets that look surprising.
+20 minutes. Read, and run the snippets that look surprising.
 
 ### The dual-write problem
 
@@ -134,7 +134,7 @@ Because redelivery is unavoidable, `webhook_deliveries` puts `UNIQUE` on
 
 ## S2 · Internals and gotchas {#s2-internals-and-gotchas}
 
-🍅 20 minutes. Look closely at what breaks under concurrency and retries.
+20 minutes. Look closely at what breaks under concurrency and retries.
 
 ### Closing the Day 10 gap: order inside the transaction
 
@@ -194,7 +194,7 @@ millisecond instead of making `go test -race` sleep for five real seconds.
 
 ## S3–S5 · Build {#s3-s5-build}
 
-🍅🍅🍅 About 60 minutes: one session per step below.
+About 60 minutes: one session per step below.
 
 ### Start
 
@@ -486,7 +486,7 @@ git add -A && git commit -m "Day 12: transactional outbox, partitioned broker, a
 
 ## S6 · Drill {#s6-drill}
 
-🍅 20 minutes. Set the timer, answer out loud as if to an interviewer (aim
+20 minutes. Set the timer, answer out loud as if to an interviewer (aim
 for 3–4 minutes), then open the model answer and compare.
 
 > Why not publish the `payment.captured` event directly to Kafka right after
