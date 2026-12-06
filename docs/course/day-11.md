@@ -39,28 +39,34 @@ single point of failure.
 
 ### Why bank-side keys aren't enough
 
-On Day 9 you gave `Acquirer.Authorize` an `IdempotencyKey` derived from
-the request key. That stops the bank from charging twice *if* `payd` sends
-the exact same `PaymentID` and key to the exact same bank. Without a
-durable key table at `payd`'s edge, a client retry after a `504` or a
-process crash runs `Service.Create` from scratch: a new `pay_` ID, a second
-row in Postgres, and possibly a second bank `a2` if `a1`'s breaker tripped.
+<div class="illo" data-illo="idem-comic"></div>
 
-```text
-POST /v1/payments (Idempotency-Key: k1)
-  │
-  ├─► Fingerprint(method, path, rawBody)
-  │
-  ├─► Acquire(merchantID, key, fp)
-  │      ├─ different fp          ──► 422 idempotency-mismatch
-  │      ├─ completed (status > 0)──► replay stored status, Location, body
-  │      ├─ in_flight & fresh     ──► 409 idempotency-in-flight
-  │      └─ new or unlocked/stale ──► run handler with recovery hook
-  │
-  ├─► Checkpoint("created", pay_1, "")
-  ├─► Checkpoint("authorizing", pay_1, "a1")  (before RPC leaves payd)
-  └─► Complete(201, Location, body)  or  Release() on 5xx
-```
+An idempotency key turns a client's retry into a replay of the first
+response instead of a second payment.
+
+??? info "What's happening"
+    On Day 9 you gave `Acquirer.Authorize` an `IdempotencyKey` derived from
+    the request key. That stops the bank from charging twice *if* `payd` sends
+    the exact same `PaymentID` and key to the exact same bank. Without a
+    durable key table at `payd`'s edge, a client retry after a `504` or a
+    process crash runs `Service.Create` from scratch: a new `pay_` ID, a second
+    row in Postgres, and possibly a second bank `a2` if `a1`'s breaker tripped.
+
+    ```text
+    POST /v1/payments (Idempotency-Key: k1)
+      │
+      ├─► Fingerprint(method, path, rawBody)
+      │
+      ├─► Acquire(merchantID, key, fp)
+      │      ├─ different fp          ──► 422 idempotency-mismatch
+      │      ├─ completed (status > 0)──► replay stored status, Location, body
+      │      ├─ in_flight & fresh     ──► 409 idempotency-in-flight
+      │      └─ new or unlocked/stale ──► run handler with recovery hook
+      │
+      ├─► Checkpoint("created", pay_1, "")
+      ├─► Checkpoint("authorizing", pay_1, "a1")  (before RPC leaves payd)
+      └─► Complete(201, Location, body)  or  Release() on 5xx
+    ```
 
 ### Fingerprinting and status codes
 
@@ -98,32 +104,38 @@ pins `AuthRequest.Acquirer` to the saved bank.
 
 ### Redis as L2 cache-aside with TTL jitter
 
-On Day 7 `merchant.Directory` put an in-memory LRU with `singleflight` in
-front of `merchant.Source`. With ten `payd` replicas, each pod still hits
-Postgres independently on every cold start and expiry.
+<div class="illo" data-illo="ttl-jitter"></div>
 
-```text
-Request ─► Directory (L1 LRU + singleflight) ─► RedisSource (L2 Redis) ─► Source (DB / MemSource)
-```
+Redis sits in front of the database: read it first, fill it on a miss. A
+random extra slice of TTL keeps keys warmed together from expiring together.
 
-**Cache-aside** means the application reads Redis first; on a miss it reads
-the source of truth, writes the result into Redis with a TTL, and returns
-it. Adding **TTL jitter** (`base + rand.Int64N(jitter)`) spreads expirations
-out when thousands of keys were warmed together after a deploy, avoiding a
-synchronized wave of misses against Postgres.
+??? info "What's happening"
+    On Day 7 `merchant.Directory` put an in-memory LRU with `singleflight` in
+    front of `merchant.Source`. With ten `payd` replicas, each pod still hits
+    Postgres independently on every cold start and expiry.
 
-```go
-// JitterTTL returns base plus a uniform random offset in [0, jitter).
-func JitterTTL(base, jitter time.Duration) time.Duration {
-    if base <= 0 {
-        return 0
+    ```text
+    Request ─► Directory (L1 LRU + singleflight) ─► RedisSource (L2 Redis) ─► Source (DB / MemSource)
+    ```
+
+    **Cache-aside** means the application reads Redis first; on a miss it reads
+    the source of truth, writes the result into Redis with a TTL, and returns
+    it. Adding **TTL jitter** (`base + rand.Int64N(jitter)`) spreads expirations
+    out when thousands of keys were warmed together after a deploy, avoiding a
+    synchronized wave of misses against Postgres.
+
+    ```go
+    // JitterTTL returns base plus a uniform random offset in [0, jitter).
+    func JitterTTL(base, jitter time.Duration) time.Duration {
+        if base <= 0 {
+            return 0
+        }
+        if jitter <= 0 {
+            return base
+        }
+        return base + time.Duration(rand.Int64N(int64(jitter)))
     }
-    if jitter <= 0 {
-        return base
-    }
-    return base + time.Duration(rand.Int64N(int64(jitter)))
-}
-```
+    ```
 
 ### Redis is a cache, never the source of truth
 

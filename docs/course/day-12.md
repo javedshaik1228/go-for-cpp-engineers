@@ -38,47 +38,60 @@ outbox relay and partitioned broker into deduplicated `webhook_deliveries`.
 
 ### The dual-write problem
 
-Suppose `payd` captures a payment in Postgres and then calls `broker.Publish`
-in the next line of Go:
+<div class="illo" data-illo="dual-write-comic"></div>
 
-```text
-  Option A: commit DB, then publish       Option B: publish, then commit DB
-  ─────────────────────────────────       ─────────────────────────────────
-  1. COMMIT payments + ledger             1. Publish payment.captured
-  2. (process dies or broker times out)   2. (DB rolls back on ErrConflict / crash)
-  ──► Customer charged, no webhook ever   ──► Webhook sent for a payment that never captured
-```
+Writing to Postgres and publishing to a broker are two commits that can't
+be made atomic. Whichever goes first, a crash between them leaves the two
+systems disagreeing.
 
-No retry loop around `Publish` or order swap fixes this across two systems
-that do not share an atomic commit. Even on Day 10, `Service.capture` had a
-smaller version of the same bug *inside* one Postgres database: `Ledger.Post`
-committed in transaction 1, and `Payments.Update` ran in transaction 2.
+??? info "What's happening"
+    Suppose `payd` captures a payment in Postgres and then calls `broker.Publish`
+    in the next line of Go:
+
+    ```text
+      Option A: commit DB, then publish       Option B: publish, then commit DB
+      ─────────────────────────────────       ─────────────────────────────────
+      1. COMMIT payments + ledger             1. Publish payment.captured
+      2. (process dies or broker times out)   2. (DB rolls back on ErrConflict / crash)
+      ──► Customer charged, no webhook ever   ──► Webhook sent for a payment that never captured
+    ```
+
+    No retry loop around `Publish` or order swap fixes this across two systems
+    that do not share an atomic commit. Even on Day 10, `Service.capture` had a
+    smaller version of the same bug *inside* one Postgres database: `Ledger.Post`
+    committed in transaction 1, and `Payments.Update` ran in transaction 2.
 
 ### The transactional outbox
 
-Instead of talking to Postgres and the broker separately, write the event to
-an `outbox` table inside the **same** SQL transaction as the payment update and
-ledger posting:
+<div class="illo" data-illo="outbox"></div>
 
-```text
-BEGIN
-  UPDATE payments SET version = version + 1, status = 'captured', ...
-  INSERT INTO ledger_entries ... / ledger_postings ... / UPDATE ledger_accounts ...
-  INSERT INTO outbox (id, topic, partition_key, event_type, payload) ...
-COMMIT
-  │
-  ▼ (after COMMIT succeeds)
-relay.Notify() ──► Outbox.Drain (FOR UPDATE SKIP LOCKED) ──► broker.Publish ──► UPDATE outbox SET published_at = now()
-                                                                    │
-                                                                    ▼
-                                                       Enqueuer (group "webhooks") ──► webhook_deliveries (ON CONFLICT DO NOTHING)
-```
+The transactional outbox writes the event into a table in the same
+transaction as the data. A relay publishes it after the commit, at least once.
 
-Either all three writes (`payments`, `ledger`, `outbox`) commit together or all
-three roll back. A relay process (or background goroutine) drains unpublished
-rows asynchronously. Because `broker.Publish` might succeed right before the
-relay crashes before setting `published_at`, the relay delivers **at least
-once**, and the consumer side must be idempotent.
+??? info "What's happening"
+    Instead of talking to Postgres and the broker separately, write the event to
+    an `outbox` table inside the **same** SQL transaction as the payment update and
+    ledger posting:
+
+    ```text
+    BEGIN
+      UPDATE payments SET version = version + 1, status = 'captured', ...
+      INSERT INTO ledger_entries ... / ledger_postings ... / UPDATE ledger_accounts ...
+      INSERT INTO outbox (id, topic, partition_key, event_type, payload) ...
+    COMMIT
+      │
+      ▼ (after COMMIT succeeds)
+    relay.Notify() ──► Outbox.Drain (FOR UPDATE SKIP LOCKED) ──► broker.Publish ──► UPDATE outbox SET published_at = now()
+                                                                        │
+                                                                        ▼
+                                                           Enqueuer (group "webhooks") ──► webhook_deliveries (ON CONFLICT DO NOTHING)
+    ```
+
+    Either all three writes (`payments`, `ledger`, `outbox`) commit together or all
+    three roll back. A relay process (or background goroutine) drains unpublished
+    rows asynchronously. Because `broker.Publish` might succeed right before the
+    relay crashes before setting `published_at`, the relay delivers **at least
+    once**, and the consumer side must be idempotent.
 
 ### Partial indexes and `FOR UPDATE SKIP LOCKED`
 

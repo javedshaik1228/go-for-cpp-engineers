@@ -231,26 +231,33 @@ how "we're on 1.26" quietly becomes "we're on 1.27".
 
 ### Signed overflow is defined, and wraps
 
-In C++, signed overflow is undefined behavior, and the optimizer is allowed to
-assume it never happens. Go's spec defines it: signed arithmetic wraps in
-two's complement, and **never panics**.
+<div class="illo" data-illo="int-wrap"></div>
 
-```go
-x := int64(math.MaxInt64)
-x++                         // x == math.MinInt64. No trap, no UB, no warning.
-```
+Go integers wrap like an odometer. Step past the largest value and you land on
+the smallest, with no panic and no undefined behavior. For money that silent
+wrap is the worst failure there is, so `money.Add` checks before it adds.
 
-That's why `money.Add` checks before it adds. For money, a silent wrap from a
-huge credit to a huge debit is the worst possible failure. The checks are the
-classic ones:
+??? info "What's happening"
+    In C++, signed overflow is undefined behavior, and the optimizer is allowed to
+    assume it never happens. Go's spec defines it: signed arithmetic wraps in
+    two's complement, and **never panics**.
 
-```go
-// a + b overflows iff
-(b > 0 && a > math.MaxInt64-b) || (b < 0 && a < math.MinInt64-b)
-```
+    ```go
+    x := int64(math.MaxInt64)
+    x++                         // x == math.MinInt64. No trap, no UB, no warning.
+    ```
 
-and `-math.MinInt64 == math.MinInt64`, so `Neg` needs its own check. `String`
-and `Parse` work with the magnitude in `uint64` to handle that one value.
+    That's why `money.Add` checks before it adds. For money, a silent wrap from a
+    huge credit to a huge debit is the worst possible failure. The checks are the
+    classic ones:
+
+    ```go
+    // a + b overflows iff
+    (b > 0 && a > math.MaxInt64-b) || (b < 0 && a < math.MinInt64-b)
+    ```
+
+    and `-math.MinInt64 == math.MinInt64`, so `Neg` needs its own check. `String`
+    and `Parse` work with the magnitude in `uint64` to handle that one value.
 
 !!! warning "C++ instinct"
     Constants are different: `const big = 1 << 62 * 4` is a compile error if
@@ -268,20 +275,27 @@ and `Parse` work with the magnitude in `uint64` to handle that one value.
 
 ### Matching errors
 
-```go
-errors.Is(err, money.ErrOverflow)                  // walks the wrap chain, compares with ==
-mm, ok := errors.AsType[*money.MismatchError](err) // walks the chain, type-asserts
-```
+<div class="illo" data-illo="error-wrap"></div>
 
-- Compare errors with `errors.Is`, not `==`, as soon as anyone might wrap
-  them. `err == ErrOverflow` breaks the moment a caller adds context.
-- Wrap with `%w` to keep the cause inspectable, `%v` to deliberately hide it
-  (for example, not leaking a driver's error type through your API).
-- A typed error can also answer `errors.Is` for a sentinel by defining
-  `Is(target error) bool`. Today's `*MismatchError` does that for
-  `ErrCurrencyMismatch`, so callers can pick the level of detail they need.
-- Before Go 1.26 you'd write `var mm *MismatchError; errors.As(err, &mm)`.
-  `errors.AsType` is generic, type-safe, and doesn't need the out-parameter.
+Wrapping with `%w` puts the original error inside a new envelope. `errors.Is`
+and `errors.AsType` open the envelopes one by one to find it; `==` only sees
+the outermost one, and `%v` throws the original away.
+
+??? info "What's happening"
+    ```go
+    errors.Is(err, money.ErrOverflow)                  // walks the wrap chain, compares with ==
+    mm, ok := errors.AsType[*money.MismatchError](err) // walks the chain, type-asserts
+    ```
+
+    - Compare errors with `errors.Is`, not `==`, as soon as anyone might wrap
+      them. `err == ErrOverflow` breaks the moment a caller adds context.
+    - Wrap with `%w` to keep the cause inspectable, `%v` to deliberately hide it
+      (for example, not leaking a driver's error type through your API).
+    - A typed error can also answer `errors.Is` for a sentinel by defining
+      `Is(target error) bool`. Today's `*MismatchError` does that for
+      `ErrCurrencyMismatch`, so callers can pick the level of detail they need.
+    - Before Go 1.26 you'd write `var mm *MismatchError; errors.As(err, &mm)`.
+      `errors.AsType` is generic, type-safe, and doesn't need the out-parameter.
 
 !!! warning "C++ instinct"
     Don't match on `err.Error()` strings. The message is for humans and can

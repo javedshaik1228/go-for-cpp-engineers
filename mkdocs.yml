@@ -69,6 +69,21 @@ extra_javascript:
   - javascripts/pomodoro.js
   - javascripts/playground-core.js
   - javascripts/playground.js
+  - javascripts/illustrations.js
+  - javascripts/illustrations/day01.js
+  - javascripts/illustrations/day02.js
+  - javascripts/illustrations/day03.js
+  - javascripts/illustrations/day04.js
+  - javascripts/illustrations/day05.js
+  - javascripts/illustrations/day06.js
+  - javascripts/illustrations/day07.js
+  - javascripts/illustrations/day08.js
+  - javascripts/illustrations/day09.js
+  - javascripts/illustrations/day10.js
+  - javascripts/illustrations/day11.js
+  - javascripts/illustrations/day12.js
+  - javascripts/illustrations/day13.js
+  - javascripts/illustrations/day14.js
 
 markdown_extensions:
   - abbr

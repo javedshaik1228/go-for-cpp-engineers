@@ -7,6 +7,7 @@
  * Text greens are darkened so links and button labels meet 4.5:1 contrast.
  */
 :root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1); /* the one easing curve */
   --t-green: #04aa6d;        /* borders and decoration */
   --t-green-text: #04855a;   /* links and button fills (4.6:1 on white) */
   --t-green-dark: #036b48;
@@ -759,7 +760,7 @@
 }
 
 .md-typeset .playground-host > .filename {
-  padding: 0 0.1rem 0.45rem;
+  padding: 0 0.2rem 0.4rem;
   font-family: var(--md-code-font-family);
   font-size: 0.68rem;
   font-weight: 400;
@@ -779,15 +780,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.55rem 0 0;
+  padding: 0.6rem 0 0;
 }
 
 .md-typeset .playground__btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.2rem;
   height: 1.7rem;
-  padding: 0 0.7rem;
+  padding: 0 0.6rem;
   color: var(--md-default-fg-color);
   font-family: var(--md-text-font-family);
   font-size: 0.7rem;
@@ -795,9 +796,9 @@
   line-height: 1;
   background-color: var(--md-default-bg-color);
   border: 1px solid var(--t-rule);
-  border-radius: 0.3rem;
+  border-radius: 0.4rem;
   cursor: pointer;
-  transition: background-color 120ms, border-color 120ms, color 120ms;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease);
 }
 
 .md-typeset .playground__btn:hover {
@@ -817,7 +818,7 @@
 }
 
 .md-typeset .playground__btn--run {
-  padding: 0 0.9rem 0 0.7rem;
+  padding: 0 0.8rem 0 0.6rem;
   color: #ffffff;
   background-color: var(--t-green-text);
   border-color: var(--t-green-text);
@@ -853,7 +854,7 @@
 }
 
 .md-typeset .playground__hint {
-  padding: 0.1rem 0.45rem;
+  padding: 0.2rem 0.4rem;
   color: var(--md-default-fg-color--light);
   font-family: var(--md-code-font-family);
   font-size: 0.62rem;
@@ -886,8 +887,8 @@
 }
 
 .md-typeset .playground__output {
-  margin-top: 0.55rem;
-  padding: 0.55rem 1rem 0.6rem;
+  margin-top: 0.6rem;
+  padding: 0.6rem 1rem 0.6rem;
   max-height: 24rem;
   overflow: auto;
   font-family: var(--md-code-font-family);
@@ -897,7 +898,7 @@
 }
 
 .md-typeset .playground__label {
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.2rem;
   color: var(--md-default-fg-color--light);
   font-family: var(--md-text-font-family);
   font-size: 0.65rem;
@@ -918,7 +919,7 @@
 }
 
 .md-typeset .playground__status {
-  margin-top: 0.45rem;
+  margin-top: 0.4rem;
   color: var(--md-default-fg-color--light);
   font-family: var(--md-text-font-family);
   font-size: 0.65rem;
@@ -947,3 +948,423 @@
   color: var(--md-default-fg-color--light);
   font-size: 0.72rem;
 }
+
+/* ---- Illustrations (javascripts/illustrations.js) -----------------------
+ * Drawn diagrams that come before the paragraphs. The props are warm (wood
+ * shelves, cardboard boxes); everything else is neutral. Tones carry meaning
+ * and nothing else: blue names a thing (a variable, a component), green is
+ * the outcome you want, orange is "look here, this just changed", red is the
+ * failure. Muted grey is everything at rest. */
+[data-md-color-scheme="default"] {
+  --illo-ink: #2a2b2f;
+  --illo-muted: #6b6d75;
+  --illo-paper: #ffffff;
+  --illo-panel: #f7f6f3;
+  --illo-wood: #c08a55;
+  --illo-wood-dark: #8f6338;
+  --illo-crate: #f2dfc0;
+  --illo-crate-lid: #e6c998;
+  --illo-crate-line: #a77a48;
+  --illo-crate-ink: #4a3520;
+  --illo-slot: #b9b2a6;
+  --illo-tag: #fffaf0;
+  --illo-blue: #3d6bb3;
+  --illo-green: #04855a;
+  --illo-orange: #c8691a;
+  --illo-red: #d33a3a;
+  --illo-skin: #f1c7a1;
+  --illo-hair: #4a3a2c;
+  --illo-shirt: #8fb3d9;
+  --illo-screen: #24262b;
+  --illo-screen-ink: #e8e8e8;
+}
+
+[data-md-color-scheme="slate"] {
+  --illo-ink: #ececec;
+  --illo-muted: #9a9ca3;
+  --illo-paper: #1b1c1f;
+  --illo-panel: #232428;
+  --illo-wood: #9a7048;
+  --illo-wood-dark: #6f4f30;
+  --illo-crate: #5c4831;
+  --illo-crate-lid: #6f583c;
+  --illo-crate-line: #8f6e48;
+  --illo-crate-ink: #f3e6d2;
+  --illo-slot: #5d5f66;
+  --illo-tag: #2b2c30;
+  --illo-blue: #7ab0ff;
+  --illo-green: #2fc48a;
+  --illo-orange: #f0a050;
+  --illo-red: #ff6b6b;
+  --illo-skin: #d9a77f;
+  --illo-hair: #2a211a;
+  --illo-shirt: #4f7099;
+  --illo-screen: #0f1012;
+  --illo-screen-ink: #e8e8e8;
+}
+
+.md-typeset .illo {
+  margin: 1.2em 0;
+  padding: 0.8rem;
+  border-radius: 0.8rem;
+  background-color: var(--illo-panel);
+}
+
+.md-typeset .illo__figure {
+  margin: 0;
+}
+
+.md-typeset .illo__figure figcaption,
+.md-typeset .illo__note {
+  max-width: none;
+  margin: 0.4rem 0 0;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.68rem;
+  font-style: normal;
+  text-align: left;
+}
+
+.md-typeset .illo__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* On phones a shelf scene keeps a readable size and scrolls sideways. */
+.md-typeset .illo__stage,
+.md-typeset .illo__figure {
+  overflow-x: auto;
+}
+
+@media screen and (max-width: 45em) {
+  .md-typeset .illo__svg--scene {
+    min-width: 34rem;
+  }
+}
+
+.illo__svg text {
+  fill: var(--illo-ink);
+  font-family: var(--md-text-font-family);
+  font-size: 13px;
+}
+
+.illo__svg .illo-index,
+.illo__svg .illo-tag-meta,
+.illo__svg .illo-laptop__text,
+.illo__svg .illo-stamp {
+  font-family: var(--md-code-font-family);
+}
+
+.illo__svg .illo-index { fill: var(--illo-muted); font-size: 11px; }
+.illo__svg .illo-small { fill: var(--illo-muted); font-size: 11px; }
+.illo__svg .illo-stamp { fill: var(--illo-muted); font-size: 10px; }
+
+/* Shelf and boxes */
+.illo-plank { fill: var(--illo-wood); }
+.illo-bracket { fill: var(--illo-wood-dark); }
+.illo-slot {
+  fill: none;
+  stroke: var(--illo-slot);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.illo-crate__body { fill: var(--illo-crate); stroke: var(--illo-crate-line); stroke-width: 1.5; }
+.illo-crate__lid { fill: var(--illo-crate-lid); }
+.illo__svg .illo-crate__text { fill: var(--illo-crate-ink); font-family: var(--md-code-font-family); font-size: 13px; }
+.illo__svg .illo-crate__sub { fill: var(--illo-crate-ink); font-family: var(--md-code-font-family); font-size: 12px; }
+.illo-crate--new .illo-crate__body { stroke: var(--illo-green); stroke-width: 2.5; }
+.illo-crate--over .illo-crate__body,
+.illo-crate--hot .illo-crate__body { stroke: var(--illo-red); stroke-width: 2.5; }
+.illo__svg .illo-was { fill: var(--illo-red); font-family: var(--md-code-font-family); font-size: 11px; }
+.illo-was-strike { stroke: var(--illo-red); stroke-width: 1.5; }
+.illo-shelf.is-faded { opacity: 0.4; }
+
+/* Window frames, tags and strings, one tone per variable */
+.illo-tone-blue { --tone: var(--illo-blue); }
+.illo-tone-green { --tone: var(--illo-green); }
+.illo-tone-orange { --tone: var(--illo-orange); }
+.illo-frame { fill: none; stroke: var(--tone); stroke-width: 2.5; }
+.illo-room { fill: none; stroke: var(--tone); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.illo-tag { fill: var(--illo-tag); stroke: var(--tone); stroke-width: 1.5; }
+.illo-tag-hole { fill: var(--illo-panel); stroke: var(--tone); stroke-width: 1.5; }
+.illo__svg .illo-tag-name { fill: var(--tone); font-family: var(--md-code-font-family); font-size: 13px; font-weight: 600; }
+.illo__svg .illo-tag-meta { fill: var(--illo-ink); font-size: 11px; }
+.illo-string { fill: none; stroke: var(--tone); stroke-width: 1.5; }
+.illo-arrow { fill: none; stroke: var(--illo-muted); stroke-width: 1.5; }
+
+/* Motion: a new box drops in, copied boxes follow in a short wave. */
+.illo-crate--new,
+.illo-crate--copied {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: illo-drop 320ms var(--ease) both;
+}
+
+@keyframes illo-drop {
+  from { opacity: 0; transform: translateY(-14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .illo-crate--new,
+  .illo-crate--copied { animation: none; }
+}
+
+/* Comic characters */
+.illo-person__body { fill: var(--illo-shirt); }
+.illo-person__head { fill: var(--illo-skin); }
+.illo-person__hair { fill: var(--illo-hair); }
+.illo-person__eye { fill: var(--illo-hair); }
+.illo-person__line { fill: none; stroke: var(--illo-hair); stroke-width: 1.8; stroke-linecap: round; }
+.illo-person__drop { fill: var(--illo-blue); }
+.illo-laptop__screen { fill: var(--illo-screen); }
+.illo-laptop__base { fill: var(--illo-slot); }
+.illo__svg .illo-laptop__text { fill: var(--illo-screen-ink); font-size: 10px; }
+.illo__svg .illo-ink-green { fill: #5fd39a; }
+.illo__svg .illo-ink-red { fill: #ff8a8a; }
+.illo-check circle { fill: var(--illo-green); }
+.illo-check path { fill: none; stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.md-typeset .illo-comic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.md-typeset .illo-comic__panel {
+  margin: 0;
+  padding: 0.4rem;
+  border: 1px solid var(--t-rule);
+  border-radius: 0.2rem;
+  background-color: var(--illo-paper);
+}
+
+.md-typeset .illo-comic__panel figcaption {
+  max-width: none;
+  margin: 0.4rem 0 0;
+  font-size: 0.7rem;
+  font-style: normal;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.md-typeset .illo-comic__n {
+  margin-right: 0.35em;
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-code-font-family);
+}
+
+@media screen and (max-width: 30em) {
+  .md-typeset .illo-comic { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Controls for the sandbox and the step-through */
+.md-typeset .illo__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.md-typeset .illo__controls--steps {
+  justify-content: space-between;
+  margin: 0.6rem 0 0;
+}
+
+.md-typeset .illo__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+}
+
+.md-typeset .illo__select,
+.md-typeset .illo__btn {
+  height: 1.7rem;
+  padding: 0 0.6rem;
+  color: var(--md-default-fg-color);
+  font-family: var(--md-code-font-family);
+  font-size: 0.66rem;
+  background-color: var(--md-default-bg-color);
+  border: 1px solid var(--t-rule);
+  border-radius: 0.4rem;
+}
+
+.md-typeset .illo__btn {
+  font-family: var(--md-text-font-family);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease), transform 120ms var(--ease);
+}
+
+.md-typeset .illo__btn[data-act="append"] { font-family: var(--md-code-font-family); }
+.md-typeset .illo__btn:hover { border-color: var(--md-default-fg-color--light); }
+.md-typeset .illo__btn:active { transform: scale(0.98); }
+.md-typeset .illo__btn:disabled { cursor: default; opacity: 0.45; }
+.md-typeset .illo__btn:focus-visible,
+.md-typeset .illo__select:focus-visible,
+.md-typeset .illo__dot:focus-visible { outline: 2px solid var(--t-green); outline-offset: 2px; }
+
+.md-typeset .illo__btn--primary {
+  color: #ffffff;
+  background-color: var(--t-green-text);
+  border-color: var(--t-green-text);
+}
+
+.md-typeset .illo__btn--primary:hover {
+  background-color: var(--t-green-dark);
+  border-color: var(--t-green-dark);
+}
+
+.md-typeset .illo__readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0.4rem 0 0;
+  color: var(--md-default-fg-color--light);
+  font-family: var(--md-code-font-family);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset .illo__readout b { color: var(--md-default-fg-color); font-weight: 600; }
+
+.md-typeset .illo__say {
+  min-height: 2.9em;
+  margin: 0.4rem 0 0;
+  font-size: 0.74rem;
+}
+
+.md-typeset .illo__code {
+  margin: 0 0 0.6rem;
+}
+
+.md-typeset .illo__code > code {
+  padding: 0.6rem 0.8rem;
+  font-size: 0.66rem;
+  line-height: 1.6;
+  background-color: var(--illo-paper);
+}
+
+.md-typeset .illo__line {
+  display: inline-block;
+  min-width: 100%;
+  color: var(--md-default-fg-color--lighter);
+  transition: color 160ms var(--ease);
+}
+
+.md-typeset .illo__line.is-done { color: var(--md-default-fg-color--light); }
+
+.md-typeset .illo__line.is-current {
+  color: var(--md-code-fg-color);
+  background-color: var(--md-accent-fg-color--transparent);
+  box-shadow: -0.8rem 0 0 var(--md-accent-fg-color--transparent), 0.8rem 0 0 var(--md-accent-fg-color--transparent);
+}
+
+.md-typeset .illo__dots { display: inline-flex; gap: 0.35rem; }
+
+.md-typeset .illo__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  padding: 0;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.md-typeset .illo__dot.is-current {
+  border-color: var(--t-green);
+  background-color: var(--t-green);
+}
+
+/* Shared props: boxes, arrows, marks. --tone comes from .illo-tone-* */
+.illo-tone-muted { --tone: var(--illo-muted); }
+.illo-tone-red { --tone: var(--illo-red); }
+.illo-box {
+  fill: color-mix(in srgb, var(--tone) 10%, var(--illo-paper));
+  stroke: var(--tone);
+  stroke-width: 1.5;
+}
+.illo-box--solid { fill: color-mix(in srgb, var(--tone) 28%, var(--illo-paper)); }
+.illo-box--dashed { stroke-dasharray: 5 4; }
+.illo__svg .illo-box__text { fill: var(--illo-ink); font-size: 13px; }
+.illo__svg .illo-box__sub { fill: var(--illo-muted); font-size: 11px; }
+.illo__svg .illo-mono { font-family: var(--md-code-font-family); }
+.illo-arrow-line { stroke: var(--tone); stroke-width: 1.8; }
+.illo-arrow-line.is-dashed { stroke-dasharray: 5 4; }
+.illo-arrow-head { fill: var(--tone); }
+.illo-cross circle { fill: var(--illo-red); }
+.illo-cross path { fill: none; stroke: #ffffff; stroke-width: 2.5; stroke-linecap: round; }
+
+/* Day 1: dial and envelopes */
+.illo-dial { fill: var(--illo-paper); stroke: var(--illo-slot); stroke-width: 2; }
+.illo-tick { stroke: var(--illo-slot); stroke-width: 1.5; }
+.illo__svg .illo-dial__label { fill: var(--illo-muted); font-family: var(--md-code-font-family); font-size: 11px; }
+.illo__svg .illo-dial__value { fill: var(--illo-ink); font-family: var(--md-code-font-family); font-size: 22px; font-weight: 600; }
+.illo-seam { stroke: var(--tone); stroke-width: 3; stroke-linecap: round; }
+.illo__svg .illo-seam__label { fill: var(--illo-muted); font-size: 12px; }
+.illo__svg .illo-seam__label.is-hot { fill: var(--illo-red); font-weight: 600; }
+.illo-needle { stroke: var(--tone); stroke-width: 3; stroke-linecap: round; }
+.illo-needle__hub, .illo-needle__tip { fill: var(--tone); }
+.illo-envelope { fill: color-mix(in srgb, var(--tone) 6%, var(--illo-paper)); stroke: var(--tone); stroke-width: 1.5; }
+.illo-envelope__flap { fill: none; stroke: var(--tone); stroke-width: 1.2; opacity: 0.6; }
+.illo__svg .illo-envelope__msg { fill: var(--illo-ink); font-family: var(--md-code-font-family); font-size: 13px; }
+.illo-mini__body { fill: color-mix(in srgb, var(--tone) 55%, var(--illo-paper)); }
+.illo-mini__head { fill: var(--illo-skin); stroke: color-mix(in srgb, var(--tone) 55%, var(--illo-paper)); stroke-width: 1.5; }
+.illo-mini.is-faded { opacity: 0.35; }
+.illo__svg .illo-mini__z { fill: var(--illo-muted); font-size: 11px; font-style: normal; }
+.illo__svg .illo-mini__label { fill: var(--illo-ink); font-family: var(--md-code-font-family); font-size: 10px; }
+
+/* Day 3 and 4 */
+.illo__svg .illo-big { fill: var(--illo-ink); font-size: 32px; }
+.illo__svg .illo-text-green { fill: var(--illo-green); }
+.illo__svg .illo-text-red { fill: var(--illo-red); }
+.illo-ground { stroke: var(--illo-wood); stroke-width: 6; stroke-linecap: round; }
+.illo-heap { fill: color-mix(in srgb, var(--illo-orange) 5%, var(--illo-paper)); stroke: var(--illo-slot); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.illo-obj circle { stroke: var(--illo-ink); stroke-width: 1.8; fill: var(--illo-paper); }
+.illo-obj.is-grey circle { fill: var(--illo-slot); }
+.illo-obj.is-black circle { fill: var(--illo-ink); }
+.illo-obj.is-freed circle { fill: none; stroke: var(--illo-slot); stroke-dasharray: 4 4; }
+.illo__svg .illo-obj__text { fill: var(--illo-ink); font-family: var(--md-code-font-family); font-size: 14px; }
+.illo__svg .illo-obj.is-black .illo-obj__text { fill: var(--illo-paper); }
+.illo__svg .illo-obj.is-freed .illo-obj__text { fill: var(--illo-slot); }
+.illo-grid { stroke: var(--md-default-fg-color--lightest); stroke-width: 1; }
+.illo-live { stroke: var(--illo-muted); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.illo-goal { stroke: var(--illo-green); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.illo-limit { stroke: var(--illo-red); stroke-width: 2; }
+.illo-heapline { fill: none; stroke: var(--illo-blue); stroke-width: 2.2; stroke-linejoin: round; }
+.illo-heapline.is-thrash { stroke: var(--illo-orange); }
+
+/* Days 5 to 14 */
+.illo__svg .illo-text-orange { fill: var(--illo-orange); }
+.md-typeset .illo__say.is-alert { color: var(--illo-red); }
+.illo-g circle { fill: color-mix(in srgb, var(--tone) 18%, var(--illo-paper)); stroke: var(--tone); stroke-width: 1.8; }
+.illo__svg .illo-g__text { fill: var(--illo-ink); font-family: var(--md-code-font-family); font-size: 11px; }
+.illo-gslot { fill: none; stroke: var(--illo-slot); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.illo-belt { fill: var(--illo-slot); }
+.illo-db { fill: color-mix(in srgb, var(--tone, var(--illo-blue)) 12%, var(--illo-paper)); stroke: var(--tone, var(--illo-blue)); stroke-width: 1.5; }
+.illo-db__top { fill: color-mix(in srgb, var(--tone, var(--illo-blue)) 24%, var(--illo-paper)); stroke: var(--tone, var(--illo-blue)); stroke-width: 1.5; }
+.illo-fuse { fill: none; stroke: var(--illo-wood); stroke-width: 3; stroke-linecap: round; }
+.illo-fuse.is-detached { stroke-dasharray: 6 6; stroke: var(--illo-slot); }
+.illo-fuse.is-burnt { stroke: var(--illo-red); stroke-dasharray: 2 5; }
+.illo-layer { fill: color-mix(in srgb, var(--tone) 7%, var(--illo-paper)); stroke: var(--tone); stroke-width: 1.5; }
+.illo-span { stroke: var(--tone); stroke-width: 3; stroke-linecap: round; }
+.illo-span__cap { stroke: var(--tone); stroke-width: 2; }
+.illo-dot.is-first { fill: var(--illo-slot); }
+.illo-dot.is-retry { fill: var(--illo-blue); }
+.illo-bar { fill: color-mix(in srgb, var(--illo-blue) 45%, var(--illo-paper)); }
+.illo-bar.is-peak { fill: var(--illo-orange); }
+.illo-period { fill: none; stroke: var(--illo-slot); stroke-width: 1.2; }
+.illo-throttled { fill: color-mix(in srgb, var(--illo-red) 8%, var(--illo-paper)); stroke: var(--illo-red); stroke-width: 1; stroke-dasharray: 3 4; }
+.illo-flow { fill: none; stroke: var(--illo-slot); stroke-width: 1.5; stroke-dasharray: 4 4; }
+/* Comic panels are drawn at 200 units wide: text runs smaller there. */
+.illo-comic .illo__svg .illo-small,
+.illo-comic .illo__svg .illo-index { font-size: 10px; }
+.illo-comic .illo__svg .illo-box__text { font-size: 11px; }
+.illo-comic .illo__svg .illo-box__sub { font-size: 9px; }
+
+.illo__svg .illo-layer__name { fill: var(--illo-ink); font-family: var(--md-code-font-family); font-size: 13px; }

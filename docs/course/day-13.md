@@ -76,22 +76,28 @@ threads for other tenants.
 
 ### HMAC signatures and replay protection
 
-Every webhook carries two headers (matching [the API spec](../capstone/api.md#webhooks)):
+<div class="illo" data-illo="hmac"></div>
 
-```http
-Payd-Event-Id: evt_01936f3a-7d1c-7e0b-8b9a-5e2f0c4d1a22
-Payd-Signature: t=1764581400,v1=5b1f...e9
-```
+Each webhook carries an HMAC of its timestamp and raw body. One signature
+proves the body is untouched and the request is recent.
 
-`Sign` computes `HMAC-SHA256(secret, "{t}.{raw_body}")`. Signing the unix
-timestamp `t` together with the raw payload stops two attacks:
+??? info "What's happening"
+    Every webhook carries two headers (matching [the API spec](../capstone/api.md#webhooks)):
 
-- Tampering with the body breaks `v1`.
-- Capturing a valid request and replaying it hours later fails the clock skew
-  check (`|now - t| <= 5m`) in `Verify`. Bumping `t` without knowing the secret
-  breaks `v1`.
-- Comparing digests uses `hmac.Equal` (which wraps `crypto/subtle.ConstantTimeCompare`),
-  matching Day 6 API-key comparison.
+    ```http
+    Payd-Event-Id: evt_01936f3a-7d1c-7e0b-8b9a-5e2f0c4d1a22
+    Payd-Signature: t=1764581400,v1=5b1f...e9
+    ```
+
+    `Sign` computes `HMAC-SHA256(secret, "{t}.{raw_body}")`. Signing the unix
+    timestamp `t` together with the raw payload stops two attacks:
+
+    - Tampering with the body breaks `v1`.
+    - Capturing a valid request and replaying it hours later fails the clock skew
+      check (`|now - t| <= 5m`) in `Verify`. Bumping `t` without knowing the secret
+      breaks `v1`.
+    - Comparing digests uses `hmac.Equal` (which wraps `crypto/subtle.ConstantTimeCompare`),
+      matching Day 6 API-key comparison.
 
 !!! example "Try it: sign and verify a webhook"
     The `t=...,v1=...` scheme against tampering, replay and a wrong key.
@@ -114,22 +120,28 @@ When delivery returns non-2xx or hits a transport error:
 
 ### Ordered graceful shutdown
 
-Killing processes abruptly drops HTTP responses, abandons outbox rows until the
-next restart poll, and leaves webhook rows leased until `lease_until` expires.
-`internal/app` shuts components down in strict upstream-to-downstream order:
+<div class="illo" data-illo="shutdown"></div>
 
-```text
-  SIGTERM / SIGINT
-    1. ready.Store(false)     ──► /readyz flips to 503; wait ReadinessGrace (LB drains)
-    2. api.Shutdown           ──► finish active HTTP requests (commits last payments + outbox)
-    3. grpc.GracefulStop      ──► drain internal RPCs (hard Stop if deadline expires)
-    4. relay.DrainOnce        ──► flush last committed outbox rows into broker
-       broker.WaitDrained     ──► let Enqueuer Ack every broker message into webhook_deliveries
-       consumer.Close         ──► stop Enqueuer cleanly
-       dispatcher.Close       ──► finish active HTTP webhook deliveries & MarkDelivered
-    5. admin.Shutdown         ──► close /metrics, /readyz, /livez
-    6. broker.Close + pools   ──► close DB/Redis/gRPC client connections last
-```
+Shut down from the front door inward: stop new traffic first, close the
+databases last, so no component stops while another can still hand it work.
+
+??? info "What's happening"
+    Killing processes abruptly drops HTTP responses, abandons outbox rows until the
+    next restart poll, and leaves webhook rows leased until `lease_until` expires.
+    `internal/app` shuts components down in strict upstream-to-downstream order:
+
+    ```text
+      SIGTERM / SIGINT
+        1. ready.Store(false)     ──► /readyz flips to 503; wait ReadinessGrace (LB drains)
+        2. api.Shutdown           ──► finish active HTTP requests (commits last payments + outbox)
+        3. grpc.GracefulStop      ──► drain internal RPCs (hard Stop if deadline expires)
+        4. relay.DrainOnce        ──► flush last committed outbox rows into broker
+           broker.WaitDrained     ──► let Enqueuer Ack every broker message into webhook_deliveries
+           consumer.Close         ──► stop Enqueuer cleanly
+           dispatcher.Close       ──► finish active HTTP webhook deliveries & MarkDelivered
+        5. admin.Shutdown         ──► close /metrics, /readyz, /livez
+        6. broker.Close + pools   ──► close DB/Redis/gRPC client connections last
+    ```
 
 ---
 

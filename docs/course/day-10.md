@@ -322,26 +322,33 @@ store fails the same tests.
 
 ### The lost update
 
-Here is a read-check-write under `READ COMMITTED` with no lock. Two payouts
-of 60 race for a balance of 100:
+<div class="illo" data-illo="lost-update"></div>
 
-```text
-T1: SELECT balance        -> 100       T2: SELECT balance        -> 100
-T1: 60 <= 100, UPDATE balance = 40     T2: 60 <= 100, UPDATE balance = 40  (waits for T1's row lock)
-T1: COMMIT                             T2: (resumes) COMMIT
-```
+Two transactions that read, check and then write an absolute value can both
+pass the check: one update is lost. Lock the row before reading, or write
+conditionally.
 
-The balance is 40 and 120 left the account. Being inside a transaction
-didn't help: each transaction wrote an absolute value computed from a read
-that was stale by the time it wrote. Three fixes, all in today's drill:
+??? info "What's happening"
+    Here is a read-check-write under `READ COMMITTED` with no lock. Two payouts
+    of 60 race for a balance of 100:
 
-- **Lock before reading.** `SELECT ... FOR UPDATE` makes T2's read wait for
-  T1's commit, and T2 then sees 40 and refuses.
-- **Write conditionally and relatively.**
-  `UPDATE accounts SET balance = balance - 60 WHERE id = $1 AND balance >= 60`,
-  then check `RowsAffected`. One statement, no explicit lock.
-- **Run at `SERIALIZABLE`.** T2 gets `40001`, retries from the start, reads
-  40 and refuses.
+    ```text
+    T1: SELECT balance        -> 100       T2: SELECT balance        -> 100
+    T1: 60 <= 100, UPDATE balance = 40     T2: 60 <= 100, UPDATE balance = 40  (waits for T1's row lock)
+    T1: COMMIT                             T2: (resumes) COMMIT
+    ```
+
+    The balance is 40 and 120 left the account. Being inside a transaction
+    didn't help: each transaction wrote an absolute value computed from a read
+    that was stale by the time it wrote. Three fixes, all in today's drill:
+
+    - **Lock before reading.** `SELECT ... FOR UPDATE` makes T2's read wait for
+      T1's commit, and T2 then sees 40 and refuses.
+    - **Write conditionally and relatively.**
+      `UPDATE accounts SET balance = balance - 60 WHERE id = $1 AND balance >= 60`,
+      then check `RowsAffected`. One statement, no explicit lock.
+    - **Run at `SERIALIZABLE`.** T2 gets `40001`, retries from the start, reads
+      40 and refuses.
 
 !!! info "Internals"
     Why does T2's `FOR UPDATE` see 40 when its statement started before T1
@@ -354,27 +361,33 @@ that was stale by the time it wrote. Three fixes, all in today's drill:
 
 ### Lock order, and the collation trap
 
-`OppositeOrderNoDeadlock` runs 16 goroutines posting 10 entries each, half
-listing account `a` first and half `b` first. A store that locks in posting
-order deadlocks there; with `ORDER BY id FOR UPDATE` they queue.
+<div class="illo" data-illo="lock-order"></div>
 
-The rows come back in the database collation's order, which needn't match
-Go's byte order:
+Transactions that lock the same rows in different orders can deadlock. Lock
+in one order every transaction agrees on, here the database's `ORDER BY id`.
 
-```go
-ids := []string{"apple", "Banana", "cherry"}
-slices.Sort(ids)
-fmt.Println(ids) // [Banana apple cherry]: 'B' is 0x42, 'a' is 0x61
-```
+??? info "What's happening"
+    `OppositeOrderNoDeadlock` runs 16 goroutines posting 10 entries each, half
+    listing account `a` first and half `b` first. A store that locks in posting
+    order deadlocks there; with `ORDER BY id FOR UPDATE` they queue.
 
-A linguistic collation such as `en_US.UTF-8` sorts the same three as
-`apple, Banana, cherry`. An early draft of `apply` found each locked account
-with a binary search, assuming the rows were in Go's order: a latent bug
-that `payd`'s lowercase IDs would never have shown. It's a linear scan now
-(entries touch two or three accounts). Lock ordering itself only needs one
-order that every transaction agrees on, and the database supplies it; the
-Go-side `slices.Sort` is only there so `slices.Compact` can drop duplicates.
-If you ever need byte order in SQL, say so: `ORDER BY id COLLATE "C"`.
+    The rows come back in the database collation's order, which needn't match
+    Go's byte order:
+
+    ```go
+    ids := []string{"apple", "Banana", "cherry"}
+    slices.Sort(ids)
+    fmt.Println(ids) // [Banana apple cherry]: 'B' is 0x42, 'a' is 0x61
+    ```
+
+    A linguistic collation such as `en_US.UTF-8` sorts the same three as
+    `apple, Banana, cherry`. An early draft of `apply` found each locked account
+    with a binary search, assuming the rows were in Go's order: a latent bug
+    that `payd`'s lowercase IDs would never have shown. It's a linear scan now
+    (entries touch two or three accounts). Lock ordering itself only needs one
+    order that every transaction agrees on, and the database supplies it; the
+    Go-side `slices.Sort` is only there so `slices.Compact` can drop duplicates.
+    If you ever need byte order in SQL, say so: `ORDER BY id COLLATE "C"`.
 
 ### One error aborts the transaction
 

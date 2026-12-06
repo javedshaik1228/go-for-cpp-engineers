@@ -38,104 +38,112 @@ header and say exactly when `append` shares memory with the caller.
 
 ### A slice is a span that can grow
 
-A slice value is a three-word **header**: a pointer into a backing array, a
-length and a capacity. That's 24 bytes on a 64-bit machine. Indexing is
-bounds-checked against the length; the capacity says how far `append` can
-grow the slice before it needs a new array.
+<div class="illo" data-illo="slice-window"></div>
 
-=== "C++"
+A slice is a window over a shelf. The shelf is the **backing array**, and the
+window's tag is the slice **header**: a pointer, a length and a capacity, 24
+bytes. Assigning or passing a slice copies the tag, never the boxes, so
+`sub := ps[1:3]` is a second window over the same shelf.
 
-    ```cpp
-    std::vector<Posting> ps;            // owns its elements
-    ps.reserve(8);
-    ps.push_back(p);                    // may reallocate: spans and iterators into ps dangle
-    std::span<const Posting> view{ps};  // non-owning: pointer + size
-    auto sub = view.subspan(1, 2);      // still non-owning
-    ```
+??? info "What's happening"
+    A slice value is a three-word **header**: a pointer into a backing array, a
+    length and a capacity. That's 24 bytes on a 64-bit machine. Indexing is
+    bounds-checked against the length; the capacity says how far `append` can
+    grow the slice before it needs a new array.
 
-=== "Go"
+    === "C++"
+
+        ```cpp
+        std::vector<Posting> ps;            // owns its elements
+        ps.reserve(8);
+        ps.push_back(p);                    // may reallocate: spans and iterators into ps dangle
+        std::span<const Posting> view{ps};  // non-owning: pointer + size
+        auto sub = view.subspan(1, 2);      // still non-owning
+        ```
+
+    === "Go"
+
+        ```go
+        ps := make([]Posting, 0, 8) // len 0, cap 8: like reserve(8)
+        ps = append(ps, p)          // may reallocate; always use the result
+        sub := ps[1:3]              // a new header over the same array, no copy
+        ```
+
+    Assignment and parameter passing copy the header, never the elements. Arrays
+    are the opposite: `[3]int` is a value, like `std::array`, and assignment
+    copies every element.
 
     ```go
-    ps := make([]Posting, 0, 8) // len 0, cap 8: like reserve(8)
-    ps = append(ps, p)          // may reallocate; always use the result
-    sub := ps[1:3]              // a new header over the same array, no copy
+    a := make([]int, 3, 8)
+    b := a        // copies the header: same backing array
+    b[0] = 42
+    fmt.Println(a[0])             // 42
+    fmt.Println(unsafe.Sizeof(a)) // 24
+
+    arr := [3]int{1, 2, 3}
+    arr2 := arr   // copies the array
+    arr2[0] = 9
+    fmt.Println(arr[0])           // 1
     ```
 
-```text
-ps  ┌─────┬─────┬─────┐
-    │ ptr │ len │ cap │    24 bytes: what assignment copies
-    └──┬──┴─────┴─────┘
-       ▼
-     [ p0 │ p1 │ p2 │    │    │    │    │    ]    backing array (len 3, cap 8)
-```
-
-Assignment and parameter passing copy the header, never the elements. Arrays
-are the opposite: `[3]int` is a value, like `std::array`, and assignment
-copies every element.
-
-```go
-a := make([]int, 3, 8)
-b := a        // copies the header: same backing array
-b[0] = 42
-fmt.Println(a[0])             // 42
-fmt.Println(unsafe.Sizeof(a)) // 24
-
-arr := [3]int{1, 2, 3}
-arr2 := arr   // copies the array
-arr2[0] = 9
-fmt.Println(arr[0])           // 1
-```
-
-So a slice is closer to "a `std::span` that knows how much room is left
-after it" than to a vector. There's no owner. The garbage collector keeps
-the backing array alive while any header points into it, which is why Go
-never dangles: two slices can share an array, or silently stop sharing it,
-but neither ever points at freed memory.
+    So a slice is closer to "a `std::span` that knows how much room is left
+    after it" than to a vector. There's no owner. The garbage collector keeps
+    the backing array alive while any header points into it, which is why Go
+    never dangles: two slices can share an array, or silently stop sharing it,
+    but neither ever points at freed memory.
 
 ### `append` and growth
 
-`s = append(s, x)` has two cases. If `len(s) < cap(s)`, it writes `x` into
-the existing array and returns a header with a larger length. Otherwise it
-allocates a bigger array, copies, appends, and returns a header to the new
-array. You must use the result, which is why the idiom assigns it back.
+<div class="illo" data-illo="slice-append"></div>
 
-Growth is amortized doubling for small slices and a gentler factor for large
-ones. This loop prints the capacity each time it changes:
+Press **append**. While there's room behind the window, `append` writes into
+the next box. When the shelf is full it builds a longer one, copies the boxes
+across and returns a tag for the new shelf. That's why the result is always
+assigned back: `s = append(s, x)`.
 
-```go
-var s []int
-last := -1
-for i := range 2000 {
-    s = append(s, i)
-    if cap(s) != last {
-        fmt.Print(cap(s), " ")
-        last = cap(s)
+??? info "What's happening"
+    `s = append(s, x)` has two cases. If `len(s) < cap(s)`, it writes `x` into
+    the existing array and returns a header with a larger length. Otherwise it
+    allocates a bigger array, copies, appends, and returns a header to the new
+    array. You must use the result, which is why the idiom assigns it back.
+
+    Growth is amortized doubling for small slices and a gentler factor for large
+    ones. This loop prints the capacity each time it changes:
+
+    ```go
+    var s []int
+    last := -1
+    for i := range 2000 {
+        s = append(s, i)
+        if cap(s) != last {
+            fmt.Print(cap(s), " ")
+            last = cap(s)
+        }
     }
-}
-// Go 1.26.11 on arm64: 4 8 16 32 64 128 256 512 848 1280 1792 2560
-```
+    // Go 1.26.11 on arm64: 4 8 16 32 64 128 256 512 848 1280 1792 2560
+    ```
 
-Three things show in that output. Up to 256 elements, capacity doubles.
-After that, the factor eases from 2 toward 1.25. And every new capacity is
-rounded up to one of the allocator's size classes (848, not the 832 the
-formula gives). The first capacity is 4 because Go 1.26 starts a slice that
-doesn't escape in a small stack buffer. All of this is an implementation
-detail: don't depend on exact capacities. Like `reserve`, `make([]T, 0, n)`
-skips the intermediate copies when you know the size.
+    Three things show in that output. Up to 256 elements, capacity doubles.
+    After that, the factor eases from 2 toward 1.25. And every new capacity is
+    rounded up to one of the allocator's size classes (848, not the 832 the
+    formula gives). The first capacity is 4 because Go 1.26 starts a slice that
+    doesn't escape in a small stack buffer. All of this is an implementation
+    detail: don't depend on exact capacities. Like `reserve`, `make([]T, 0, n)`
+    skips the intermediate copies when you know the size.
 
-The zero value of a slice is `nil`: no array, length 0, capacity 0. It's a
-valid empty slice. `len`, `range` and `append` all work on it, so there's no
-need to `make` a slice just to append to it. A nil slice and an empty
-non-nil one (`[]Posting{}`) differ only in `s == nil` and in some encoders,
-such as `encoding/json`, which writes `null` for nil. Return nil for "no
-results" unless a caller needs the difference.
+    The zero value of a slice is `nil`: no array, length 0, capacity 0. It's a
+    valid empty slice. `len`, `range` and `append` all work on it, so there's no
+    need to `make` a slice just to append to it. A nil slice and an empty
+    non-nil one (`[]Posting{}`) differ only in `s == nil` and in some encoders,
+    such as `encoding/json`, which writes `null` for nil. Return nil for "no
+    results" unless a caller needs the difference.
 
-The standard library has what `<algorithm>` and the copy idioms give you:
-`copy(dst, src)` (copies `min(len(dst), len(src))` elements and returns the
-count), `slices.Clone` (a new array with the same elements),
-`slices.Concat` (several slices into one new array), `slices.Grow`,
-`slices.Sort`, `slices.Index` and more in the
-[`slices`](https://pkg.go.dev/slices) package.
+    The standard library has what `<algorithm>` and the copy idioms give you:
+    `copy(dst, src)` (copies `min(len(dst), len(src))` elements and returns the
+    count), `slices.Clone` (a new array with the same elements),
+    `slices.Concat` (several slices into one new array), `slices.Grow`,
+    `slices.Sort`, `slices.Index` and more in the
+    [`slices`](https://pkg.go.dev/slices) package.
 
 ### Maps
 
@@ -316,60 +324,70 @@ the constants and sized by the compiler.
 
 ### Aliasing through spare capacity
 
-This helper looks harmless. It's the classic slice bug in Go code review:
+<div class="illo" data-illo="slice-comic"></div>
 
-```go
-type Posting struct { // simplified for the example
-    Account string
-    Amount  int64
-}
+<div class="illo" data-illo="slice-alias"></div>
 
-func withFee(ps []Posting, fee Posting) []Posting {
-    return append(ps, fee) // BUG when cap(ps) > len(ps)
-}
+`base` has two postings and room for six more. Each `withFee` call appends
+into the same free box, so the second call overwrites what the first
+returned. The fix gives `append` no room to share, `ps[:len(ps):len(ps)]`,
+or makes the copy explicit with `slices.Concat`.
 
-base := make([]Posting, 2, 8) // two postings, room for six more
-a := withFee(base, Posting{Account: "fees", Amount: -300})
-b := withFee(base, Posting{Account: "fees", Amount: -1})
-fmt.Println(a[2], b[2]) // {fees -1} {fees -1}
-```
+??? info "What's happening"
+    This helper looks harmless. It's the classic slice bug in Go code review:
 
-Both calls found room at index 2 of `base`'s array and wrote there. `a` and
-`b` are two headers over the same memory, so building `b` overwrote `a`.
-`base` still has length 2 and looks untouched, which is what makes the bug
-hard to see. With `cap(base) == len(base)` both calls would have
-reallocated and the code would have worked, so the bug depends on how the
-caller happened to build its slice.
+    ```go
+    type Posting struct { // simplified for the example
+        Account string
+        Amount  int64
+    }
 
-Two fixes. A **full slice expression** `s[low:high:max]` sets the capacity
-of the result to `max-low`, so capping it at the length forces `append` to
-copy. Or make the copy explicit:
+    func withFee(ps []Posting, fee Posting) []Posting {
+        return append(ps, fee) // BUG when cap(ps) > len(ps)
+    }
 
-```go
-func withFee(ps []Posting, fee Posting) []Posting {
-    return append(ps[:len(ps):len(ps)], fee) // cap == len: append must reallocate
-}
+    base := make([]Posting, 2, 8) // two postings, room for six more
+    a := withFee(base, Posting{Account: "fees", Amount: -300})
+    b := withFee(base, Posting{Account: "fees", Amount: -1})
+    fmt.Println(a[2], b[2]) // {fees -1} {fees -1}
+    ```
 
-func withFee2(ps []Posting, fee Posting) []Posting {
-    return slices.Concat(ps, []Posting{fee}) // always a new array
-}
-```
+    Both calls found room at index 2 of `base`'s array and wrote there. `a` and
+    `b` are two headers over the same memory, so building `b` overwrote `a`.
+    `base` still has length 2 and looks untouched, which is what makes the bug
+    hard to see. With `cap(base) == len(base)` both calls would have
+    reallocated and the code would have worked, so the bug depends on how the
+    caller happened to build its slice.
 
-Today's `WithPostings` uses `slices.Concat`, and `TestWithPostings` builds
-its base entry with `make([]Posting, 2, 8)` to catch the naive version.
+    Two fixes. A **full slice expression** `s[low:high:max]` sets the capacity
+    of the result to `max-low`, so capping it at the length forces `append` to
+    copy. Or make the copy explicit:
+
+    ```go
+    func withFee(ps []Posting, fee Posting) []Posting {
+        return append(ps[:len(ps):len(ps)], fee) // cap == len: append must reallocate
+    }
+
+    func withFee2(ps []Posting, fee Posting) []Posting {
+        return slices.Concat(ps, []Posting{fee}) // always a new array
+    }
+    ```
+
+    Today's `WithPostings` uses `slices.Concat`, and `TestWithPostings` builds
+    its base entry with `make([]Posting, 2, 8)` to catch the naive version.
+
+    !!! info "Internals"
+        `append` is a built-in the compiler expands inline. When the new length
+        fits in the capacity, it's a store and a length update. When it doesn't,
+        it calls `runtime.growslice`, which picks the new capacity, allocates,
+        and copies. The old array isn't freed: anything still pointing at it
+        keeps it alive, and it now diverges from the new one.
 
 !!! warning "C++ instinct"
     Passing a `std::vector` by value copies it, so a callee's `push_back`
     can't touch your elements. Passing a Go slice copies only the header.
     The callee's `append` either writes into your array past your length or
     reallocates, and you can't tell which from the call site.
-
-!!! info "Internals"
-    `append` is a built-in the compiler expands inline. When the new length
-    fits in the capacity, it's a store and a length update. When it doesn't,
-    it calls `runtime.growslice`, which picks the new capacity, allocates,
-    and copies. The old array isn't freed: anything still pointing at it
-    keeps it alive, and it now diverges from the new one.
 
 !!! example "Try it: two appends, one array"
     Both appends write into the same spare slot. Then watch the growth

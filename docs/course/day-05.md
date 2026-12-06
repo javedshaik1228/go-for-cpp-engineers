@@ -112,100 +112,114 @@ thousand of them is routine.
 
 ### G, M and P
 
-The scheduler multiplexes many Gs onto a few Ms through Ps:
+<div class="illo" data-illo="gmp"></div>
 
-- **G** is a goroutine: a stack, saved registers and a status.
-- **M** ("machine") is an OS thread. It runs Go code only while it holds a P.
-- **P** ("processor") is a scheduling context. Each P owns a local run
-  queue of up to 256 runnable Gs, a `runnext` slot for the G it should run
-  next, and per-P caches such as the allocator's `mcache`, so most
-  scheduling and small allocations take no global lock.
+The scheduler runs many goroutines (G) on a few OS threads (M). A thread runs
+Go code only while it holds a P, a scheduling context with its own queue of
+runnable goroutines. `GOMAXPROCS` is the number of Ps.
 
-`GOMAXPROCS` is the number of Ps, so it caps how many goroutines execute Go
-code at the same instant. It defaults to the number of CPUs the process may
-use, and since Go 1.25 it follows the container's CPU limit on Linux (Day 14).
-It does **not** cap threads: an M stuck in a long system call hands its P to
-another M (S2).
+??? info "What's happening"
+    The scheduler multiplexes many Gs onto a few Ms through Ps:
 
-```mermaid
-flowchart LR
-  GRQ[("global run queue")]
-  subgraph P0["P0"]
-    RN0["runnext"] --- LRQ0[("local run queue, up to 256 Gs")]
-  end
-  subgraph P1["P1"]
-    RN1["runnext"] --- LRQ1[("local run queue")]
-  end
-  M0["M0: OS thread"] -->|"runs Gs from"| P0
-  M1["M1: OS thread"] -->|"runs Gs from"| P1
-  M2["M2: in a syscall, no P"]
-  P1 -.->|"idle: steals half"| LRQ0
-  GRQ -.->|"checked periodically"| P0
-```
+    - **G** is a goroutine: a stack, saved registers and a status.
+    - **M** ("machine") is an OS thread. It runs Go code only while it holds a P.
+    - **P** ("processor") is a scheduling context. Each P owns a local run
+      queue of up to 256 runnable Gs, a `runnext` slot for the G it should run
+      next, and per-P caches such as the allocator's `mcache`, so most
+      scheduling and small allocations take no global lock.
 
-When an M needs its next G, `findRunnable` in `runtime/proc.go` looks, in
-order, at:
+    `GOMAXPROCS` is the number of Ps, so it caps how many goroutines execute Go
+    code at the same instant. It defaults to the number of CPUs the process may
+    use, and since Go 1.25 it follows the container's CPU limit on Linux (Day 14).
+    It does **not** cap threads: an M stuck in a long system call hands its P to
+    another M (S2).
 
-1. `runnext`, then the local queue. A G created by `go` or woken by a
-   channel operation usually goes into `runnext`, so it runs next on the same
-   P with warm caches.
-2. The global queue. Every 61st scheduling tick it's checked first, so it
-   can't starve.
-3. The netpoller, for goroutines whose network I/O is ready (S2).
-4. Other Ps: an idle P picks victims at random and steals half of a local
-   queue. This is **work stealing**.
+    ```mermaid
+    flowchart LR
+      GRQ[("global run queue")]
+      subgraph P0["P0"]
+        RN0["runnext"] --- LRQ0[("local run queue, up to 256 Gs")]
+      end
+      subgraph P1["P1"]
+        RN1["runnext"] --- LRQ1[("local run queue")]
+      end
+      M0["M0: OS thread"] -->|"runs Gs from"| P0
+      M1["M1: OS thread"] -->|"runs Gs from"| P1
+      M2["M2: in a syscall, no P"]
+      P1 -.->|"idle: steals half"| LRQ0
+      GRQ -.->|"checked periodically"| P0
+    ```
 
-When a local queue overflows, half of it moves to the global queue. When
-there's nothing to run anywhere, the M spins briefly and then sleeps.
+    When an M needs its next G, `findRunnable` in `runtime/proc.go` looks, in
+    order, at:
+
+    1. `runnext`, then the local queue. A G created by `go` or woken by a
+       channel operation usually goes into `runnext`, so it runs next on the same
+       P with warm caches.
+    2. The global queue. Every 61st scheduling tick it's checked first, so it
+       can't starve.
+    3. The netpoller, for goroutines whose network I/O is ready (S2).
+    4. Other Ps: an idle P picks victims at random and steals half of a local
+       queue. This is **work stealing**.
+
+    When a local queue overflows, half of it moves to the global queue. When
+    there's nothing to run anywhere, the M spins briefly and then sleeps.
 
 ### Channels
 
-A channel is a typed, synchronized FIFO. In `runtime/chan.go` it's a ring
-buffer, a lock and two queues of waiting goroutines, senders and receivers.
+<div class="illo" data-illo="chan"></div>
 
-```go
-jobs := make(chan Job, 64)  // buffered: a send blocks only when 64 are queued
-done := make(chan struct{}) // unbuffered: a send waits for a receiver
+A channel is a conveyor with a fixed number of slots and two waiting lines.
+A send blocks when the belt is full, a receive when it is empty, and an
+unbuffered channel has no belt at all: sender and receiver meet.
 
-jobs <- j                   // send
-j, ok := <-jobs             // receive; ok is false once jobs is closed and drained
-for j := range jobs { ... } // receive until closed
-close(jobs)                 // "no more values", seen by every receiver
-
-func produce(out chan<- Job) // send-only parameter; <-chan Job is receive-only
-```
-
-An unbuffered channel is a rendezvous: the send completes only when a
-receiver takes the value, and the runtime copies it straight from one
-goroutine's stack to the other's. A buffered channel decouples the two by
-up to its capacity. Either way, a send happens before the matching receive
-completes, so data handed over a channel needs no other synchronization.
-
-=== "C++"
-
-    ```cpp
-    template <class T> class BoundedQueue {
-        std::mutex mu_;
-        std::condition_variable not_full_, not_empty_;
-        std::deque<T> q_;
-        std::size_t cap_;
-        bool closed_ = false;
-      public:
-        void push(T v) {
-            std::unique_lock lk(mu_);
-            not_full_.wait(lk, [&] { return q_.size() < cap_; });
-            q_.push_back(std::move(v));
-            not_empty_.notify_one();
-        }
-        // pop(), close(), and timed variants of each...
-    };
-    ```
-
-=== "Go"
+??? info "What's happening"
+    A channel is a typed, synchronized FIFO. In `runtime/chan.go` it's a ring
+    buffer, a lock and two queues of waiting goroutines, senders and receivers.
 
     ```go
-    q := make(chan T, capacity) // push: q <- v   pop: v, ok := <-q   close: close(q)
+    jobs := make(chan Job, 64)  // buffered: a send blocks only when 64 are queued
+    done := make(chan struct{}) // unbuffered: a send waits for a receiver
+
+    jobs <- j                   // send
+    j, ok := <-jobs             // receive; ok is false once jobs is closed and drained
+    for j := range jobs { ... } // receive until closed
+    close(jobs)                 // "no more values", seen by every receiver
+
+    func produce(out chan<- Job) // send-only parameter; <-chan Job is receive-only
     ```
+
+    An unbuffered channel is a rendezvous: the send completes only when a
+    receiver takes the value, and the runtime copies it straight from one
+    goroutine's stack to the other's. A buffered channel decouples the two by
+    up to its capacity. Either way, a send happens before the matching receive
+    completes, so data handed over a channel needs no other synchronization.
+
+    === "C++"
+
+        ```cpp
+        template <class T> class BoundedQueue {
+            std::mutex mu_;
+            std::condition_variable not_full_, not_empty_;
+            std::deque<T> q_;
+            std::size_t cap_;
+            bool closed_ = false;
+          public:
+            void push(T v) {
+                std::unique_lock lk(mu_);
+                not_full_.wait(lk, [&] { return q_.size() < cap_; });
+                q_.push_back(std::move(v));
+                not_empty_.notify_one();
+            }
+            // pop(), close(), and timed variants of each...
+        };
+        ```
+
+    === "Go"
+
+        ```go
+        q := make(chan T, capacity) // push: q <- v   pop: v, ok := <-q   close: close(q)
+        ```
 
 ### select
 

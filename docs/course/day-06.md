@@ -39,105 +39,111 @@ bounded worker pool from memory.
 
 ### Context is a cancellation tree
 
-A `context.Context` carries three things down a call chain: a cancellation
-signal, an optional deadline, and request-scoped values. Every derived
-context is a child of the one it came from. Cancelling a context cancels its
-whole subtree, never its parent, and a child's deadline is the earlier of
-its own and its parent's.
+<div class="illo" data-illo="ctx-tree"></div>
 
-```go
-type Context interface {
-    Deadline() (deadline time.Time, ok bool)
-    Done() <-chan struct{} // closed on cancellation or at the deadline
-    Err() error            // nil, context.Canceled or context.DeadlineExceeded
-    Value(key any) any
-}
-```
+Contexts form a tree that burns like a fuse. Cancelling a context, or
+reaching its deadline, cancels everything below it and nothing above it.
 
-=== "C++"
-
-    ```cpp
-    void check(std::stop_token st, const Request& req) {
-        std::stop_callback cb(st, [&] { conn.cancel(); }); // runs on request_stop()
-        while (!st.stop_requested()) {
-            // ... one step of work
-        }
-    }
-
-    std::jthread t(check, std::cref(req)); // request_stop() and join() in ~jthread
-    // A deadline? Another thread or a timer that calls t.request_stop().
-    ```
-
-=== "Go"
+??? info "What's happening"
+    A `context.Context` carries three things down a call chain: a cancellation
+    signal, an optional deadline, and request-scoped values. Every derived
+    context is a child of the one it came from. Cancelling a context cancels its
+    whole subtree, never its parent, and a child's deadline is the earlier of
+    its own and its parent's.
 
     ```go
-    func check(ctx context.Context, req Request) error {
-        stop := context.AfterFunc(ctx, conn.Cancel) // runs once ctx is done (Go 1.21)
-        defer stop()
-        for ctx.Err() == nil {
-            // ... one step of work
-        }
-        return ctx.Err()
+    type Context interface {
+        Deadline() (deadline time.Time, ok bool)
+        Done() <-chan struct{} // closed on cancellation or at the deadline
+        Err() error            // nil, context.Canceled or context.DeadlineExceeded
+        Value(key any) any
     }
-
-    ctx, cancel := context.WithTimeout(parent, 300*time.Millisecond)
-    defer cancel()
-    err := check(ctx, req)
     ```
 
-The constructors you'll use:
+    === "C++"
 
-| Function | Gives you |
-|---|---|
-| `WithCancel(parent)` | A child, and a `cancel` function |
-| `WithTimeout(parent, d)`, `WithDeadline(parent, t)` | A child that cancels itself at the deadline |
-| `WithCancelCause(parent)` (Go 1.20) | `cancel(err)`; `context.Cause(ctx)` returns `err` while `ctx.Err()` stays `Canceled` |
-| `WithTimeoutCause`, `WithDeadlineCause` (Go 1.21) | The same, with a cause for the deadline |
-| `WithoutCancel(parent)` (Go 1.21) | A child that keeps the parent's values but is never cancelled and has no deadline |
-| `AfterFunc(ctx, f)` (Go 1.21) | Runs `f` in its own goroutine once `ctx` is done; returns a `stop` function |
-| `WithValue(parent, key, v)` | A child that carries one value |
+        ```cpp
+        void check(std::stop_token st, const Request& req) {
+            std::stop_callback cb(st, [&] { conn.cancel(); }); // runs on request_stop()
+            while (!st.stop_requested()) {
+                // ... one step of work
+            }
+        }
 
-The conventions are short and universal:
+        std::jthread t(check, std::cref(req)); // request_stop() and join() in ~jthread
+        // A deadline? Another thread or a timer that calls t.request_stop().
+        ```
 
-- `ctx` is the first parameter, named `ctx`. Never pass `nil`; use
-  `context.TODO()` while plumbing is unfinished.
-- Don't store a request's context in a struct: the struct outlives the
-  request. Today's pool keeps one, but it's the pool's own lifetime, created
-  in `New`, not a caller's.
-- Always call `cancel`, normally with `defer cancel()` on the next line.
-  Until you do, the child's timer and its registration in the parent stay
-  alive. `go vet`'s `lostcancel` check reports a forgotten one.
-- Values are for request-scoped data that crosses API boundaries, such as a
-  trace ID or the authenticated merchant. Never optional parameters. Keys are
-  unexported types, so packages can't collide.
-- Cancellation is cooperative. Nothing stops a goroutine that doesn't check
-  `ctx.Done()` or pass `ctx` to calls that do.
+    === "Go"
 
-A request-scoped value looks like this:
+        ```go
+        func check(ctx context.Context, req Request) error {
+            stop := context.AfterFunc(ctx, conn.Cancel) // runs once ctx is done (Go 1.21)
+            defer stop()
+            for ctx.Err() == nil {
+                // ... one step of work
+            }
+            return ctx.Err()
+        }
 
-```go
-type traceIDKey struct{} // unexported: no other package can produce this key
+        ctx, cancel := context.WithTimeout(parent, 300*time.Millisecond)
+        defer cancel()
+        err := check(ctx, req)
+        ```
 
-func WithTraceID(ctx context.Context, id string) context.Context {
-    return context.WithValue(ctx, traceIDKey{}, id)
-}
+    The constructors you'll use:
 
-func TraceID(ctx context.Context) (string, bool) {
-    id, ok := ctx.Value(traceIDKey{}).(string)
-    return id, ok
-}
-```
+    | Function | Gives you |
+    |---|---|
+    | `WithCancel(parent)` | A child, and a `cancel` function |
+    | `WithTimeout(parent, d)`, `WithDeadline(parent, t)` | A child that cancels itself at the deadline |
+    | `WithCancelCause(parent)` (Go 1.20) | `cancel(err)`; `context.Cause(ctx)` returns `err` while `ctx.Err()` stays `Canceled` |
+    | `WithTimeoutCause`, `WithDeadlineCause` (Go 1.21) | The same, with a cause for the deadline |
+    | `WithoutCancel(parent)` (Go 1.21) | A child that keeps the parent's values but is never cancelled and has no deadline |
+    | `AfterFunc(ctx, f)` (Go 1.21) | Runs `f` in its own goroutine once `ctx` is done; returns a `stop` function |
+    | `WithValue(parent, key, v)` | A child that carries one value |
 
-`Value` walks up the chain of parents until it finds the key, so a lookup
-costs one step per layer. That's fine for a handful of values, and one more
-reason not to use a context as a general-purpose map.
+    The conventions are short and universal:
 
-Why a forgotten `cancel` matters: `WithCancel` and `WithTimeout` register the
-child with its parent. Cancelling the parent closes its `Done` channel and
-cancels every registered child, recursively. Cancelling a child removes it
-from the parent. Skip the `cancel` under a long-lived parent, such as a
-server's base context, and every child stays registered, with its timer,
-until the server stops.
+    - `ctx` is the first parameter, named `ctx`. Never pass `nil`; use
+      `context.TODO()` while plumbing is unfinished.
+    - Don't store a request's context in a struct: the struct outlives the
+      request. Today's pool keeps one, but it's the pool's own lifetime, created
+      in `New`, not a caller's.
+    - Always call `cancel`, normally with `defer cancel()` on the next line.
+      Until you do, the child's timer and its registration in the parent stay
+      alive. `go vet`'s `lostcancel` check reports a forgotten one.
+    - Values are for request-scoped data that crosses API boundaries, such as a
+      trace ID or the authenticated merchant. Never optional parameters. Keys are
+      unexported types, so packages can't collide.
+    - Cancellation is cooperative. Nothing stops a goroutine that doesn't check
+      `ctx.Done()` or pass `ctx` to calls that do.
+
+    A request-scoped value looks like this:
+
+    ```go
+    type traceIDKey struct{} // unexported: no other package can produce this key
+
+    func WithTraceID(ctx context.Context, id string) context.Context {
+        return context.WithValue(ctx, traceIDKey{}, id)
+    }
+
+    func TraceID(ctx context.Context) (string, bool) {
+        id, ok := ctx.Value(traceIDKey{}).(string)
+        return id, ok
+    }
+    ```
+
+    `Value` walks up the chain of parents until it finds the key, so a lookup
+    costs one step per layer. That's fine for a handful of values, and one more
+    reason not to use a context as a general-purpose map.
+
+    Why a forgotten `cancel` matters: `WithCancel` and `WithTimeout` register the
+    child with its parent. Cancelling the parent closes its `Done` channel and
+    cancels every registered child, recursively. Cancelling a child removes it
+    from the parent. Skip the `cancel` under a long-lived parent, such as a
+    server's base context, and every child stays registered, with its timer,
+    until the server stops.
 
 ### Every blocking step needs a way out
 
@@ -250,75 +256,82 @@ buffered channel of tokens would do the same job.
 
 ### Goroutine leaks
 
-A goroutine that blocks forever is never collected: not on a channel nobody
-will touch again, a lock nobody will release, or a read with no deadline.
-Its stack stays, and so does everything the stack references. Under load, a
-leak per request is a memory leak with a slow fuse, and a goroutine count
-that only goes up.
+<div class="illo" data-illo="leak-comic"></div>
 
-The Go 1.26 release notes introduce the new leak profile with the classic
-case. Here's a `payd`-shaped version: fan out, gather on an unbuffered
-channel, and return early on the first error.
+A goroutine blocked on a channel nobody will touch again is never collected.
+Return early from a fan-out without telling the workers, and every one still
+sending stays in memory forever.
 
-```go
-// feesFor looks up fee schedules for a batch of merchants in parallel.
-func feesFor(ids []merchant.ID) (map[merchant.ID]Fee, error) {
-    type reply struct {
-        id  merchant.ID
-        fee Fee
-        err error
-    }
-    replies := make(chan reply) // unbuffered: each send waits for a receive
-    for _, id := range ids {
-        go func() {
-            fee, err := lookupFee(id)
-            replies <- reply{id, fee, err}
-        }()
-    }
-    fees := make(map[merchant.ID]Fee, len(ids))
-    for range ids {
-        r := <-replies
-        if r.err != nil {
-            return nil, r.err // every sender still running now blocks forever
-        }
-        fees[r.id] = r.fee
-    }
-    return fees, nil
-}
-```
+??? info "What's happening"
+    A goroutine that blocks forever is never collected: not on a channel nobody
+    will touch again, a lock nobody will release, or a read with no deadline.
+    Its stack stays, and so does everything the stack references. Under load, a
+    leak per request is a memory leak with a slow fuse, and a goroutine count
+    that only goes up.
 
-Two fixes, in increasing order of quality:
-
-1. `make(chan reply, len(ids))`. Every sender has a slot and exits. The
-   remaining lookups still run to completion, though: nothing tells them to
-   stop.
-2. Pass a context and let errgroup cancel the siblings:
+    The Go 1.26 release notes introduce the new leak profile with the classic
+    case. Here's a `payd`-shaped version: fan out, gather on an unbuffered
+    channel, and return early on the first error.
 
     ```go
-    func feesFor(ctx context.Context, ids []merchant.ID) (map[merchant.ID]Fee, error) {
-        g, ctx := errgroup.WithContext(ctx)
-        fees := make([]Fee, len(ids))
-        for i, id := range ids {
-            g.Go(func() error {
-                fee, err := lookupFee(ctx, id) // returns early once a sibling has failed
-                fees[i] = fee
-                return err
-            })
+    // feesFor looks up fee schedules for a batch of merchants in parallel.
+    func feesFor(ids []merchant.ID) (map[merchant.ID]Fee, error) {
+        type reply struct {
+            id  merchant.ID
+            fee Fee
+            err error
         }
-        if err := g.Wait(); err != nil {
-            return nil, err
+        replies := make(chan reply) // unbuffered: each send waits for a receive
+        for _, id := range ids {
+            go func() {
+                fee, err := lookupFee(id)
+                replies <- reply{id, fee, err}
+            }()
         }
-        out := make(map[merchant.ID]Fee, len(ids))
-        for i, id := range ids {
-            out[id] = fees[i]
+        fees := make(map[merchant.ID]Fee, len(ids))
+        for range ids {
+            r := <-replies
+            if r.err != nil {
+                return nil, r.err // every sender still running now blocks forever
+            }
+            fees[r.id] = r.fee
         }
-        return out, nil
+        return fees, nil
     }
     ```
 
-The usual leak sources: a send nobody receives, a receive or `range` on a
-channel nobody closes, a job that ignores `ctx`, network I/O without a
-deadline, and one goroutine per item in an unbounded loop.
+    Two fixes, in increasing order of quality:
+
+    1. `make(chan reply, len(ids))`. Every sender has a slot and exits. The
+       remaining lookups still run to completion, though: nothing tells them to
+       stop.
+    2. Pass a context and let errgroup cancel the siblings:
+
+        ```go
+        func feesFor(ctx context.Context, ids []merchant.ID) (map[merchant.ID]Fee, error) {
+            g, ctx := errgroup.WithContext(ctx)
+            fees := make([]Fee, len(ids))
+            for i, id := range ids {
+                g.Go(func() error {
+                    fee, err := lookupFee(ctx, id) // returns early once a sibling has failed
+                    fees[i] = fee
+                    return err
+                })
+            }
+            if err := g.Wait(); err != nil {
+                return nil, err
+            }
+            out := make(map[merchant.ID]Fee, len(ids))
+            for i, id := range ids {
+                out[id] = fees[i]
+            }
+            return out, nil
+        }
+        ```
+
+    The usual leak sources: a send nobody receives, a receive or `range` on a
+    channel nobody closes, a job that ignores `ctx`, network I/O without a
+    deadline, and one goroutine per item in an unbounded loop.
 
 ### Finding leaks
 

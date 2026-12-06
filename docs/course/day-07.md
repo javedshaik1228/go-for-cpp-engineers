@@ -236,22 +236,28 @@ goroutines run.
 
 ### singleflight
 
-```go
-var g singleflight.Group
+<div class="illo" data-illo="singleflight"></div>
 
-v, err, shared := g.Do("m42", func() (any, error) { return db.Merchant(ctx, "m42") })
-ch := g.DoChan("m42", load) // the same, as a channel you can select on
-g.Forget("m42")             // later calls start a new load instead of joining this one
-```
+`singleflight` lets one caller per key do the work while duplicates wait for
+its result: one database query instead of one per request.
 
-`golang.org/x/sync/singleflight` allows one call in flight per key.
-Duplicates wait and receive the same result; `shared` reports that others
-did too. `DoChan` returns a `<-chan singleflight.Result` (`Val`, `Err`,
-`Shared`) that's buffered and never closed, so each caller can `select` on
-it alongside its own `ctx.Done()`. Results come back as `any`, and they're
-shared: every caller gets the same value, including any pointers or slices
-in it, so treat it as read-only. And it's per process: ten pods means up to
-ten loads (Day 11).
+??? info "What's happening"
+    ```go
+    var g singleflight.Group
+
+    v, err, shared := g.Do("m42", func() (any, error) { return db.Merchant(ctx, "m42") })
+    ch := g.DoChan("m42", load) // the same, as a channel you can select on
+    g.Forget("m42")             // later calls start a new load instead of joining this one
+    ```
+
+    `golang.org/x/sync/singleflight` allows one call in flight per key.
+    Duplicates wait and receive the same result; `shared` reports that others
+    did too. `DoChan` returns a `<-chan singleflight.Result` (`Val`, `Err`,
+    `Shared`) that's buffered and never closed, so each caller can `select` on
+    it alongside its own `ctx.Done()`. Results come back as `any`, and they're
+    shared: every caller gets the same value, including any pointers or slices
+    in it, so treat it as read-only. And it's per process: ten pods means up to
+    ten loads (Day 11).
 
 ---
 
@@ -261,28 +267,34 @@ ten loads (Day 11).
 
 ### False sharing
 
-Two variables in one cache line, written by different cores, make the line
-bounce between them even though nothing is logically shared. Go never
-reorders struct fields, and padding follows C rules, so adjacent counters
-share a line unless you separate them.
+<div class="illo" data-illo="false-sharing"></div>
 
-```go
-type shardStats struct {
-    hits   atomic.Int64
-    misses atomic.Int64
-    _      [128 - 16]byte // one line per shard: 128 covers arm64 and amd64
-}
+Two counters on one cache line, written from different cores, make the line
+bounce between them though nothing is logically shared. Pad them apart.
 
-var stats [32]shardStats // each shard's goroutines write only their own line
-```
+??? info "What's happening"
+    Two variables in one cache line, written by different cores, make the line
+    bounce between them even though nothing is logically shared. Go never
+    reorders struct fields, and padding follows C rules, so adjacent counters
+    share a line unless you separate them.
 
-Go's runtime pads to 128 bytes on arm64 (Apple silicon uses 128-byte lines
-for this purpose) and to 64 on amd64. `golang.org/x/sys/cpu.CacheLinePad`
-has the per-architecture size if you'd rather not hard-code it. Measure
-before and after: padding costs memory, and it only helps when the counters
-really are written from different cores. Field order matters for size too:
-`{bool; int64; bool}` is 24 bytes and `{int64; bool; bool}` is 16, which
-`unsafe.Sizeof` shows.
+    ```go
+    type shardStats struct {
+        hits   atomic.Int64
+        misses atomic.Int64
+        _      [128 - 16]byte // one line per shard: 128 covers arm64 and amd64
+    }
+
+    var stats [32]shardStats // each shard's goroutines write only their own line
+    ```
+
+    Go's runtime pads to 128 bytes on arm64 (Apple silicon uses 128-byte lines
+    for this purpose) and to 64 on amd64. `golang.org/x/sys/cpu.CacheLinePad`
+    has the per-architecture size if you'd rather not hard-code it. Measure
+    before and after: padding costs memory, and it only helps when the counters
+    really are written from different cores. Field order matters for size too:
+    `{bool; int64; bool}` is 24 bytes and `{int64; bool; bool}` is 16, which
+    `unsafe.Sizeof` shows.
 
 ### Never call user code under your lock
 

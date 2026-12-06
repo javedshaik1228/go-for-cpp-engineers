@@ -91,36 +91,43 @@ the ledger package. The standard library is built this way: `io.Reader`,
 
 ### Interface values are two words
 
-An interface value is two words, 16 bytes on 64-bit. For an interface with
-methods (the runtime calls it an `iface`), the first word points to an
-**itab** and the second to the data:
+<div class="illo" data-illo="iface"></div>
 
-```text
-var s ledger.Store = ledger.NewMemStore()
+An interface value is a tag with two pockets, 16 bytes: `tab` says what
+concrete type is inside and where its methods are, `data` points at the value.
+The type information travels with the interface value, not inside the object.
 
-s  ┌───────┬────────┐
-   │  tab  │  data  │    two words, 16 bytes
-   └───┬───┴────┬───┘
-       │        └──────► MemStore{...}   (the data word is the *MemStore itself)
-       ▼
-   itab
-   ├ inter: ledger.Store
-   ├ _type: *ledger.MemStore
-   └ fun:   Account, Balance, CreateAccount, History, Post   (method pointers)
-```
+??? info "What's happening"
+    An interface value is two words, 16 bytes on 64-bit. For an interface with
+    methods (the runtime calls it an `iface`), the first word points to an
+    **itab** and the second to the data:
 
-The itab is the vtable, with two differences: there's one per
-(interface, concrete type) pair, not one per class, and it lives with the
-interface value instead of inside the object. `money.Amount` has no hidden
-vptr; only boxing it into an interface pairs it with type information. The
-compiler emits itabs for the conversions it can see. Conversions it can't
-see, such as asserting an `any` to an interface type, build the itab at run
-time on first use and cache it.
+    ```text
+    var s ledger.Store = ledger.NewMemStore()
 
-The empty interface `any` (an `eface`) has no methods, so its first word
-points straight at the type descriptor: `(type, data)`. If the dynamic
-value is a pointer, the data word holds it; otherwise it points to a copy
-of the value, which may need an allocation (Day 4).
+    s  ┌───────┬────────┐
+       │  tab  │  data  │    two words, 16 bytes
+       └───┬───┴────┬───┘
+           │        └──────► MemStore{...}   (the data word is the *MemStore itself)
+           ▼
+       itab
+       ├ inter: ledger.Store
+       ├ _type: *ledger.MemStore
+       └ fun:   Account, Balance, CreateAccount, History, Post   (method pointers)
+    ```
+
+    The itab is the vtable, with two differences: there's one per
+    (interface, concrete type) pair, not one per class, and it lives with the
+    interface value instead of inside the object. `money.Amount` has no hidden
+    vptr; only boxing it into an interface pairs it with type information. The
+    compiler emits itabs for the conversions it can see. Conversions it can't
+    see, such as asserting an `any` to an interface type, build the itab at run
+    time on first use and cache it.
+
+    The empty interface `any` (an `eface`) has no methods, so its first word
+    points straight at the type descriptor: `(type, data)`. If the dynamic
+    value is a pointer, the data word holds it; otherwise it points to a copy
+    of the value, which may need an allocation (Day 4).
 
 ### Method sets: `T` vs `*T`
 
@@ -307,33 +314,39 @@ walks the wrap chain.
 
 ### Typed nil: a nil pointer is not a nil interface
 
-The most famous Go bug, and today's drill:
+<div class="illo" data-illo="typed-nil"></div>
 
-```go
-func Transition(from, to Status) error {
-    var err *TransitionError
-    if !CanTransition(from, to) {
-        err = &TransitionError{From: from, To: to}
+Returning a nil pointer as an `error` fills the type pocket, so the interface
+isn't nil even though the pointer is. Return `nil` literally on success.
+
+??? info "What's happening"
+    The most famous Go bug, and today's drill:
+
+    ```go
+    func Transition(from, to Status) error {
+        var err *TransitionError
+        if !CanTransition(from, to) {
+            err = &TransitionError{From: from, To: to}
+        }
+        return err // BUG: converts a nil *TransitionError to a non-nil error
     }
-    return err // BUG: converts a nil *TransitionError to a non-nil error
-}
 
-err := Transition(StatusCreated, StatusAuthorized) // a legal move
-fmt.Println(err != nil) // true
-fmt.Println(err)        // <nil>
-```
+    err := Transition(StatusCreated, StatusAuthorized) // a legal move
+    fmt.Println(err != nil) // true
+    fmt.Println(err)        // <nil>
+    ```
 
-`return err` converts a `*TransitionError` to `error`, filling both words:
-`tab` points to the itab for `(error, *TransitionError)` and `data` is the
-nil pointer. An interface is `nil` only when **both** words are nil, so
-`err != nil` is true and every caller takes the error path. Printing it
-makes things worse: `Error()` dereferences the nil pointer, `fmt` recovers
-the panic and prints `<nil>`, so the log says there's no error.
+    `return err` converts a `*TransitionError` to `error`, filling both words:
+    `tab` points to the itab for `(error, *TransitionError)` and `data` is the
+    nil pointer. An interface is `nil` only when **both** words are nil, so
+    `err != nil` is true and every caller takes the error path. Printing it
+    makes things worse: `Error()` dereferences the nil pointer, `fmt` recovers
+    the panic and prints `<nil>`, so the log says there's no error.
 
-The fix is to `return nil` literally on success and never keep a concrete
-error pointer in a variable you return as `error`. Today's `Transition`
-does exactly that, and `TestTransitionTable` compares the returned
-interface with `nil` for all 9 legal moves to catch the bug.
+    The fix is to `return nil` literally on success and never keep a concrete
+    error pointer in a variable you return as `error`. Today's `Transition`
+    does exactly that, and `TestTransitionTable` compares the returned
+    interface with `nil` for all 9 legal moves to catch the bug.
 
 !!! warning "C++ instinct"
     In C++ a null `Base*` is null whatever its static type. A Go interface

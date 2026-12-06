@@ -40,125 +40,146 @@ why each allocation happens.
 
 ### Stack or heap: the compiler decides
 
-In C++ you choose: a local lives on the stack, `new` puts it on the heap,
-and using a local's address after the function returns is undefined
-behavior. In Go, `&x`,
-`new(T)` and `make` don't decide anything. At compile time, **escape
-analysis** proves whether a value can outlive its stack frame. If it can't,
-the value stays on the stack, whatever syntax created it. If it might, the
-compiler moves it to the heap.
+<div class="illo" data-illo="escape"></div>
 
-=== "C++"
+You don't choose the stack or the heap: the compiler does. A value stays in
+its function's frame unless it might outlive it, in which case it's allocated
+on the heap and the garbage collector frees it later. Ask with `-gcflags=-m`.
 
-    ```cpp
-    Amount* make_amount() {
-      Amount a{5};
-      return &a;                 // dangling: any use by the caller is UB
-    }
-    Amount* make_amount_ok() {
-      return new Amount{5};      // you chose the heap; someone must delete it
-    }
-    ```
+??? info "What's happening"
+    In C++ you choose: a local lives on the stack, `new` puts it on the heap,
+    and using a local's address after the function returns is undefined
+    behavior. In Go, `&x`,
+    `new(T)` and `make` don't decide anything. At compile time, **escape
+    analysis** proves whether a value can outlive its stack frame. If it can't,
+    the value stays on the stack, whatever syntax created it. If it might, the
+    compiler moves it to the heap.
 
-=== "Go"
+    === "C++"
+
+        ```cpp
+        Amount* make_amount() {
+          Amount a{5};
+          return &a;                 // dangling: any use by the caller is UB
+        }
+        Amount* make_amount_ok() {
+          return new Amount{5};      // you chose the heap; someone must delete it
+        }
+        ```
+
+    === "Go"
+
+        ```go
+        func makeAmount() *Amount {
+            a := Amount{minor: 5}
+            return &a // fine: -gcflags=-m reports "moved to heap: a"
+        }
+
+        func onStack() int64 {
+            a := Amount{minor: 5}
+            p := &a        // taking the address doesn't force the heap
+            return p.minor // p never outlives the frame, so a stays on the stack
+        }
+        ```
+
+    Ask the compiler with `-gcflags=-m`. These are its actual messages for the
+    snippets in this section:
 
     ```go
-    func makeAmount() *Amount {
-        a := Amount{minor: 5}
-        return &a // fine: -gcflags=-m reports "moved to heap: a"
+    var sink []*Amount
+
+    func keep(a *Amount) { sink = append(sink, a) } // leaking param: a (stored in a global)
+
+    func show(x int) { fmt.Println(x) } // x escapes to heap (boxed into fmt's ...any)
+
+    func counter() func() int {
+        n := 0
+        return func() int { n++; return n } // moved to heap: n; func literal escapes to heap
     }
 
-    func onStack() int64 {
-        a := Amount{minor: 5}
-        p := &a        // taking the address doesn't force the heap
-        return p.minor // p never outlives the frame, so a stays on the stack
+    func scratch(n int) int {
+        buf := make([]int, n) // does not escape
+        return len(buf)
     }
     ```
 
-Ask the compiler with `-gcflags=-m`. These are its actual messages for the
-snippets in this section:
+    What escapes, in practice: pointers that are returned or stored in
+    something on the heap (a global, a map, a struct that escapes); values
+    converted to an interface when the callee might keep them, which includes
+    every `fmt` argument; variables captured by a closure that escapes; and
+    slices that are too large, or whose size isn't known. That last rule keeps
+    loosening. Go 1.25 gives small variable-size `make` calls a 32-byte stack
+    buffer (hence `scratch` above), and Go 1.26 does the same at `append`
+    sites. Check with `-m` rather than guessing.
 
-```go
-var sink []*Amount
-
-func keep(a *Amount) { sink = append(sink, a) } // leaking param: a (stored in a global)
-
-func show(x int) { fmt.Println(x) } // x escapes to heap (boxed into fmt's ...any)
-
-func counter() func() int {
-    n := 0
-    return func() int { n++; return n } // moved to heap: n; func literal escapes to heap
-}
-
-func scratch(n int) int {
-    buf := make([]int, n) // does not escape
-    return len(buf)
-}
-```
-
-What escapes, in practice: pointers that are returned or stored in
-something on the heap (a global, a map, a struct that escapes); values
-converted to an interface when the callee might keep them, which includes
-every `fmt` argument; variables captured by a closure that escapes; and
-slices that are too large, or whose size isn't known. That last rule keeps
-loosening. Go 1.25 gives small variable-size `make` calls a 32-byte stack
-buffer (hence `scratch` above), and Go 1.26 does the same at `append`
-sites. Check with `-m` rather than guessing.
-
-The vocabulary: `moved to heap: x` (a variable), `... escapes to heap` (an
-expression's allocation), `does not escape`, `leaking param: p` (the
-parameter flows somewhere: to a result, or to the heap), and `can inline`.
+    The vocabulary: `moved to heap: x` (a variable), `... escapes to heap` (an
+    expression's allocation), `does not escape`, `leaking param: p` (the
+    parameter flows somewhere: to a result, or to the heap), and `can inline`.
 
 ### The garbage collector
 
-Go's collector is concurrent, non-moving, tri-color mark-sweep. The mark
-phase runs alongside your goroutines; a **write barrier**, active only
-while marking, records pointer writes so the GC doesn't miss a live object.
-Two short stop-the-world pauses bracket the mark phase, and sweeping is
-done lazily afterwards. Because objects never move, pointers stay valid
-(for cgo and `unsafe` too), and there's no compaction: fragmentation is
-contained by the allocator's size classes, the same idea as tcmalloc.
+<div class="illo" data-illo="gc-mark"></div>
 
-Go 1.26 made the **Green Tea** collector the default. It batches marking
-work by memory page instead of chasing pointers one object at a time, which
-improves locality for small objects. The release notes expect 10–40% less
-GC overhead in programs that use the GC heavily. It can be disabled at
-build time with `GOEXPERIMENT=nogreenteagc`, an opt-out planned to go away
-in Go 1.27.
+The collector paints. Starting from the roots it marks every reachable object,
+grey while it still has to look inside and black once it has, while your
+program keeps running. What's still white at the end is garbage.
 
-The cost model to keep in your head: each cycle costs roughly the live heap
-to mark, and the number of cycles grows with your **allocation rate**.
-Allocate less and the GC runs less. That's what today's build does.
+??? info "What's happening"
+    Go's collector is concurrent, non-moving, tri-color mark-sweep. The mark
+    phase runs alongside your goroutines; a **write barrier**, active only
+    while marking, records pointer writes so the GC doesn't miss a live object.
+    Two short stop-the-world pauses bracket the mark phase, and sweeping is
+    done lazily afterwards. Because objects never move, pointers stay valid
+    (for cgo and `unsafe` too), and there's no compaction: fragmentation is
+    contained by the allocator's size classes, the same idea as tcmalloc.
+
+    Go 1.26 made the **Green Tea** collector the default. It batches marking
+    work by memory page instead of chasing pointers one object at a time, which
+    improves locality for small objects. The release notes expect 10–40% less
+    GC overhead in programs that use the GC heavily. It can be disabled at
+    build time with `GOEXPERIMENT=nogreenteagc`, an opt-out planned to go away
+    in Go 1.27.
+
+    The cost model to keep in your head: each cycle costs roughly the live heap
+    to mark, and the number of cycles grows with your **allocation rate**.
+    Allocate less and the GC runs less. That's what today's build does.
 
 ### `GOGC` and `GOMEMLIMIT`
 
-`GOGC` (default 100) sets the heap goal: the next cycle starts when the
-heap has grown by 100% over what was live after the last one. `GOGC=200`
-runs the GC roughly half as often and uses more memory; `GOGC=off` turns it off
-unless a memory limit is set.
+<div class="illo" data-illo="gogc"></div>
 
-`GOMEMLIMIT` (Go 1.19) is a soft limit on the memory the Go runtime
-manages: heap, stacks and runtime structures, not memory allocated by C
-code. As total memory approaches it, the GC runs more often, whatever
-`GOGC` says. The risk is a live heap close to the limit: the GC would run
-continuously. The runtime caps the CPU the GC may use in that state, so you
-get a slowdown rather than a full stall, but you still get a slowdown. In a
-container, set `GOMEMLIMIT` somewhat below the container's memory limit
-(Day 14). Both knobs are also settable at run time with
-`debug.SetGCPercent` and `debug.SetMemoryLimit`.
+`GOGC` decides how far the heap may grow past the live data before the next
+cycle; `GOMEMLIMIT` caps that growth when memory is tight. Change them and
+watch the cycles.
 
-Watch the GC with `GODEBUG=gctrace=1`, one line per cycle. One line from a
-benchmark run on the author's machine:
+??? info "What's happening"
+    `GOGC` (default 100) sets the heap goal: the next cycle starts when the
+    heap has grown by 100% over what was live after the last one. `GOGC=200`
+    runs the GC roughly half as often and uses more memory; `GOGC=off` turns it off
+    unless a memory limit is set.
 
-```text
-gc 1 @0.004s 2%: 0.057+0.58+0.081 ms clock, 0.68+0.13/0.34/0.074+0.97 ms cpu, 3->4->0 MB, 4 MB goal, 0 MB stacks, 0 MB globals, 12 P
-```
+    `GOMEMLIMIT` (Go 1.19) is a soft limit on the memory the Go runtime
+    manages: heap, stacks and runtime structures, not memory allocated by C
+    code. As total memory approaches it, the GC runs more often, whatever
+    `GOGC` says. The risk is a live heap close to the limit: the GC would run
+    continuously. The runtime caps the CPU the GC may use in that state, so you
+    get a slowdown rather than a full stall, but you still get a slowdown. In a
+    container, set `GOMEMLIMIT` somewhat below the container's memory limit
+    (Day 14). Both knobs are also settable at run time with
+    `debug.SetGCPercent` and `debug.SetMemoryLimit`.
 
-Cycle 1, 4 ms after start, 2% of CPU spent in GC so far. The three clock
-times are the stop-the-world sweep termination, the concurrent mark, and
-the stop-the-world mark termination: the pauses are the first and last,
-well under a millisecond here. Then the heap size at the start of the
-cycle, at the end, and what was live, followed by the goal.
+    Watch the GC with `GODEBUG=gctrace=1`, one line per cycle. One line from a
+    benchmark run on the author's machine:
+
+    ```text
+    gc 1 @0.004s 2%: 0.057+0.58+0.081 ms clock, 0.68+0.13/0.34/0.074+0.97 ms cpu, 3->4->0 MB, 4 MB goal, 0 MB stacks, 0 MB globals, 12 P
+    ```
+
+    Cycle 1, 4 ms after start, 2% of CPU spent in GC so far. The three clock
+    times are the stop-the-world sweep termination, the concurrent mark, and
+    the stop-the-world mark termination: the pauses are the first and last,
+    well under a millisecond here. Then the heap size at the start of the
+    cycle, at the end, and what was live, followed by the goal.
 
 ### The pacer and mark assists
 

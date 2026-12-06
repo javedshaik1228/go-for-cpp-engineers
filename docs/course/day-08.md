@@ -195,63 +195,70 @@ and `http.ListenAndServe(addr, nil)` serves it.
 
 ### Middleware is a function
 
-```go
-type Middleware func(http.Handler) http.Handler
+<div class="illo" data-illo="middleware-onion"></div>
 
-func Chain(h http.Handler, mws ...Middleware) http.Handler {
-    for i := len(mws) - 1; i >= 0; i-- {
-        h = mws[i](h)
-    }
-    return h
-}
-```
+A middleware is a function that wraps a handler. `Chain` nests them like an
+onion: the first one listed is the outermost, and the order decides what
+each layer can see.
 
-`Chain(mux, A, B, C)` builds `A(B(C(mux)))`: the first is outermost.
-`payd`'s order, from `httpapi.New`:
-
-1. **`RequestID`** first, so every log line, a panic's included, has the ID.
-2. **`Observe`** (metrics, access log) sees the final status of everything
-   inside: 401s, 429s, and the 500 `Recover` writes.
-3. **`Recover`** sits inside `Observe`, so a panic is still counted.
-4. **`Authenticate`** puts the merchant in the request context.
-5. **`RateLimit`** needs the merchant, so it comes last.
-
-=== "C++"
-
-    ```cpp
-    using Handler = std::function<Response(const Request&)>;
-    using Middleware = std::function<Handler(Handler)>;
-
-    Middleware logging(Logger& log) {
-        return [&log](Handler next) {
-            return [&log, next](const Request& req) {
-                Response res = next(req);
-                log.info("{} {} {}", req.method, req.target, res.status);
-                return res;
-            };
-        };
-    }
-    ```
-
-=== "Go"
-
+??? info "What's happening"
     ```go
-    func Logging(log *slog.Logger) Middleware {
-        return func(next http.Handler) http.Handler {
-            return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-                start := time.Now()
-                next.ServeHTTP(w, r) // no Response comes back
-                log.Info("request", "method", r.Method, "path", r.URL.Path, "took", time.Since(start))
-            })
+    type Middleware func(http.Handler) http.Handler
+
+    func Chain(h http.Handler, mws ...Middleware) http.Handler {
+        for i := len(mws) - 1; i >= 0; i-- {
+            h = mws[i](h)
         }
+        return h
     }
     ```
 
-The shape is the same; the data flow isn't. A Go handler writes to `w`
-instead of returning a response, so a middleware that needs the status
-wraps the `ResponseWriter` (S4's `statusRecorder`). Values go down in the
-context under unexported key types, as on Day 6, and `r.WithContext(ctx)`
-returns a shallow copy of the request carrying the new context.
+    `Chain(mux, A, B, C)` builds `A(B(C(mux)))`: the first is outermost.
+    `payd`'s order, from `httpapi.New`:
+
+    1. **`RequestID`** first, so every log line, a panic's included, has the ID.
+    2. **`Observe`** (metrics, access log) sees the final status of everything
+       inside: 401s, 429s, and the 500 `Recover` writes.
+    3. **`Recover`** sits inside `Observe`, so a panic is still counted.
+    4. **`Authenticate`** puts the merchant in the request context.
+    5. **`RateLimit`** needs the merchant, so it comes last.
+
+    === "C++"
+
+        ```cpp
+        using Handler = std::function<Response(const Request&)>;
+        using Middleware = std::function<Handler(Handler)>;
+
+        Middleware logging(Logger& log) {
+            return [&log](Handler next) {
+                return [&log, next](const Request& req) {
+                    Response res = next(req);
+                    log.info("{} {} {}", req.method, req.target, res.status);
+                    return res;
+                };
+            };
+        }
+        ```
+
+    === "Go"
+
+        ```go
+        func Logging(log *slog.Logger) Middleware {
+            return func(next http.Handler) http.Handler {
+                return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+                    start := time.Now()
+                    next.ServeHTTP(w, r) // no Response comes back
+                    log.Info("request", "method", r.Method, "path", r.URL.Path, "took", time.Since(start))
+                })
+            }
+        }
+        ```
+
+    The shape is the same; the data flow isn't. A Go handler writes to `w`
+    instead of returning a response, so a middleware that needs the status
+    wraps the `ResponseWriter` (S4's `statusRecorder`). Values go down in the
+    context under unexported key types, as on Day 6, and `r.WithContext(ctx)`
+    returns a shallow copy of the request carrying the new context.
 
 ### Logs and metrics
 
@@ -330,21 +337,27 @@ webhook dispatcher on Days 12 and 13 will, and S6 is about this code.
 
 ### Server timeouts: zero means forever
 
-Every `http.Server` timeout defaults to zero, and zero means no limit. A
-Slowloris client sends a header byte every few seconds; with no timeouts,
-each such connection holds a goroutine, a file descriptor and buffers for
-as long as the client likes. `cmd/payd` sets them all:
+<div class="illo" data-illo="server-timeouts"></div>
 
-| Field | `payd` | What it bounds | If zero |
-|---|---|---|---|
-| `ReadHeaderTimeout` | 5s | Reading the request line and headers | `ReadTimeout`'s value |
-| `ReadTimeout` | 10s | Reading the whole request, body included | No limit |
-| `WriteTimeout` | 30s | From the end of the headers until the response is written | No limit |
-| `IdleTimeout` | 120s | Waiting for the next request on a keep-alive connection | `ReadTimeout`'s value |
-| `MaxHeaderBytes` | 1 MiB | Request line plus headers | 1 MiB (`DefaultMaxHeaderBytes`) |
+Every `http.Server` timeout defaults to zero, and zero means forever. Each
+one bounds a different stretch of a connection, so set them all.
 
-`MaxHeaderBytes` repeats the default so the limit is visible in review. The
-admin server, on loopback, sets only `ReadHeaderTimeout`.
+??? info "What's happening"
+    Every `http.Server` timeout defaults to zero, and zero means no limit. A
+    Slowloris client sends a header byte every few seconds; with no timeouts,
+    each such connection holds a goroutine, a file descriptor and buffers for
+    as long as the client likes. `cmd/payd` sets them all:
+
+    | Field | `payd` | What it bounds | If zero |
+    |---|---|---|---|
+    | `ReadHeaderTimeout` | 5s | Reading the request line and headers | `ReadTimeout`'s value |
+    | `ReadTimeout` | 10s | Reading the whole request, body included | No limit |
+    | `WriteTimeout` | 30s | From the end of the headers until the response is written | No limit |
+    | `IdleTimeout` | 120s | Waiting for the next request on a keep-alive connection | `ReadTimeout`'s value |
+    | `MaxHeaderBytes` | 1 MiB | Request line plus headers | 1 MiB (`DefaultMaxHeaderBytes`) |
+
+    `MaxHeaderBytes` repeats the default so the limit is visible in review. The
+    admin server, on loopback, sets only `ReadHeaderTimeout`.
 
 !!! tip "Production note"
     `WriteTimeout` doesn't stop your handler. It keeps running, its writes

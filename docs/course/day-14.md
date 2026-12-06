@@ -37,21 +37,30 @@ diagnose goroutine leaks, allocation spikes, and rare tail latency using
 
 ### Container CPU and memory limits
 
-Running a binary inside a 1-vCPU / 256 MiB pod on a 64-core host used to bite
-Go services in two ways:
+<div class="illo" data-illo="cpu-limits"></div>
 
-1. **CPU throttling and scheduler thrash (`GOMAXPROCS`).** Prior to Go 1.25,
-   the runtime inspected host core count instead of container CPU quotas,
-   spinning up 64 OS threads and runnable queues inside a 1-core cgroup.
-   Starting in **Go 1.25**, the Go runtime reads cgroup v1/v2 CPU bandwidth
-   limits natively at startup and periodically updates `GOMAXPROCS` when quotas
-   change dynamically (no third-party `automaxprocs` library required).
-2. **Container OOMKills (`GOMEMLIMIT`).** By default Go targets 100% heap
-   growth (`GOGC=100`) without knowing how close RSS is to the container limit,
-   so the Linux OOM-killer can `SIGKILL` the pod during a burst. Setting
-   `debug.SetMemoryLimit` to **90%** of cgroup v2 `memory.max` gives the GC
-   a soft budget so collection ramps up proactively while leaving 10% headroom
-   for goroutine stacks, page cache, and runtime metadata.
+<div class="illo" data-illo="memlimit"></div>
+
+A container gives your service a CPU budget per period and a hard memory
+ceiling. Go 1.25 sizes `GOMAXPROCS` from the CPU limit; `GOMEMLIMIT` tells
+the collector about the memory one.
+
+??? info "What's happening"
+    Running a binary inside a 1-vCPU / 256 MiB pod on a 64-core host used to bite
+    Go services in two ways:
+
+    1. **CPU throttling and scheduler thrash (`GOMAXPROCS`).** Prior to Go 1.25,
+       the runtime inspected host core count instead of container CPU quotas,
+       spinning up 64 OS threads and runnable queues inside a 1-core cgroup.
+       Starting in **Go 1.25**, the Go runtime reads cgroup v1/v2 CPU bandwidth
+       limits natively at startup and periodically updates `GOMAXPROCS` when quotas
+       change dynamically (no third-party `automaxprocs` library required).
+    2. **Container OOMKills (`GOMEMLIMIT`).** By default Go targets 100% heap
+       growth (`GOGC=100`) without knowing how close RSS is to the container limit,
+       so the Linux OOM-killer can `SIGKILL` the pod during a burst. Setting
+       `debug.SetMemoryLimit` to **90%** of cgroup v2 `memory.max` gives the GC
+       a soft budget so collection ramps up proactively while leaving 10% headroom
+       for goroutine stacks, page cache, and runtime metadata.
 
 ### Fault injection behind a build tag
 

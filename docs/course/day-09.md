@@ -151,21 +151,27 @@ you add a recovery interceptor.
 
 ### Retries, backoff and full jitter
 
-Retrying immediately on failure turns a blip into a thundering herd: every
-client retries at the same instant. Exponential backoff widens the wait as
-$base \cdot 2^{\text{attempt}}$ capped at `maxWait`, and **full jitter** picks
-a uniform random duration in $[0, \text{ceiling})$:
+<div class="illo" data-illo="jitter"></div>
 
-```go
-ceiling := maxWait
-if attempt < 62 && base<<attempt > 0 && base<<attempt < maxWait {
-    ceiling = base << attempt
-}
-return time.Duration(rnd() * float64(ceiling))
-```
+Retrying at once turns a blip into a stampede. Exponential backoff spaces the
+retries out; full jitter randomizes them so clients stop arriving together.
 
-A retry budget matters too: `Router` caps retries at `MaxAttempts` (3 in
-`cmd/payd`) and stops at once when the caller's `ctx.Err()` is non-nil.
+??? info "What's happening"
+    Retrying immediately on failure turns a blip into a thundering herd: every
+    client retries at the same instant. Exponential backoff widens the wait as
+    $base \cdot 2^{\text{attempt}}$ capped at `maxWait`, and **full jitter** picks
+    a uniform random duration in $[0, \text{ceiling})$:
+
+    ```go
+    ceiling := maxWait
+    if attempt < 62 && base<<attempt > 0 && base<<attempt < maxWait {
+        ceiling = base << attempt
+    }
+    return time.Duration(rnd() * float64(ceiling))
+    ```
+
+    A retry budget matters too: `Router` caps retries at `MaxAttempts` (3 in
+    `cmd/payd`) and stops at once when the caller's `ctx.Err()` is non-nil.
 
 !!! example "Try it: full jitter and two %w verbs"
     Seeded so the sleeps are the same every run; change the seed to see
@@ -177,26 +183,33 @@ A retry budget matters too: `Router` caps retries at `MaxAttempts` (3 in
 
 ### Circuit breakers
 
-Retries help transient glitches and hurt dead services. A circuit breaker
-stops calling a dependency that keeps failing so calls fail fast (or move to
-the backup bank) and the dependency gets breathing room to recover:
+<div class="illo" data-illo="breaker"></div>
 
-```mermaid
-stateDiagram-v2
-  [*] --> Closed
-  Closed --> Open: "failures >= threshold"
-  Open --> HalfOpen: "after openFor (one winner)"
-  HalfOpen --> Closed: "probe succeeds"
-  HalfOpen --> Open: "probe fails (new openFor)"
-```
+A circuit breaker stops calling a dependency that keeps failing, so calls
+fail fast and the dependency gets room to recover, then lets one probe
+through to see whether it has.
 
-- **Closed.** Calls flow; `Success` resets `failures` to zero, `Failure`
-  increments it. Reaching `threshold` moves to `Open`.
-- **Open.** `Allow` rejects immediately until `openFor` has elapsed.
-- **Half-open.** The first caller after the cooldown wins the CAS to
-  `HalfOpen` and becomes the single probe (`probing` CAS). Other concurrent
-  callers are rejected until that probe reports `Success` (back to `Closed`)
-  or `Failure` (back to `Open` with a fresh cooldown).
+??? info "What's happening"
+    Retries help transient glitches and hurt dead services. A circuit breaker
+    stops calling a dependency that keeps failing so calls fail fast (or move to
+    the backup bank) and the dependency gets breathing room to recover:
+
+    ```mermaid
+    stateDiagram-v2
+      [*] --> Closed
+      Closed --> Open: "failures >= threshold"
+      Open --> HalfOpen: "after openFor (one winner)"
+      HalfOpen --> Closed: "probe succeeds"
+      HalfOpen --> Open: "probe fails (new openFor)"
+    ```
+
+    - **Closed.** Calls flow; `Success` resets `failures` to zero, `Failure`
+      increments it. Reaching `threshold` moves to `Open`.
+    - **Open.** `Allow` rejects immediately until `openFor` has elapsed.
+    - **Half-open.** The first caller after the cooldown wins the CAS to
+      `HalfOpen` and becomes the single probe (`probing` CAS). Other concurrent
+      callers are rejected until that probe reports `Success` (back to `Closed`)
+      or `Failure` (back to `Open` with a fresh cooldown).
 
 ### OpenTelemetry in Go
 
