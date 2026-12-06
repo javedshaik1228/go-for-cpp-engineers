@@ -4,7 +4,7 @@ name: Course command
 # Check it on all three OSes, in each one's native shell.
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     paths: ["tools/**", "solutions/**", ".golangci.yml", ".github/workflows/course.yml"]
   pull_request:
     paths: ["tools/**", "solutions/**", ".golangci.yml", ".github/workflows/course.yml"]
