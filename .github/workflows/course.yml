@@ -1,0 +1,79 @@
+name: Course command
+
+# The course command (tools/course) sets up and syncs learners' workspaces.
+# Check it on all three OSes, in each one's native shell.
+on:
+  push:
+    branches: [main]
+    paths: ["tools/**", "solutions/**", ".golangci.yml", ".github/workflows/course.yml"]
+  pull_request:
+    paths: ["tools/**", "solutions/**", ".golangci.yml", ".github/workflows/course.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: course-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+
+      - name: Unit and end-to-end tests (every day's tests run on Linux)
+        working-directory: tools/course
+        env:
+          COURSE_E2E_ALL: ${{ runner.os == 'Linux' && '1' || '' }}
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+
+      - name: Learner flow in bash (macOS, Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          go -C tools/course install .
+          course init --skip-download ~/code/payd github.com/learner/payd
+          course init --skip-download ~/code/payd github.com/learner/payd   # re-run is a no-op
+          cd ~/code/payd
+          test -d cmd/payd && test -d internal && test -f .golangci.yml && test -f .gitignore
+          grep -q '^module github.com/learner/payd$' go.mod
+          grep -q '^go 1.26.0$' go.mod
+          course sync 01 .
+          git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm start
+          course checkpoint 01 .
+          go vet ./... && go test -count=1 ./...
+
+      - name: Learner flow in Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Invoke-Checked { & $args[0] $args[1..($args.Count - 1)]; if ($LASTEXITCODE) { throw "$args failed ($LASTEXITCODE)" } }
+          Invoke-Checked go -C tools/course install .
+          # ~ is passed through unexpanded by Windows PowerShell; course expands it.
+          Invoke-Checked course init --skip-download ~/code/payd github.com/learner/payd
+          Invoke-Checked course init --skip-download ~/code/payd github.com/learner/payd
+          Set-Location $HOME/code/payd
+          foreach ($p in 'cmd/payd', 'internal', '.golangci.yml', '.gitignore') { if (-not (Test-Path $p)) { throw "missing $p" } }
+          if (-not (Select-String -Quiet '^module github.com/learner/payd$' go.mod)) { throw 'module path' }
+          if (-not (Select-String -Quiet '^go 1.26.0$' go.mod)) { throw 'go version' }
+          Invoke-Checked course sync 01 .
+          Invoke-Checked git add -A
+          Invoke-Checked git -c user.name=ci -c user.email=ci@example.com commit -qm start
+          Invoke-Checked course checkpoint 01 .
+          Invoke-Checked go vet ./...
+          Invoke-Checked go test -count=1 ./...

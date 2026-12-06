@@ -579,7 +579,7 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 08 . internal/obs internal/sim cmd/payd api
+course sync 08 . internal/obs internal/sim cmd/payd api
 go get github.com/prometheus/client_golang@v1.25.0
 go test ./...   # internal/sim, ratelimit, httpapi and cmd/payd don't build yet
 ```
@@ -591,7 +591,7 @@ rules checker that understand `tok_ok`, `tok_decline` and `tok_risky`),
 You write `payment.Service` and `MemRepository`, `internal/ratelimit` and
 `internal/httpapi`. `go get` pins the Prometheus client; run `go mod tidy`
 once everything builds. If Day 7 isn't finished,
-`"$COURSE/scripts/checkpoint.sh" 07 .` replaces your code with the Day 7
+`course checkpoint 07 .` replaces your code with the Day 7
 solution. Commit first: it overwrites files.
 
 ### The API to implement

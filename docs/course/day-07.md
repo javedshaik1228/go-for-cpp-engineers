@@ -441,12 +441,12 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 07 .
+course sync 07 .
 go test ./...   # internal/cache and internal/merchant don't build yet
 ```
 
 `singleflight` lives in `golang.org/x/sync`, already in `go.mod` since
-Day 6. If Day 6 isn't finished, `"$COURSE/scripts/checkpoint.sh" 06 .`
+Day 6. If Day 6 isn't finished, `course checkpoint 06 .`
 replaces your code with the Day 6 solution. Commit first: it overwrites
 files.
 

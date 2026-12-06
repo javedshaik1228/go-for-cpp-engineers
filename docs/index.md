@@ -90,7 +90,7 @@ You keep two repos side by side:
 Each morning, copy the day's tests into your repo and make them pass:
 
 ```sh
-"$COURSE/scripts/sync-tests.sh" 07 ~/code/payd
+course sync 07 ~/code/payd
 cd ~/code/payd && go test -race ./...
 ```
 
@@ -99,7 +99,7 @@ Hints and the reference solution sit in collapsed blocks, pulled straight from
 `solutions/dayNN/`, so the code on the page is the code `make check` tests.
 
 If you fall behind, catch up from a checkpoint instead of skipping a day:
-`scripts/checkpoint.sh 06 ~/code/payd` copies the complete Day 6 solution into
+`course checkpoint 06 ~/code/payd` copies the complete Day 6 solution into
 your repo (with your module path) so Day 7 starts from green.
 
 ## Go 1.26, pinned

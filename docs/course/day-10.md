@@ -553,7 +553,7 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 10 . internal/storetest internal/testdb deploy cmd/payd api
+course sync 10 . internal/storetest internal/testdb deploy cmd/payd api
 go get github.com/jackc/pgx/v5@v5.13.0 github.com/testcontainers/testcontainers-go@v0.45.0 \
   github.com/testcontainers/testcontainers-go/modules/postgres@v0.45.0 \
   github.com/testcontainers/testcontainers-go/modules/podman@v0.45.0
@@ -568,7 +568,7 @@ suite, a normal package), `internal/testdb` (throwaway databases),
 you changed it. `testdb` and `cmd/payd` import `migrations` and
 `internal/pgstore`, which you write today, so they build from S4 and S5.
 Run `go mod tidy` once everything builds. If Day 9 isn't finished,
-`"$COURSE/scripts/checkpoint.sh" 09 .` replaces your code with the Day 9
+`course checkpoint 09 .` replaces your code with the Day 9
 solution. Commit first: it overwrites files.
 
 ### Get a database

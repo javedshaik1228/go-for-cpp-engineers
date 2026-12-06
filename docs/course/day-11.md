@@ -223,7 +223,7 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 11 . internal/storetest internal/testredis deploy cmd/payd api
+course sync 11 . internal/storetest internal/testredis deploy cmd/payd api
 go get github.com/redis/go-redis/v9@v9.24.1 github.com/testcontainers/testcontainers-go/modules/redis@v0.45.0
 go test ./...   # migrations, idempotency, pgstore, merchant and httpapi need today's code
 ```
@@ -234,7 +234,7 @@ The extra paths are provided in full: `internal/storetest` (adds
 `127.0.0.1:56379`), `cmd/payd/main.go` (reads `PAYD_REDIS_URL` and wires
 `idempotency.Store`) and `api/openapi.yaml` (`Idempotency-Key` required on
 writes; `409`/`422`/`504`). If Day 10 isn't finished,
-`"$COURSE/scripts/checkpoint.sh" 10 .` replaces your code with the Day 10
+`course checkpoint 10 .` replaces your code with the Day 10
 solution. Commit first: it overwrites files.
 
 ### The API to implement

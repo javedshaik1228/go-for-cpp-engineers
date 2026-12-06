@@ -476,13 +476,13 @@ About 60 minutes: one session per step below.
 ```sh
 cd ~/code/payd
 go get golang.org/x/sync@v0.25.0 go.uber.org/goleak@v1.3.0
-"$COURSE/scripts/sync-tests.sh" 06 .
+course sync 06 .
 go test ./...   # internal/risk and internal/workpool don't build yet
 ```
 
 `go get` marks both modules `// indirect` until your code imports them; run
 `go mod tidy` once everything builds. If Day 5 isn't finished,
-`"$COURSE/scripts/checkpoint.sh" 05 .` replaces your code with the Day 5
+`course checkpoint 05 .` replaces your code with the Day 5
 solution. Commit first: it overwrites files.
 
 ### The API to implement

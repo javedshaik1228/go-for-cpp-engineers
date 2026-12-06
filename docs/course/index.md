@@ -31,7 +31,7 @@ or on your machine.
 
 1. Work through [Setup](../setup.md): either open the course in GitHub
    Codespaces (nothing to install) or install Go 1.26.11, golangci-lint and
-   Podman locally, and create an empty `payd` repo.
+   Podman locally, and create your `payd` workspace with one script.
 2. Read [how to read this course](../conventions.md) once.
 3. Skim the [capstone overview](../capstone/index.md) so you know where the
    two weeks are heading.

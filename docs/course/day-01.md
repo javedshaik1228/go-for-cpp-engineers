@@ -340,8 +340,7 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-cp "$COURSE/.golangci.yml" .
-"$COURSE/scripts/sync-tests.sh" 01 .
+course sync 01 .
 go test ./...    # fails to build: no package code yet. That's the starting line.
 ```
 

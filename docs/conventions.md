@@ -135,7 +135,7 @@ Try first, then open them.
     Hints get more specific as the number goes up. Open them one at a time.
 
 ??? example "Today's tests"
-    The tests you copy into your repo with `scripts/sync-tests.sh` appear
+    The tests you copy into your repo with `course sync` appear
     here, pulled from `solutions/dayNN/`.
 
 ??? success "Reference solution"

@@ -476,12 +476,12 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 05 .
+course sync 05 .
 go test -race ./internal/ledger   # TestMemStoreConcurrentPosts fails: a data race
 go test ./...                     # internal/risk doesn't build yet: no package code
 ```
 
-If Day 4 isn't finished, `"$COURSE/scripts/checkpoint.sh" 04 .` replaces your
+If Day 4 isn't finished, `course checkpoint 04 .` replaces your
 code with the Day 4 solution so you start from green. Commit first: it
 overwrites files.
 

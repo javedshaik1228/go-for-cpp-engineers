@@ -472,11 +472,11 @@ sync:
 ```sh
 cd ~/code/payd
 git rm internal/ledger/ledger_test.go
-"$COURSE/scripts/sync-tests.sh" 03 .
+course sync 03 .
 go test ./...    # fails to build: no Store, NewMemStore, Totals or payment package yet
 ```
 
-If Day 2 isn't green, run `"$COURSE/scripts/checkpoint.sh" 02 .` first
+If Day 2 isn't green, run `course checkpoint 02 .` first
 (commit before; it overwrites your files), commit its result, then run the
 commands above.
 

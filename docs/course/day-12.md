@@ -213,7 +213,7 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 12 . internal/storetest cmd/payd
+course sync 12 . internal/storetest cmd/payd
 go test ./...   # migrations, broker, outbox, webhook, payment, pgstore need today's code
 ```
 
@@ -221,7 +221,7 @@ Two packages are synced cleanly in full when passed: `internal/storetest` (adds
 `storetest.Outbox`, `storetest.Webhooks`, and `storetest.AtomicService`) and
 `cmd/payd/main.go` (wires `Transactor`, `Outbox`, `broker.Broker`,
 `outbox.Relay`, and `webhook.Enqueuer`). If Day 11 isn't finished,
-`"$COURSE/scripts/checkpoint.sh" 11 .` restores a working Day 11 tree.
+`course checkpoint 11 .` restores a working Day 11 tree.
 
 ### The API to implement
 

@@ -428,12 +428,12 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 04 .
+course sync 04 .
 go test ./internal/ledger    # TestPostAllocationBudget fails: 8 allocations per call, budget is 3
 mkdir -p bench
 ```
 
-If Day 3 isn't green, catch up with `"$COURSE/scripts/checkpoint.sh" 03 .`
+If Day 3 isn't green, catch up with `course checkpoint 03 .`
 (commit first; it overwrites your files).
 
 Seeing the budget test fail first matters: it proves the test measures

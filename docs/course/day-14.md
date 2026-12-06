@@ -156,13 +156,13 @@ container/Kubernetes manifests.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 14 . cmd/load cmd/payd deploy Containerfile
+course sync 14 . cmd/load cmd/payd deploy Containerfile
 go test ./...
 ```
 
 Synced in full today: `cmd/load`, `cmd/payd`, `deploy/` (`payd-pod.yaml`,
 `dev-deps.yaml`, `k8s/`), and `Containerfile`. If Day 13 isn't finished,
-`"$COURSE/scripts/checkpoint.sh" 13 .` restores Day 13 cleanly.
+`course checkpoint 13 .` restores Day 13 cleanly.
 
 ### The API to implement
 

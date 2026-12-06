@@ -75,9 +75,9 @@ test-integration: ## Race-test one day with real Postgres/Redis in testcontainer
 		DOCKER_HOST=unix://$(PODMAN_SOCK) TESTCONTAINERS_PROVIDER=podman TESTCONTAINERS_RYUK_DISABLED=true \
 		go test -tags=integration -race -count=1 ./...
 
-.PHONY: test-scripts
-test-scripts: ## Check sync-tests.sh and checkpoint.sh against every day
-	scripts/test-scripts.sh
+.PHONY: test-course
+test-course: ## Test the course command (init/sync/checkpoint) against every day
+	cd tools/course && COURSE_E2E_ALL=1 go test -count=1 ./...
 
 .PHONY: check
 check: ## Everything: gofmt, vet, race tests and lint for all days, script, timer and site checks

@@ -506,13 +506,13 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 02 .
+course sync 02 .
 go get github.com/google/uuid@v1.6.0
 go test ./...    # fails to build: package ledger doesn't exist yet
 ```
 
 If Day 1 isn't green, catch up first with
-`"$COURSE/scripts/checkpoint.sh" 01 .`. It overwrites your files with the
+`course checkpoint 01 .`. It overwrites your files with the
 Day 1 solution, so commit before you run it.
 
 `github.com/google/uuid` is the one dependency today: `Post` gives every

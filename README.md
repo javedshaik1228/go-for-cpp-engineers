@@ -11,9 +11,23 @@ Nothing to install: open the course in GitHub Codespaces and the dev container
 the Postgres and Redis the second week needs. Concept snippets on the site run
 in place on the Go Playground.
 
-Published on [GitHub Pages](https://javedshaik1228.github.io/go-for-cpp-engineers/) via `.github/workflows/site.yml`.
+Prefer your own machine? With Go 1.26.11 installed, the `course` command
+(plain Go in `tools/course`, same on Windows, macOS and Linux) creates the
+`payd` workspace (folders, pinned `go.mod`, linter config) and downloads its
+dependencies:
 
-## Serve the site locally
+```sh
+go -C tools/course install .
+course init $HOME/code/payd github.com/YOUR-USER/payd
+```
+
+The [setup page](https://javedshaik1228.github.io/go-for-cpp-engineers/setup/)
+also has a prompt that lets your AI coding agent do all of it.
+
+Read the course on the published site:
+[GitHub Pages](https://javedshaik1228.github.io/go-for-cpp-engineers/), deployed by `.github/workflows/site.yml`.
+
+## Editing the site
 
 ```sh
 make site-serve   # http://localhost:8000/

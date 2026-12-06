@@ -1,7 +1,8 @@
 # Setup
 
-There are two ways to do the course. Both run the same commands and the same
-tests.
+There are three ways to get a workspace. All of them end in the same place:
+Go 1.26.11 and an empty `payd` repo, ready for Day 1. You read the course
+here either way.
 
 ## Option 1: in the browser, nothing to install {#codespaces}
 
@@ -39,11 +40,51 @@ in one tab and work in the codespace in another.
 Concept snippets also run right on the course pages: every **Try it**
 block has a **Run** button ([how it works](conventions.md#run-it-on-the-page)).
 
-## Option 2: on your machine {#local}
+## Option 2: let your AI coding agent set it up {#agent}
 
-One sitting, about 45 minutes. At the end, `go version` prints `go1.26.11`,
-`podman info` shows a running machine (or socket), and an empty `payd` repo is
-ready for Day 1.
+If you use a coding agent (Claude Code, Cursor, Copilot, Codex, Gemini CLI,
+...), paste this prompt into it from any folder. It works on Windows, macOS
+and Linux, asks before it installs anything, and does the same steps as
+[Option 3](#local).
+
+```text
+Set up a local workspace for the "Go for C++ Engineers" course on this machine.
+Detect my OS (Windows, macOS or Linux), CPU and shell, and use commands that work
+there. Before installing anything or editing a shell profile or PATH, tell me the
+exact commands and wait for my OK.
+
+1. Go 1.26.11. If `go version` prints go1.26.11 or newer, keep it (the course pins
+   GOTOOLCHAIN=go1.26.11 and Go fetches that release itself). Otherwise install
+   1.26.11 from https://go.dev/dl/ and verify the SHA-256 listed there.
+   Make sure $(go env GOPATH)/bin is on PATH.
+2. golangci-lint v2.15.0 from its official GitHub release for this OS and CPU,
+   checksum verified, into $(go env GOPATH)/bin.
+3. Clone https://github.com/javedshaik1228/go-for-cpp-engineers.git into
+   $HOME/code/go-for-cpp-engineers, or pull it if it is already there.
+4. In that clone, run: go -C tools/course install .
+5. Ask me for my GitHub username, then run:
+   course init $HOME/code/payd github.com/<username>/payd
+6. Ask whether I want Podman now (only Days 10-14 need it). If yes, follow
+   https://javedshaik1228.github.io/go-for-cpp-engineers/setup/#podman for my OS.
+7. Show me the output of `go version`, `golangci-lint version` and the folder
+   tree of $HOME/code/payd. Do not write any course code.
+```
+
+Read what it plans to run before you approve it, and check the result against
+[Check everything](#check-everything).
+
+## Option 3: on your machine, by hand {#local}
+
+This only sets up your code workspace: you read the course on this site. One
+sitting, about 30 minutes: install the tools below, then
+[one command](#create-your-workspace) creates your `payd` folder and downloads
+its dependencies.
+
+!!! info "Windows"
+    Go, golangci-lint, Podman and the `course` command all run natively in
+    PowerShell; each install step has a Windows tab. The day pages write
+    their other commands for a POSIX shell (`export`, `make`). For those, use
+    Git Bash (it comes with Git for Windows) or WSL2.
 
 | Tool | Version | Why |
 |---|---|---|
@@ -52,7 +93,6 @@ ready for Day 1.
 | Podman | 5.x or 6.x (4.9 works on Ubuntu 24.04) | Postgres and Redis for Days 10–14, plus the Day 14 image |
 | golangci-lint | v2.15.0 | The linter `make check` runs on every day's solution |
 | An editor with gopls | latest | VS Code + Go extension, GoLand, or Neovim LSP |
-| Python | 3.11+ | Only to preview this site locally |
 
 Docker Desktop isn't needed anywhere. Podman is Apache-2.0 licensed and needs no
 commercial license, but check that it's allowed on your laptop before
@@ -135,6 +175,14 @@ toolchain name with no `+auto` suffix, which has two effects:
     In WSL, keep your code inside the Linux filesystem (`~/code/...`), not
     under `/mnt/c`. Builds and file watching are many times faster there.
 
+=== "Windows"
+
+    Download and run
+    [go1.26.11.windows-amd64.msi](https://go.dev/dl/go1.26.11.windows-amd64.msi)
+    (ARM64: `windows-arm64` on [go.dev/dl](https://go.dev/dl/)). The installer
+    puts `go` on `PATH` and adds `%USERPROFILE%\go\bin`, where `course` and
+    golangci-lint go. Open a new PowerShell window afterwards.
+
 === "Already have a newer Go"
 
     Keep it. The pinned `GOTOOLCHAIN` makes `go` fetch and run 1.26.11 for
@@ -193,6 +241,23 @@ fine: the linter type-checks your code with the `go` on your `PATH`.
     golangci-lint version
     ```
 
+=== "Windows"
+
+    In PowerShell (ARM64: `windows-arm64`):
+
+    ```powershell
+    $V = "2.15.0"; $Zip = "golangci-lint-$V-windows-amd64.zip"
+    $Url = "https://github.com/golangci/golangci-lint/releases/download/v$V"
+    Invoke-WebRequest "$Url/$Zip" -OutFile "$env:TEMP\$Zip"
+    Invoke-WebRequest "$Url/golangci-lint-$V-checksums.txt" -OutFile "$env:TEMP\golangci-sums.txt"
+    $Want = ((Select-String -SimpleMatch " $Zip" "$env:TEMP\golangci-sums.txt").Line -split " ")[0]
+    if ((Get-FileHash "$env:TEMP\$Zip").Hash -ne $Want) { throw "checksum mismatch" }
+    Expand-Archive "$env:TEMP\$Zip" -DestinationPath $env:TEMP -Force
+    New-Item -ItemType Directory -Force "$(go env GOPATH)\bin" | Out-Null
+    Move-Item -Force "$env:TEMP\golangci-lint-$V-windows-amd64\golangci-lint.exe" "$(go env GOPATH)\bin\"
+    golangci-lint version
+    ```
+
 ### Podman
 
 You need containers from Day 10 on: integration tests start throwaway
@@ -245,6 +310,25 @@ Day 14 builds the service image.
     On Fedora with SELinux, the testcontainers Podman guide lists one more
     policy step.
 
+=== "Windows"
+
+    Podman on Windows runs its machine in WSL2:
+
+    ```powershell
+    winget install --id RedHat.Podman --exact
+    podman machine init --cpus 4 --memory 4096
+    podman machine start
+    podman info --format '{{.Host.OS}}'
+    ```
+
+    The machine serves the Docker API on `\\.\pipe\docker_engine` (unless
+    Docker Desktop already owns it), which testcontainers finds without
+    `DOCKER_HOST`. Tell it to use the Podman provider once:
+
+    ```powershell
+    Set-Content -Encoding ascii "$HOME\.testcontainers.properties" "provider=podman"
+    ```
+
 Check that containers start and that the images the course uses can be pulled:
 
 ```sh
@@ -271,58 +355,60 @@ export TEST_REDIS_URL='redis://localhost:6379/15'
 
 Use a dedicated database: the tests create and drop tables.
 
-### Point at the course and create your repo
+### Create your workspace
 
-Clone the course repo, then export its location once so every command on the
-site works as written:
+Clone the course, install its `course` command, and let it create your
+workspace. These lines work as written in bash, zsh and PowerShell:
 
 ```sh
-git clone https://github.com/javedshaik1228/go-for-cpp-engineers.git ~/Documents/GitHub/go-for-cpp-engineers
-echo 'export COURSE="$HOME/Documents/GitHub/go-for-cpp-engineers"' >> ~/.zshrc   # ~/.bashrc on Linux/WSL
-exec zsh
-ls "$COURSE/solutions"
+git clone https://github.com/javedshaik1228/go-for-cpp-engineers.git $HOME/code/go-for-cpp-engineers
+cd $HOME/code/go-for-cpp-engineers
+go -C tools/course install .
+course init $HOME/code/payd github.com/YOUR-USER/payd
 ```
 
-Then create your own `payd` repo next to it. The module path doesn't have to
-exist anywhere; it's just a unique name.
+`course` is a small Go program in `tools/course`, so it behaves the same on
+every OS. The module path doesn't have to exist anywhere; it's just a unique
+name. `course init` is safe to re-run and never overwrites a file. It:
 
-```sh
-mkdir -p ~/code/payd && cd ~/code/payd
-git init -b main
-go mod init github.com/YOUR-USER/payd
-go get go@1.26.0 toolchain@go1.26.11
-cat go.mod
+- creates the folders the course grows into and runs `git init`;
+- writes a `go.mod` pinned to Go 1.26 (`go 1.26.0`, `toolchain go1.26.11`);
+- copies the course's `.golangci.yml` and adds a `.gitignore`;
+- downloads every Go module the 14 days use (pgx, go-redis, gRPC,
+  OpenTelemetry, testcontainers) into your module cache, so later days build
+  without waiting on the network.
+
+```text
+payd/
+├── go.mod            module github.com/YOUR-USER/payd
+├── .golangci.yml
+├── .gitignore
+├── cmd/payd/         the service binary (Day 8)
+├── internal/         one package per concept: money, ledger, payment, ...
+├── migrations/       SQL schema (Day 10)
+└── deploy/           container and pod files (Days 10 and 14)
 ```
 
 !!! warning "C++ instinct"
     `go mod init` with Go 1.26 writes `go 1.25.0`, one version **behind**
     the toolchain, on purpose: new modules default to something every
-    supported toolchain can build. The `go get go@1.26.0` line raises it so
-    Go 1.26 features (like `errors.AsType` on Day 1) compile.
+    supported toolchain can build. `course init` runs `go get go@1.26.0` to
+    raise it so Go 1.26 features (like `errors.AsType` on Day 1) compile.
 
-Each morning you pull the day's tests into your repo from the course repo:
-
-```sh
-"$COURSE/scripts/sync-tests.sh" 01 ~/code/payd
-```
-
-The script copies only `*_test.go` files and `testdata/`, rewrites the
-course's module path (`example.com/payd`) to yours, and never touches your
-code. Day 1 walks through it.
-
-### Serve this site
-
-The course site runs locally:
+Each morning, from inside your workspace, pull in the day's tests:
 
 ```sh
-cd "$COURSE"
-make site-serve        # http://localhost:8000/
+course sync 01 .
 ```
 
-`make site-serve` creates a Python virtual environment in `.venv` with the
-pinned site toolchain on first run, then serves with live reload. Leave it
-running in a terminal tab while you work; the Pomodoro timer keeps its state
-in your browser across reloads.
+It copies only `*_test.go` files and `testdata/`, rewrites the course's
+module path (`example.com/payd`) to yours, and never touches your code. If you
+fall behind, `course checkpoint 06 .` replaces your code with the Day 6
+solution (commit first; it refuses to run over uncommitted changes).
+`course help` lists everything. Day 1 walks through it.
+
+If you move the course clone, run `go -C tools/course install .` again from
+its new place (or set `COURSE` to it).
 
 ### Check everything
 
@@ -330,9 +416,10 @@ in your browser across reloads.
 |---|---|
 | `go version` | `go version go1.26.11 ...` |
 | `golangci-lint version` | `golangci-lint has version 2.15.0 ...` |
+| `course help` | the list of `course` commands |
 | `podman info --format '{{.Host.OS}}'` | `linux` (the VM or WSL distro) |
-| `echo $DOCKER_HOST` | a `unix://...podman...sock` path |
-| `head -3 ~/code/payd/go.mod` | `module github.com/YOUR-USER/payd` and `go 1.26.0` |
+| `echo $DOCKER_HOST` | a `unix://...podman...sock` path (macOS and Linux) |
+| `go list -m -f '{{.Path}} {{.GoVersion}}'` (inside `payd`) | `github.com/YOUR-USER/payd 1.26.0` |
 
 ## Troubleshooting
 

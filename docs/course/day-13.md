@@ -207,7 +207,7 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 13 . internal/storetest cmd/payd
+course sync 13 . internal/storetest cmd/payd
 go test ./...   # obs, broker, webhook, sim, pgstore, app need today's code
 ```
 
@@ -216,7 +216,7 @@ Remember to check `internal/storetest` (adds `storetest.WebhooksDispatch`) and
 `app.New`/`Serve`). Add `Metrics.Webhooks` (`payd_webhook_deliveries_total`) to
 `internal/obs`, and `Consumer.Group()`, `Consumer.Topic()`, and
 `Broker.WaitDrained(ctx, group, topic)` to `internal/broker`. If Day 12 isn't
-finished, `"$COURSE/scripts/checkpoint.sh" 12 .` restores Day 12 cleanly.
+finished, `course checkpoint 12 .` restores Day 12 cleanly.
 
 ### The API to implement
 

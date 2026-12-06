@@ -339,7 +339,7 @@ About 60 minutes: one session per step below.
 
 ```sh
 cd ~/code/payd
-"$COURSE/scripts/sync-tests.sh" 09 . proto buf.gen.yaml internal/sim cmd/sim cmd/payd
+course sync 09 . proto buf.gen.yaml internal/sim cmd/sim cmd/payd
 go get google.golang.org/grpc@v1.85.0 google.golang.org/protobuf@v1.36.12 \
   go.opentelemetry.io/otel@v1.47.0 \
   go.opentelemetry.io/otel/exporters/stdout/stdouttrace@v1.47.0 \
@@ -356,7 +356,7 @@ The extra paths are provided in full: `proto/` (`.proto` schemas and
 servers `AcquirerServer` and `RiskServer`), `cmd/sim` (standalone `risk` and
 `acquirer` binaries with HTTP control endpoints) and `cmd/payd` (adds
 `-risk-addrs`, `-acquirers` and `-trace`). `buf generate` writes `gen/`. If
-Day 8 isn't finished, `"$COURSE/scripts/checkpoint.sh" 08 .` replaces your
+Day 8 isn't finished, `course checkpoint 08 .` replaces your
 code with the Day 8 solution. Commit first: it overwrites files.
 
 ### The API to implement
