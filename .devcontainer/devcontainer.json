@@ -10,7 +10,7 @@
     // Day 10) also needs a container engine. Use `docker` where a page says `podman`.
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
-  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
   "containerEnv": {
     "COURSE": "/workspaces/${localWorkspaceFolderBasename}",
     "PAYD": "/workspaces/payd",

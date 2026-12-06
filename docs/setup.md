@@ -26,10 +26,13 @@ Wherever a page says `~/code/payd`, use `$PAYD`. Read the course on this site
 in one tab and work in the codespace in another.
 
 !!! tip "Hours and keeping your work"
-    Personal GitHub accounts get a free monthly allowance of Codespaces
-    hours, and the 14 days need about 35 hours on the 4-core machine the
-    container asks for. Stop the codespace when you take a long break (it
-    also stops itself after 30 idle minutes). `/workspaces` survives stops,
+    Personal GitHub accounts get a free monthly Codespaces allowance (120
+    core-hours on a free plan): about 60 hours on the default 2-core
+    machine, comfortably more than the ~35 hours the 14 days take. Days
+    10–14 run faster on 4 cores (pick it under **Change options** when you
+    create the codespace), which halves the free hours. Stop the codespace
+    when you take a long break (it also stops itself after 30 idle
+    minutes). `/workspaces` survives stops,
     but not deleting the codespace, so push `payd` somewhere you own:
     `cd $PAYD && gh repo create payd --private --source . --push`.
 
