@@ -17,7 +17,7 @@ sets it up the first time it starts, in about five minutes:
 - Your own `payd` repo at `/workspaces/payd`, already through
   `go mod init` (as `github.com/<your GitHub user>/payd`), with `$PAYD`
   pointing at it and `$COURSE` pointing at the course.
-- Postgres 18 and Redis 8 for Days 28–43, running next to it on the same
+- Postgres 18 and Redis 8 from Day 28 on, running next to it on the same
   ports and credentials as `deploy/dev-deps.yaml`, with `TEST_DATABASE_URL`
   and `TEST_REDIS_URL` already exported. You can skip `make deps-up`.
 - Docker, for the Day 43 image and for testcontainers. Type `docker`
@@ -90,7 +90,7 @@ its dependencies.
 |---|---|---|
 | Go | 1.26.11 exactly | The whole course targets Go 1.26 ([policy](#go-version-policy)) |
 | Git | any recent | Your `payd` repo and the course repo |
-| Podman | 5.x or 6.x (4.9 works on Ubuntu 24.04) | Postgres and Redis for Days 28–43, plus the Day 43 image |
+| Podman | 5.x or 6.x (4.9 works on Ubuntu 24.04) | Postgres and Redis from Day 28 on, plus the Day 43 image |
 | golangci-lint | v2.15.0 | The linter `make check` runs on every day's solution |
 | An editor with gopls | latest | VS Code + Go extension, GoLand, or Neovim LSP |
 

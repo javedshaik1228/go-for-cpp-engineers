@@ -1001,6 +1001,9 @@
 }
 
 .md-typeset .illo__figure {
+  /* Material sizes figures to fit their content; a drawing with a short
+     caption would shrink to the SVG's default 300px. */
+  width: 100%;
   margin: 0;
 }
 

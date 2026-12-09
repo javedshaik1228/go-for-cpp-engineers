@@ -83,11 +83,28 @@ Signed webhooks, ordered shutdown, containers, and incident labs.
 | [**42**](day-42.md) | Fault injection and incident labs | Fault injection behind a build tag; Continuous flight recording vs always-on tracing; Checking which files actually compiled | Load generator and three incident labs |
 | [**43**](day-43.md) | Shipping payd | Distroless non-root containers and network separation | Containerfile and Kubernetes manifests (milestone) |
 
-## Still to come
+## Part 6 · Distributed systems
 
-**Part 6 · Distributed systems**: consistency models, clocks, leader election,
-sharding, replication, a small Raft, sagas, distributed rate limiting and SLOs,
-with `payd` running as several replicas.
+`payd` as several replicas: consistency and clocks, leaders and fencing, sharding and quorums, a small Raft, sagas, a shared rate limit, load shedding, gossip and SLOs.
+
+| Day | Topic | You learn | You build |
+|---|---|---|---|
+| [**44**](day-44.md) | Consistency models and read-your-writes | Consistency models, strongest to weakest; CAP and PACELC, read carefully; Session guarantees with a token | Read-your-writes with a read replica |
+| [**45**](day-45.md) | Time and order: Lamport and hybrid logical clocks | Wall clocks lie; Happened-before and Lamport clocks; Hybrid logical clocks | Ordering events across replicas |
+| [**46**](day-46.md) | Leader election, leases and fencing tokens | Why one leader; Leases: locks that expire; The paused leader and fencing tokens | One outbox relay across many replicas (milestone) |
+| [**47**](day-47.md) | Partitioning and consistent hashing | Why partition, and how; `hash % N` and the reshuffle; The hash ring and virtual nodes | Sharding merchants across replicas |
+| [**48**](day-48.md) | Rebalancing and hot keys | Moving data while it serves; The race that loses a write; Hot keys | Moving a shard while it serves traffic |
+| [**49**](day-49.md) | Replication and quorums | Leaders or no leader; N, R and W; Conflicts, read repair and anti-entropy | A replicated key-value store with read repair (milestone) |
+| [**50**](day-50.md) | Raft, part 1: terms and elections | What consensus buys you; Terms, roles and votes; One goroutine owns the state | Leader election on a simulated network |
+| [**51**](day-51.md) | Raft, part 2: log replication | AppendEntries and the log matching property; When an entry is committed; Messages that share memory | Replicating commands |
+| [**52**](day-52.md) | Raft, part 3: failures and deterministic testing | What a crash may forget; Deterministic simulation; What this Raft leaves out | Partitions and crashes under `synctest` (milestone) |
+| [**53**](day-53.md) | Two-phase commit and sagas | Two-phase commit and why it blocks; Sagas and compensations; Crashes, retries and keys | A refund saga with compensations |
+| [**54**](day-54.md) | Distributed rate limiting | Limits multiply with replicas; One bucket in Redis, atomically; Whose clock, and what if Redis is down | A Redis token bucket shared by replicas |
+| [**55**](day-55.md) | Backpressure, load shedding and timeout budgets | Why overload collapses; Shed early and cheaply; Deadlines across hops | Shedding load before it cascades (milestone) |
+| [**56**](day-56.md) | Failure detection and membership | Slow or dead? You can't tell; Heartbeats spread by gossip; Restarts and incarnations | Heartbeats and a small gossip protocol |
+| [**57**](day-57.md) | SLOs, error budgets and tracing across hops | SLIs, SLOs and error budgets; Burn rates and alerts that mean something; Tracing across hops | An SLO tracker and alert for `payd` (milestone) |
+
+## Still to come
 
 **Part 7 · Interview practice**: system design, a live concurrency round, a
 take-home and the `payd` walkthrough, for startup and distributed-systems roles.

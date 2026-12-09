@@ -136,6 +136,17 @@ sync script rewrites it).
 | `internal/webhook` | 35–40 | Delivery jobs, signing, dispatcher with retries and DLQ |
 | `internal/app` | 38 | Startup order and graceful shutdown |
 | `internal/memlimit`, `internal/chaos` | 41 | cgroup-aware `GOMEMLIMIT`; fault injection behind a build tag |
+| `internal/replica` | 44 | A primary, a lagging replica and read-your-writes by LSN token |
+| `internal/hlc` | 45 | Lamport and hybrid logical clocks with a maximum-offset check |
+| `internal/lease` | 46 | Leases with fencing tokens; the outbox relay runs on one replica (`app.Config.RelayLease`) |
+| `internal/shard` | 47–48 | Consistent-hash ring with virtual nodes; moving a shard while it serves |
+| `internal/quorum` | 49 | N/R/W quorum store with HLC versions and read repair |
+| `internal/raft` | 50–52 | Raft: elections, log replication, persistence; tested under `synctest` |
+| `internal/saga` | 53 | Saga runner with compensations, a progress log and stable idempotency keys |
+| `internal/ratelimit` (Redis) | 54 | GCRA in a Redis Lua script shared by replicas, local fallback |
+| `internal/shed` | 55 | Concurrency limit with a short queue, 503 + `Retry-After`; deadline budgets |
+| `internal/membership` | 56 | Gossip heartbeats with suspicion and incarnations |
+| `internal/slo`, `deploy/prometheus` | 57 | Error budgets, burn rates and multiwindow alerts, in Go and as Prometheus rules |
 
 Amounts in tests use JPY (no minor unit), INR, SAR, AED and USD (two decimal
 places), matching the regions of the companies on your list.

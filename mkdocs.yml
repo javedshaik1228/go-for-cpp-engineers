@@ -89,6 +89,7 @@ extra_javascript:
   - javascripts/illustrations/day12.js
   - javascripts/illustrations/day13.js
   - javascripts/illustrations/day14.js
+  - javascripts/illustrations/part6.js
 
 # The header holds a Go syntax lookup (javascripts/lookup.js) instead of
 # site-wide search.
@@ -183,6 +184,21 @@ nav:
           - "Day 41 · Containers and memory limits": course/day-41.md
           - "Day 42 · Fault injection and incident labs": course/day-42.md
           - "Day 43 · Shipping payd": course/day-43.md
+      - "Part 6 · Distributed systems":
+          - "Day 44 · Consistency models and read-your-writes": course/day-44.md
+          - "Day 45 · Time and order: Lamport and hybrid logical clocks": course/day-45.md
+          - "Day 46 · Leader election, leases and fencing tokens": course/day-46.md
+          - "Day 47 · Partitioning and consistent hashing": course/day-47.md
+          - "Day 48 · Rebalancing and hot keys": course/day-48.md
+          - "Day 49 · Replication and quorums": course/day-49.md
+          - "Day 50 · Raft, part 1: terms and elections": course/day-50.md
+          - "Day 51 · Raft, part 2: log replication": course/day-51.md
+          - "Day 52 · Raft, part 3: failures and deterministic testing": course/day-52.md
+          - "Day 53 · Two-phase commit and sagas": course/day-53.md
+          - "Day 54 · Distributed rate limiting": course/day-54.md
+          - "Day 55 · Backpressure, load shedding and timeout budgets": course/day-55.md
+          - "Day 56 · Failure detection and membership": course/day-56.md
+          - "Day 57 · SLOs, error budgets and tracing across hops": course/day-57.md
   - Capstone:
       - capstone/index.md
       - API: capstone/api.md

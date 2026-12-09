@@ -1,7 +1,7 @@
 # Course plan, version 2: one hour a day, no finish line
 
-Phase 1 is built on the branch `v2-one-hour-days`: Parts 1 to 5, days 1 to
-43. Parts 6 and 7 are still a plan.
+Phases 1 and 2 are built: Parts 1 to 5 (days 1 to 43) and Part 6 (days 44
+to 57). Part 7 is still a plan.
 
 ## What changed from the plan in phase 1
 
@@ -55,10 +55,11 @@ services (22 to 27), data (28 to 37) and running in production (38 to 43).
 The [course overview](docs/course/index.md) lists every day with what you
 learn and build.
 
-### Part 6 · Distributed systems (new)
+### Part 6 · Distributed systems (built)
 
-`payd` runs as several replicas from here on, in-process for tests and in
-containers for the labs.
+`payd` runs as several replicas from here on, in-process for tests. Five
+milestones end on days 46, 49, 52, 55 and 57, and CI runs those snapshots
+under the race detector and the linter with a real Postgres and Redis.
 
 | Day | Learn | Build in `payd` |
 |---|---|---|
@@ -118,6 +119,6 @@ This is several sessions of work, so in phases, each on a branch and merged
 only when you say so:
 
 1. **Restructure Parts 1 to 5** (days 1 to 43): the new day shape, no day
-   count, the re-cut pages and snapshots. **Done**, on `v2-one-hour-days`.
-2. **Part 6**, distributed systems, a few days at a time.
+   count, the re-cut pages and snapshots. **Done.**
+2. **Part 6**, distributed systems. **Done.**
 3. **Part 7**, interview practice.

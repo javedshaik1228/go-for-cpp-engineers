@@ -245,10 +245,11 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ## Wrap-up
 
-**Course complete.** All 14 days of `payd` are built, tested under `-race`, and
-tied together from domain money types through production containers and
-incident profiling. Next step: run through [the interview checklist](../interview/index.md),
-[the 5-minute walkthrough](../interview/walkthrough.md), and [rapid-fire drills](../interview/rapid-fire.md).
+**Part 5 is done.** `payd` is built, tested under `-race`, and tied together
+from money types to production containers and incident profiling, on one
+machine. Part 6 runs it as several replicas. Before you start, try
+[the 5-minute walkthrough](../interview/walkthrough.md) once: it's a good
+checkpoint for everything so far.
 
 **Further reading** (all free and official):
 
@@ -262,3 +263,5 @@ container heap soft limit → `debug.SetMemoryLimit` from `/sys/fs/cgroup/memory
 conditional debug/chaos hooks → `//go:build chaos` vs `//go:build !chaos`;
 always-on rolling execution trace → `runtime/trace.FlightRecorder`; static
 non-root container → `CGO_ENABLED=0` + `gcr.io/distroless/static-debian12:nonroot`.
+
+Next: [Day 44 · Consistency models and read-your-writes](day-44.md).

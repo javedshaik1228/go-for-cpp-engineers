@@ -106,10 +106,29 @@ the timer and the Run buttons.
 </ol>
 </div>
 
+<div class="day-map__week" markdown>
+<p class="day-map__label">Part 6 · distributed systems</p>
+<ol class="day-map__days">
+<li class="is-ready"><a href="course/day-44/"><b>D44</b><span>Consistency and read-your-writes</span></a></li>
+<li class="is-ready"><a href="course/day-45/"><b>D45</b><span>Lamport and hybrid clocks</span></a></li>
+<li class="is-ready"><a href="course/day-46/"><b>D46</b><span>Leases and fencing</span></a></li>
+<li class="is-ready"><a href="course/day-47/"><b>D47</b><span>Consistent hashing</span></a></li>
+<li class="is-ready"><a href="course/day-48/"><b>D48</b><span>Rebalancing and hot keys</span></a></li>
+<li class="is-ready"><a href="course/day-49/"><b>D49</b><span>Quorums and read repair</span></a></li>
+<li class="is-ready"><a href="course/day-50/"><b>D50</b><span>Raft: elections</span></a></li>
+<li class="is-ready"><a href="course/day-51/"><b>D51</b><span>Raft: log replication</span></a></li>
+<li class="is-ready"><a href="course/day-52/"><b>D52</b><span>Raft: failures and synctest</span></a></li>
+<li class="is-ready"><a href="course/day-53/"><b>D53</b><span>Sagas</span></a></li>
+<li class="is-ready"><a href="course/day-54/"><b>D54</b><span>Distributed rate limiting</span></a></li>
+<li class="is-ready"><a href="course/day-55/"><b>D55</b><span>Load shedding and deadlines</span></a></li>
+<li class="is-ready"><a href="course/day-56/"><b>D56</b><span>Gossip membership</span></a></li>
+<li class="is-ready"><a href="course/day-57/"><b>D57</b><span>SLOs and tracing</span></a></li>
+</ol>
+</div>
 </div>
 
-Next to be written: Part 6, distributed systems, and Part 7, interview
-practice for startup and distributed-systems roles.
+Next to be written: Part 7, interview practice for startup and
+distributed-systems roles.
 
 The [course overview](course/index.md) lists each day's topics, the C++
 concepts it builds on, the capstone milestone and the interview drill.
