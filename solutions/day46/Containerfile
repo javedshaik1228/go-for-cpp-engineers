@@ -1,0 +1,18 @@
+# Multi-stage build producing a static non-root payd image.
+#
+# Build with Podman:
+#   podman build -t localhost/payd:day14 -f Containerfile .
+FROM docker.io/library/golang:1.26.11 AS build
+WORKDIR /src
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/payd ./cmd/payd
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/payd /payd
+USER nonroot:nonroot
+EXPOSE 8080 9090
+ENTRYPOINT ["/payd"]

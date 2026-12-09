@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payd
+  labels:
+    app: payd
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: payd
+  template:
+    metadata:
+      labels:
+        app: payd
+    spec:
+      terminationGracePeriodSeconds: 25
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: payd
+          image: localhost/payd:day14
+          args:
+            - "-addr=0.0.0.0:8080"
+            - "-admin-addr=127.0.0.1:9090"
+            - "-readiness-grace=2s"
+            - "-shutdown-timeout=15s"
+          envFrom:
+            - secretRef:
+                name: payd-secrets
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 9090
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 9090
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi

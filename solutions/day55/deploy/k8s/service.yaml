@@ -1,0 +1,17 @@
+# Exposes only the public API port (80 -> 8080). The admin port (9090) stays
+# bound to 127.0.0.1 inside the pod so /debug/pprof and /metrics are never
+# reachable over the ClusterIP or Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: payd
+  labels:
+    app: payd
+spec:
+  selector:
+    app: payd
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP

@@ -1,0 +1,85 @@
+# payd's availability SLO as Prometheus rules: 99.9% of API requests get a
+# response that isn't a 5xx, over 30 days. The error budget is the other
+# 0.1%. Load with `rule_files: [slo-rules.yaml]` and check with
+# `promtool check rules slo-rules.yaml`.
+#
+# Load shedding answers 503, so shed requests spend the budget too: from a
+# client's side they failed.
+#
+# The alerts are the SRE workbook's multiwindow, multi-burn-rate set. Each
+# fires only when both its long window (enough budget is gone to matter)
+# and its short window (it's still happening) burn faster than the
+# threshold, so pages are rare and clear soon after a fix.
+
+groups:
+  - name: payd-slo-recording
+    rules:
+      - record: payd:slo_errors:ratio_rate5m
+        expr: |
+          sum(rate(payd_http_requests_total{code=~"5.."}[5m]))
+          /
+          sum(rate(payd_http_requests_total[5m]))
+      - record: payd:slo_errors:ratio_rate30m
+        expr: |
+          sum(rate(payd_http_requests_total{code=~"5.."}[30m]))
+          /
+          sum(rate(payd_http_requests_total[30m]))
+      - record: payd:slo_errors:ratio_rate1h
+        expr: |
+          sum(rate(payd_http_requests_total{code=~"5.."}[1h]))
+          /
+          sum(rate(payd_http_requests_total[1h]))
+      - record: payd:slo_errors:ratio_rate6h
+        expr: |
+          sum(rate(payd_http_requests_total{code=~"5.."}[6h]))
+          /
+          sum(rate(payd_http_requests_total[6h]))
+      - record: payd:slo_errors:ratio_rate3d
+        expr: |
+          sum(rate(payd_http_requests_total{code=~"5.."}[3d]))
+          /
+          sum(rate(payd_http_requests_total[3d]))
+
+  - name: payd-slo-alerts
+    rules:
+      # 2% of the month's budget in an hour.
+      - alert: PaydErrorBudgetFastBurn
+        expr: |
+          payd:slo_errors:ratio_rate1h > (14.4 * 0.001)
+          and
+          payd:slo_errors:ratio_rate5m > (14.4 * 0.001)
+        labels:
+          severity: page
+        annotations:
+          summary: payd is burning its error budget 14x too fast
+          description: >-
+            More than 1.44% of API requests failed over the last hour and the
+            last 5 minutes. At this rate the 30-day budget is gone in two days.
+
+      # 5% of the month's budget in six hours.
+      - alert: PaydErrorBudgetBurn
+        expr: |
+          payd:slo_errors:ratio_rate6h > (6 * 0.001)
+          and
+          payd:slo_errors:ratio_rate30m > (6 * 0.001)
+        labels:
+          severity: page
+        annotations:
+          summary: payd is burning its error budget 6x too fast
+          description: >-
+            More than 0.6% of API requests failed over the last 6 hours and
+            the last 30 minutes.
+
+      # 10% of the month's budget in three days.
+      - alert: PaydErrorBudgetSlowBurn
+        expr: |
+          payd:slo_errors:ratio_rate3d > 0.001
+          and
+          payd:slo_errors:ratio_rate6h > 0.001
+        labels:
+          severity: ticket
+        annotations:
+          summary: payd is spending its error budget faster than it refills
+          description: >-
+            More than 0.1% of API requests failed over the last 3 days and the
+            last 6 hours. Not urgent, but the month's budget won't last.

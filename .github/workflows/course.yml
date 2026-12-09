@@ -77,3 +77,47 @@ jobs:
           Invoke-Checked course checkpoint 03 .
           Invoke-Checked go vet ./...
           Invoke-Checked go test -count=1 ./...
+
+  # The distributed-systems snapshots (Part 6) under the race detector and
+  # the linter, with a real Postgres and Redis so the store and shared
+  # rate-limit tests run instead of skipping.
+  snapshots:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        day: ["46", "49", "52", "55", "57"]
+    services:
+      postgres:
+        image: docker.io/library/postgres:18.7-alpine
+        env:
+          POSTGRES_USER: payd
+          POSTGRES_PASSWORD: payd
+          POSTGRES_DB: payd
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U payd" --health-interval 2s --health-timeout 5s --health-retries 20
+      redis:
+        image: docker.io/library/redis:8.12.0-alpine
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://payd:payd@127.0.0.1:55432/payd?sslmode=disable
+      TEST_REDIS_URL: redis://127.0.0.1:56379/15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+
+      - name: Race tests and lint for day ${{ matrix.day }}
+        working-directory: solutions/day${{ matrix.day }}
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race -count=1 ./...
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+          "$(go env GOPATH)/bin/golangci-lint" run --config ../../.golangci.yml ./...

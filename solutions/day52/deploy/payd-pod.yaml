@@ -1,0 +1,83 @@
+# Single-pod local deployment for Podman (`podman kube play --replace deploy/payd-pod.yaml`).
+# Build the image first: `podman build -t localhost/payd:day14 -f Containerfile .`
+apiVersion: v1
+kind: Pod
+metadata:
+  name: payd
+  labels:
+    app: payd
+spec:
+  containers:
+    - name: postgres
+      image: docker.io/library/postgres:18.7-alpine
+      env:
+        - name: POSTGRES_USER
+          value: payd
+        - name: POSTGRES_PASSWORD
+          value: payd
+        - name: POSTGRES_DB
+          value: payd
+      ports:
+        - containerPort: 5432
+          hostPort: 55432
+          hostIP: 127.0.0.1
+      readinessProbe:
+        exec:
+          command: ["pg_isready", "-h", "127.0.0.1", "-U", "payd", "-d", "payd"]
+        periodSeconds: 2
+      resources:
+        limits:
+          memory: 512Mi
+    - name: redis
+      image: docker.io/library/redis:8.12.0-alpine
+      ports:
+        - containerPort: 6379
+          hostPort: 56379
+          hostIP: 127.0.0.1
+      readinessProbe:
+        exec:
+          command: ["redis-cli", "-h", "127.0.0.1", "ping"]
+        periodSeconds: 2
+      resources:
+        limits:
+          memory: 256Mi
+    - name: payd
+      image: localhost/payd:day14
+      args:
+        - "-addr=0.0.0.0:8080"
+        - "-admin-addr=127.0.0.1:9090"
+        - "-readiness-grace=500ms"
+      env:
+        - name: PAYD_DATABASE_URL
+          value: "postgres://payd:payd@127.0.0.1:5432/payd?sslmode=disable"
+        - name: PAYD_REDIS_URL
+          value: "redis://127.0.0.1:6379/0"
+      ports:
+        - containerPort: 8080
+          hostPort: 8080
+          hostIP: 127.0.0.1
+      securityContext:
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      livenessProbe:
+        httpGet:
+          path: /livez
+          port: 9090
+        initialDelaySeconds: 2
+        periodSeconds: 5
+      readinessProbe:
+        httpGet:
+          path: /readyz
+          port: 9090
+        initialDelaySeconds: 2
+        periodSeconds: 3
+      resources:
+        requests:
+          cpu: 250m
+          memory: 128Mi
+        limits:
+          cpu: "1"
+          memory: 256Mi
