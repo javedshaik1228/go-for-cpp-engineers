@@ -2,9 +2,9 @@
 # The same file builds with mkdocs-material 9.8.x as a fallback.
 site_name: Go for C++ Engineers
 site_description: >-
-  A 14-day, project-based course that takes a senior C++ engineer to
-  senior-level Go: runtime internals, concurrency, networking, services,
-  data and production operations.
+  A project-based course, one hour a day at your own pace, that takes a
+  senior C++ engineer to senior-level Go: runtime internals, concurrency,
+  networking, services, data and production operations.
 site_author: javedshaik1228
 site_url: https://javedshaik1228.github.io/go-for-cpp-engineers/
 repo_url: https://github.com/javedshaik1228/go-for-cpp-engineers
@@ -135,20 +135,54 @@ nav:
   - Course:
       - course/index.md
       - "Day 0 · Go from zero": course/day-00.md
-      - "Day 1 · Modules, values, errors": course/day-01.md
-      - "Day 2 · Slices, maps, iterators": course/day-02.md
-      - "Day 3 · Interfaces, generics": course/day-03.md
-      - "Day 4 · Memory, GC, profiling": course/day-04.md
-      - "Day 5 · Goroutines, scheduler": course/day-05.md
-      - "Day 6 · Context, errgroup, leaks": course/day-06.md
-      - "Day 7 · sync, atomics, caches": course/day-07.md
-      - "Day 8 · net/http service": course/day-08.md
-      - "Day 9 · gRPC, resilience": course/day-09.md
-      - "Day 10 · Postgres, pgx": course/day-10.md
-      - "Day 11 · Idempotency, Redis": course/day-11.md
-      - "Day 12 · Outbox, events": course/day-12.md
-      - "Day 13 · Webhooks, shutdown": course/day-13.md
-      - "Day 14 · Production, war stories": course/day-14.md
+      - "Part 1 · The language":
+          - "Day 1 · Packages, zero values and errors": course/day-01.md
+          - "Day 2 · Methods and integers that wrap": course/day-02.md
+          - "Day 3 · Matching errors and fuzzing": course/day-03.md
+          - "Day 4 · Slices and append": course/day-04.md
+          - "Day 5 · Maps and strings": course/day-05.md
+          - "Day 6 · Iterators and benchmarks": course/day-06.md
+          - "Day 7 · Interfaces": course/day-07.md
+          - "Day 8 · Typed nil and embedding": course/day-08.md
+          - "Day 9 · Generics": course/day-09.md
+      - "Part 2 · Runtime and concurrency":
+          - "Day 10 · Stack or heap": course/day-10.md
+          - "Day 11 · The garbage collector": course/day-11.md
+          - "Day 12 · defer, panic and profiling": course/day-12.md
+          - "Day 13 · Goroutines": course/day-13.md
+          - "Day 14 · G, M and P": course/day-14.md
+          - "Day 15 · Channels and select": course/day-15.md
+          - "Day 16 · Context and deadlines": course/day-16.md
+          - "Day 17 · errgroup and hedging": course/day-17.md
+          - "Day 18 · Leaks and worker pools": course/day-18.md
+          - "Day 19 · Mutexes and atomics": course/day-19.md
+          - "Day 20 · singleflight and sharding": course/day-20.md
+          - "Day 21 · Locks in practice": course/day-21.md
+      - "Part 3 · Services":
+          - "Day 22 · TCP, io and the HTTP server": course/day-22.md
+          - "Day 23 · Routing and middleware": course/day-23.md
+          - "Day 24 · JSON, clients and metrics": course/day-24.md
+          - "Day 25 · gRPC and circuit breakers": course/day-25.md
+          - "Day 26 · Retries and interceptors": course/day-26.md
+          - "Day 27 · Tracing and testing gRPC": course/day-27.md
+      - "Part 4 · Data":
+          - "Day 28 · Postgres in your workspace": course/day-28.md
+          - "Day 29 · Isolation and optimistic locking": course/day-29.md
+          - "Day 30 · Row locks and migrations": course/day-30.md
+          - "Day 31 · Retries under SERIALIZABLE": course/day-31.md
+          - "Day 32 · Idempotency keys": course/day-32.md
+          - "Day 33 · Recovery points": course/day-33.md
+          - "Day 34 · Redis cache-aside": course/day-34.md
+          - "Day 35 · Dual writes and the outbox": course/day-35.md
+          - "Day 36 · Relays and partitioned brokers": course/day-36.md
+          - "Day 37 · Idempotent consumers": course/day-37.md
+      - "Part 5 · Running in production":
+          - "Day 38 · Leases and signed webhooks": course/day-38.md
+          - "Day 39 · Bulkheads, backoff and dead letters": course/day-39.md
+          - "Day 40 · Ordered shutdown": course/day-40.md
+          - "Day 41 · Containers and memory limits": course/day-41.md
+          - "Day 42 · Fault injection and incident labs": course/day-42.md
+          - "Day 43 · Shipping payd": course/day-43.md
   - Capstone:
       - capstone/index.md
       - API: capstone/api.md

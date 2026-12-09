@@ -42,7 +42,7 @@ Time-box it
     take-home, start with the concrete type and one interface at the seam
     you actually need to fake in tests (a clock, a store, an upstream
     client). Interfaces in Go are defined by the consumer, after the fact.
-    Day [3](../course/day-03.md) covers why.
+    Day [7](../course/day-07.md) covers why.
 
 ## Repo layout
 
@@ -147,7 +147,7 @@ func TestBucketAllow(t *testing.T) {
 Since Go 1.22 each iteration has its own `tt`, so the old `tt := tt` line is
 gone. Inject the clock (here a `func() time.Time`) instead of sleeping in
 tests. For code with goroutines and timers, `testing/synctest` does the same
-job without the injection (Day [6](../course/day-06.md)).
+job without the injection (Day [16](../course/day-16.md)).
 
 Run everything with the race detector, always:
 
@@ -187,7 +187,7 @@ slog.Info("listening", "addr", *addr)
 ```
 
 Structured key-value pairs, one log line per request at most, and errors
-logged once at the edge, not at every layer. Day [8](../course/day-08.md).
+logged once at the edge, not at every layer. Day [22](../course/day-22.md).
 
 ### Timeouts and graceful shutdown
 
@@ -225,7 +225,7 @@ func run(addr string, h http.Handler) error {
 
 `ListenAndServe` returns `http.ErrServerClosed` as soon as `Shutdown` starts,
 so `main` must wait for `Shutdown` itself to return. Day
-[13](../course/day-13.md) adds readiness flips and worker draining.
+[38](../course/day-38.md) adds readiness flips and worker draining.
 
 ### A small Containerfile
 
@@ -244,7 +244,7 @@ COPY --from=build /out/server /server
 ENTRYPOINT ["/server"]
 ```
 
-Build with `podman build -t take-home .`. Day [14](../course/day-14.md) has
+Build with `podman build -t take-home .`. Day [41](../course/day-41.md) has
 the full version with `GOMEMLIMIT` and probes.
 
 ## Don't over-engineer
@@ -349,9 +349,9 @@ as much as what you produce.
 | Take-home expectation | Where `payd` shows it |
 |---|---|
 | Domain logic separated from transport | `internal/money`, `internal/ledger`, `internal/payment` vs `internal/httpapi` ([capstone](../capstone/index.md)) |
-| Typed errors mapped to status codes at the edge | Days [1](../course/day-01.md) and [8](../course/day-08.md), problem details in the [API](../capstone/api.md) |
+| Typed errors mapped to status codes at the edge | Days [1](../course/day-01.md) and [22](../course/day-22.md), problem details in the [API](../capstone/api.md) |
 | Tests the reviewer can trust | Every day's synced tests, `go test -race ./...` |
-| Bounded input and server timeouts | Day [8](../course/day-08.md), [security notes](../capstone/security.md) |
-| Idempotent writes | Day [11](../course/day-11.md) |
-| Graceful shutdown | Day [13](../course/day-13.md) |
-| A container image | Day [14](../course/day-14.md) |
+| Bounded input and server timeouts | Day [22](../course/day-22.md), [security notes](../capstone/security.md) |
+| Idempotent writes | Day [32](../course/day-32.md) |
+| Graceful shutdown | Day [38](../course/day-38.md) |
+| A container image | Day [41](../course/day-41.md) |

@@ -1,7 +1,7 @@
 # Extra drills
 
 Seven design drills beyond the daily S6 drills, each aimed at a cluster on
-your [target companies](companies.md) list. Use them after Day 14, or
+your [target companies](companies.md) list. Use them after Day 41, or
 earlier once the related days are done.
 
 Run them like the daily drills: set a 20-minute timer, spend two minutes
@@ -96,9 +96,9 @@ model answer only after that.
     into the database. An idempotency key is memoization keyed by request,
     made durable.
 
-    **Related days.** [10](../course/day-10.md) (row locking, serializable
-    retries), [11](../course/day-11.md) (idempotency keys),
-    [12](../course/day-12.md) (outbox), [2](../course/day-02.md) (the
+    **Related days.** [28](../course/day-28.md) (row locking, serializable
+    retries), [32](../course/day-32.md) (idempotency keys),
+    [35](../course/day-35.md) (outbox), [4](../course/day-04.md) (the
     double-entry invariant).
 
 ---
@@ -177,10 +177,10 @@ model answer only after that.
     the book and reading from a channel is the idiomatic version; batch
     messages if channel overhead per order shows up in the profile.
 
-    **Related days.** [5](../course/day-05.md) (goroutines and channels),
-    [7](../course/day-07.md) (ownership vs locks),
-    [12](../course/day-12.md) (partitions, logs, idempotent consumers),
-    [4](../course/day-04.md) (allocation budgets).
+    **Related days.** [13](../course/day-13.md) (goroutines and channels),
+    [19](../course/day-19.md) (ownership vs locks),
+    [35](../course/day-35.md) (partitions, logs, idempotent consumers),
+    [10](../course/day-10.md) (allocation budgets).
 
 ---
 
@@ -254,10 +254,10 @@ model answer only after that.
     write blocking code per connection and the netpoller turns it into
     events.
 
-    **Related days.** [5](../course/day-05.md) (netpoller, goroutine cost),
-    [6](../course/day-06.md) (cancellation, leaks),
-    [8](../course/day-08.md) (TCP, deadlines, rate limiting),
-    [14](../course/day-14.md) (profiling under load).
+    **Related days.** [13](../course/day-13.md) (netpoller, goroutine cost),
+    [16](../course/day-16.md) (cancellation, leaks),
+    [22](../course/day-22.md) (TCP, deadlines, rate limiting),
+    [41](../course/day-41.md) (profiling under load).
 
 ---
 
@@ -319,10 +319,10 @@ model answer only after that.
     gives you the blocking, the wakeups and `select` with cancellation for
     free.
 
-    **Related days.** [5](../course/day-05.md) (channels),
-    [6](../course/day-06.md) (worker pools, cancellation),
-    [10](../course/day-10.md) (Postgres write path),
-    [12](../course/day-12.md) (partitions, at-least-once, DLQs).
+    **Related days.** [13](../course/day-13.md) (channels),
+    [16](../course/day-16.md) (worker pools, cancellation),
+    [28](../course/day-28.md) (Postgres write path),
+    [35](../course/day-35.md) (partitions, at-least-once, DLQs).
 
 ---
 
@@ -391,10 +391,10 @@ the [target companies](companies.md) page.
     to date from current state. The same idea as coalescing redraws in a
     GUI toolkit.
 
-    **Related days.** [6](../course/day-06.md) (context, bounded workers),
-    [7](../course/day-07.md) (caches, singleflight-style dedup),
-    [13](../course/day-13.md) (leases, graceful shutdown),
-    [14](../course/day-14.md) (Kubernetes resources and probes).
+    **Related days.** [16](../course/day-16.md) (context, bounded workers),
+    [19](../course/day-19.md) (caches, singleflight-style dedup),
+    [38](../course/day-38.md) (leases, graceful shutdown),
+    [41](../course/day-41.md) (Kubernetes resources and probes).
     Cybozu's open-source operators are linked from the
     [target companies](companies.md) page.
 
@@ -468,11 +468,11 @@ the [target companies](companies.md) page.
     token through every callback by hand. In Go, `context` is in every
     standard API signature, so propagation is the default.
 
-    **Related days.** [6](../course/day-06.md) (context, deadlines),
-    [8](../course/day-08.md) (streaming responses, timeouts, token
-    buckets), [9](../course/day-09.md) (breakers, gRPC streams),
-    [11](../course/day-11.md) (Redis-backed limits),
-    [13](../course/day-13.md) (bulkheads, shutdown).
+    **Related days.** [16](../course/day-16.md) (context, deadlines),
+    [22](../course/day-22.md) (streaming responses, timeouts, token
+    buckets), [25](../course/day-25.md) (breakers, gRPC streams),
+    [32](../course/day-32.md) (Redis-backed limits),
+    [38](../course/day-38.md) (bulkheads, shutdown).
 
 ---
 
@@ -543,7 +543,7 @@ clusters on the [target companies](companies.md) page.
     them carefully across threads. Go's `crypto/tls` is pure Go and the
     callback hooks make hot reload a few lines with an atomic pointer.
 
-    **Related days.** [7](../course/day-07.md) (atomics, singleflight,
-    caches), [8](../course/day-08.md) (auth middleware),
-    [9](../course/day-09.md) (gRPC interceptors, deadlines),
-    [13](../course/day-13.md) (HMAC signatures and timestamps).
+    **Related days.** [19](../course/day-19.md) (atomics, singleflight,
+    caches), [22](../course/day-22.md) (auth middleware),
+    [25](../course/day-25.md) (gRPC interceptors, deadlines),
+    [38](../course/day-38.md) (HMAC signatures and timestamps).

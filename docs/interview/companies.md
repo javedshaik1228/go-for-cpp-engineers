@@ -52,7 +52,7 @@ Kubernetes and platform Go keeps recurring
 :   Cisco's Bengaluru roles are about operators and CRDs, Cybozu's Go role
     wants Kubernetes and gRPC, Mujin has a cloud platform role, Zensar and
     MNJ Software list Kubernetes, and HungerStation, THECOO and LegalOn run
-    on it. Days 13 and 14 and [drill 5](extra-drills.md#drill-5) matter for
+    on it. Days 38 and 43 and [drill 5](extra-drills.md#drill-5) matter for
     most of the list, not just the platform cluster.
 
 Fintech matches the capstone
@@ -103,9 +103,9 @@ Tokyo and Kyoto · 4 listings on TokyoDev and Japan Dev.
       company page mentions a platform engineering lead building internal
       developer platform tools in Go and TypeScript
       ([TokyoDev](https://www.tokyodev.com/companies/money-forward)).
-- **Prioritize.** Days [10](../course/day-10.md), [11](../course/day-11.md)
-  and [12](../course/day-12.md) (Kafka is a listed plus, so the outbox and
-  consumer-group material pays off), Day [9](../course/day-09.md) for
+- **Prioritize.** Days [28](../course/day-28.md), [32](../course/day-32.md)
+  and [35](../course/day-35.md) (Kafka is a listed plus, so the outbox and
+  consumer-group material pays off), Day [25](../course/day-25.md) for
   service resilience, [drill 1](extra-drills.md#drill-1) and the
   [walkthrough](walkthrough.md).
 
@@ -126,8 +126,8 @@ Tokyo · 2 listings on TokyoDev.
   ([TokyoDev](https://www.tokyodev.com/companies/paypay/jobs/backend-engineer-core-banking-product-features)).
   Go isn't listed for that role, but Kafka, Redis, idempotency and
   microservice resilience all carry over.
-- **Prioritize.** Days [10](../course/day-10.md), [11](../course/day-11.md),
-  [12](../course/day-12.md) and [7](../course/day-07.md);
+- **Prioritize.** Days [28](../course/day-28.md), [32](../course/day-32.md),
+  [35](../course/day-35.md) and [19](../course/day-19.md);
   [drill 1](extra-drills.md#drill-1). Be ready to compare Go's GC and
   goroutines with the JVM's, since the role you'd interview against may
   not be Go.
@@ -143,8 +143,8 @@ Tokyo · 2 listings on TokyoDev.
   ([TokyoDev](https://www.tokyodev.com/companies/paypay-securities)). Go for
   these roles: **Unverified**.
 - **Prioritize.** [Drill 2](extra-drills.md#drill-2) (order matching),
-  Days [5](../course/day-05.md), [10](../course/day-10.md) and
-  [12](../course/day-12.md).
+  Days [13](../course/day-13.md), [28](../course/day-28.md) and
+  [35](../course/day-35.md).
 
 ### OneBullEx {#onebullex}
 
@@ -160,8 +160,8 @@ Dubai · 2 listings on NaukriGulf.
   Treat press coverage as the company's own framing. Go stack:
   **Unverified**.
 - **Prioritize.** [Drill 2](extra-drills.md#drill-2), Days
-  [5](../course/day-05.md), [7](../course/day-07.md) and
-  [9](../course/day-09.md).
+  [13](../course/day-13.md), [19](../course/day-19.md) and
+  [25](../course/day-25.md).
 
 ### Rased {#rased}
 
@@ -176,9 +176,9 @@ Riyadh · 3 listings on NaukriGulf.
   roles isn't confirmed.
 - **Interview process and stack: Unverified.**
 - **Prioritize.** If it's the fraud startup: the risk fan-out (Days
-  [5](../course/day-05.md), [6](../course/day-06.md),
-  [9](../course/day-09.md)), rate limits and Redis (Day
-  [11](../course/day-11.md)), and [drill 1](extra-drills.md#drill-1). If
+  [13](../course/day-13.md), [16](../course/day-16.md),
+  [25](../course/day-25.md)), rate limits and Redis (Day
+  [32](../course/day-32.md)), and [drill 1](extra-drills.md#drill-1). If
   it's RASED Solutions, prepare as for the
   [security cluster](#security), with [drill 7](extra-drills.md#drill-7).
 
@@ -210,8 +210,8 @@ Tokyo · 2 listings on TokyoDev and Japan Dev.
   those reconcile loops before the interview is cheap and specific.
 - **Prioritize.** [Drill 5](extra-drills.md#drill-5) (controllers),
   [drill 7](extra-drills.md#drill-7) (mTLS and OIDC), Days
-  [9](../course/day-09.md), [13](../course/day-13.md) and
-  [14](../course/day-14.md).
+  [25](../course/day-25.md), [38](../course/day-38.md) and
+  [41](../course/day-41.md).
 
 ### Cisco {#cisco}
 
@@ -229,8 +229,8 @@ the Go roles found are platform work.
     - *Software Engineer - Golang, AWS, K8s, Microservices*
       ([Cisco careers](https://careers.cisco.com/global/en/job/CISCISGLOBAL2031415EXTERNALENGLOBAL/Software-Engineer-Golang-AWS-K8-s-Microservices-7-to-11-Years-Bangalore)).
 - **Prioritize.** [Drill 5](extra-drills.md#drill-5), Days
-  [6](../course/day-06.md), [12](../course/day-12.md) (Kafka),
-  [13](../course/day-13.md) and [14](../course/day-14.md);
+  [16](../course/day-16.md), [35](../course/day-35.md) (Kafka),
+  [38](../course/day-38.md) and [41](../course/day-41.md);
   [drill 7](extra-drills.md#drill-7) for the security side.
 
 ---
@@ -257,9 +257,9 @@ Bengaluru · 2 listings on Naukri.
   ([InfoQ](https://www.infoq.com/news/2026/08/jiohotstar-ad-decisioning-flow/)).
   Read both before the design round.
 - **Prioritize.** [Drill 3](extra-drills.md#drill-3) (live fan-out), Days
-  [4](../course/day-04.md) (profiling, allocation budgets),
-  [5](../course/day-05.md), [6](../course/day-06.md) and
-  [14](../course/day-14.md).
+  [10](../course/day-10.md) (profiling, allocation budgets),
+  [13](../course/day-13.md), [16](../course/day-16.md) and
+  [41](../course/day-41.md).
 
 ### Infostellar {#infostellar}
 
@@ -275,9 +275,9 @@ Tokyo · 2 listings on TokyoDev.
   ([github.com/infostellarinc](https://github.com/infostellarinc)). Skim the
   API definitions before an interview to see how they shape their APIs.
 - **Prioritize.** [Drill 4](extra-drills.md#drill-4) (telemetry
-  ingestion), Days [5](../course/day-05.md), [8](../course/day-08.md)
-  (TCP, deadlines, `io`), [9](../course/day-09.md) and
-  [12](../course/day-12.md).
+  ingestion), Days [13](../course/day-13.md), [22](../course/day-22.md)
+  (TCP, deadlines, `io`), [25](../course/day-25.md) and
+  [35](../course/day-35.md).
 
 ### Mujin {#mujin}
 
@@ -298,9 +298,9 @@ Tokyo · 4 listings on Japan Dev.
   The same company page also lists a *Senior Cloud Platform Engineer (Go,
   Kubernetes)* role ([Japan Dev](https://japan-dev.com/companies/mujin)).
 - **Prioritize.** The [take-home playbook](take-home.md) first, then
-  [drill 4](extra-drills.md#drill-4), Days [3](../course/day-03.md)
-  (interfaces and state machines), [10](../course/day-10.md) and
-  [13](../course/day-13.md). For the platform role, add
+  [drill 4](extra-drills.md#drill-4), Days [7](../course/day-07.md)
+  (interfaces and state machines), [28](../course/day-28.md) and
+  [38](../course/day-38.md). For the platform role, add
   [drill 5](extra-drills.md#drill-5).
 
 ---
@@ -333,8 +333,8 @@ Tokyo · 2 listings on TokyoDev and Japan Dev.
   ([TokyoDev](https://www.tokyodev.com/companies/hennge/jobs/senior-software-engineer-go)).
 - **Prioritize.** The [take-home playbook](take-home.md) for the coding
   challenge, [drill 7](extra-drills.md#drill-7), Days
-  [8](../course/day-08.md) (auth, rate limiting, timeouts),
-  [9](../course/day-09.md) and [13](../course/day-13.md).
+  [22](../course/day-22.md) (auth, rate limiting, timeouts),
+  [25](../course/day-25.md) and [38](../course/day-38.md).
 
 ### Barracuda Networks {#barracuda}
 
@@ -347,9 +347,9 @@ Bengaluru · 2 listings on Naukri.
   ([Talent500](https://talent500.com/jobs/barracuda/software-engineer-ii-bangalore-T500_BRD_oBwkzfwK/)).
   Go: **Unverified**. If the Go angle doesn't hold up, the C/C++ networking
   roles fit your background directly.
-- **Prioritize.** Days [5](../course/day-05.md) (netpoller),
-  [8](../course/day-08.md) (TCP, HTTP, rate limiting) and
-  [9](../course/day-09.md); [drill 7](extra-drills.md#drill-7).
+- **Prioritize.** Days [13](../course/day-13.md) (netpoller),
+  [22](../course/day-22.md) (TCP, HTTP, rate limiting) and
+  [25](../course/day-25.md); [drill 7](extra-drills.md#drill-7).
 
 ---
 
@@ -374,8 +374,8 @@ Tokyo · 3 listings on TokyoDev.
   Japan ([TokyoDev](https://www.tokyodev.com/companies/recursive/jobs/software-engineer)).
 - **Prioritize.** The pair-programming section of the
   [take-home playbook](take-home.md#pair-programming),
-  [drill 6](extra-drills.md#drill-6), Days [6](../course/day-06.md),
-  [8](../course/day-08.md) and [9](../course/day-09.md).
+  [drill 6](extra-drills.md#drill-6), Days [16](../course/day-16.md),
+  [22](../course/day-22.md) and [25](../course/day-25.md).
 
 ### LegalOn Technologies {#legalon}
 
@@ -393,8 +393,8 @@ Tokyo · 2 listings on TokyoDev.
   The overlap with the course is unusually close: gRPC and protobuf, Postgres
   with testcontainers, OpenTelemetry.
 - **Prioritize.** [Drill 6](extra-drills.md#drill-6), Days
-  [9](../course/day-09.md), [10](../course/day-10.md) and
-  [14](../course/day-14.md).
+  [25](../course/day-25.md), [28](../course/day-28.md) and
+  [41](../course/day-41.md).
 
 ---
 
@@ -418,11 +418,11 @@ fundamentals screen as a default, not a known fact: the
 
 - **Interview process for all eight: Unverified.**
 - **Prioritize.** [Quick-fire fundamentals](rapid-fire.md), Days
-  [1](../course/day-01.md), [2](../course/day-02.md),
-  [3](../course/day-03.md) and [5](../course/day-05.md) for the screen, then
-  Day [8](../course/day-08.md) and the [take-home playbook](take-home.md)
+  [1](../course/day-01.md), [4](../course/day-04.md),
+  [7](../course/day-07.md) and [13](../course/day-13.md) for the screen, then
+  Day [22](../course/day-22.md) and the [take-home playbook](take-home.md)
   for a practical round. For Zensar and MNJ Software add Day
-  [14](../course/day-14.md) (containers, Kubernetes).
+  [41](../course/day-41.md) (containers, Kubernetes).
 
 ---
 
@@ -442,8 +442,8 @@ Tokyo and remote · 4 listings on TokyoDev and Japan Dev.
   remote, and runs on AWS
   ([TokyoDev](https://www.tokyodev.com/companies/tech-crew/jobs/software-engineer-go-typescript-ai-driven-development)).
 - **Prioritize.** Check the language requirement first. Then Days
-  [8](../course/day-08.md), [10](../course/day-10.md) and
-  [11](../course/day-11.md), and the [take-home playbook](take-home.md).
+  [22](../course/day-22.md), [28](../course/day-28.md) and
+  [32](../course/day-32.md), and the [take-home playbook](take-home.md).
 
 ### THECOO {#thecoo}
 
@@ -455,9 +455,9 @@ Tokyo · 2 listings on TokyoDev.
   Node.js, Python or Go are given as examples), microservices, Kubernetes
   and SQL performance, with business Japanese and English; JPY 8–13M
   ([TokyoDev](https://www.tokyodev.com/companies/thecoo/jobs/backend-engineer)).
-- **Prioritize.** Days [10](../course/day-10.md) (indexes, `EXPLAIN`),
-  [11](../course/day-11.md), [12](../course/day-12.md) and
-  [14](../course/day-14.md); [drill 3](extra-drills.md#drill-3) if live
+- **Prioritize.** Days [28](../course/day-28.md) (indexes, `EXPLAIN`),
+  [32](../course/day-32.md), [35](../course/day-35.md) and
+  [41](../course/day-41.md); [drill 3](extra-drills.md#drill-3) if live
   events or fan engagement come up.
 
 ### HungerStation {#hungerstation}
@@ -473,9 +473,9 @@ Riyadh · 2 listings on NaukriGulf. Part of Delivery Hero.
   ([SmartRecruiters](https://jobs.smartrecruiters.com/DeliveryHero/744000094780935-senior-software-engineer)).
   Google Cloud's customer story says it runs on GKE
   ([Google Cloud](https://cloud.google.com/customers/hungerstation)).
-- **Prioritize.** Day [10](../course/day-10.md) in depth (isolation levels
-  and indexing are named in the ad), Days [11](../course/day-11.md) and
-  [12](../course/day-12.md), [drill 1](extra-drills.md#drill-1) reframed as
+- **Prioritize.** Day [28](../course/day-28.md) in depth (isolation levels
+  and indexing are named in the ad), Days [32](../course/day-32.md) and
+  [35](../course/day-35.md), [drill 1](extra-drills.md#drill-1) reframed as
   an order and payment service.
 
 ---
@@ -487,10 +487,10 @@ hardest. Every cluster also gets the [walkthrough](walkthrough.md).
 
 | Cluster | Days to drill hardest | Extra drills | Also |
 |---|---|---|---|
-| [Fintech, payments and trading](#fintech) | [9](../course/day-09.md), [10](../course/day-10.md), [11](../course/day-11.md), [12](../course/day-12.md) | [1](extra-drills.md#drill-1), [2](extra-drills.md#drill-2) | Ledger invariant and idempotency, out loud |
-| [Kubernetes and platform](#kubernetes) | [6](../course/day-06.md), [9](../course/day-09.md), [13](../course/day-13.md), [14](../course/day-14.md) | [5](extra-drills.md#drill-5), [7](extra-drills.md#drill-7) | Read one cybozu-go operator |
-| [Streaming, IoT and real-time](#streaming-iot) | [4](../course/day-04.md), [5](../course/day-05.md), [6](../course/day-06.md), [12](../course/day-12.md) | [3](extra-drills.md#drill-3), [4](extra-drills.md#drill-4) | [Take-home playbook](take-home.md) for Mujin |
-| [Security and networking](#security) | [7](../course/day-07.md), [8](../course/day-08.md), [9](../course/day-09.md), [13](../course/day-13.md) | [7](extra-drills.md#drill-7) | [Take-home playbook](take-home.md) for HENNGE |
-| [LLM and AI backends](#llm-ai) | [6](../course/day-06.md), [8](../course/day-08.md), [9](../course/day-09.md), [11](../course/day-11.md) | [6](extra-drills.md#drill-6) | [Pair-programming tips](take-home.md#pair-programming) for Recursive |
-| [IT services and consulting](#it-services) | [1](../course/day-01.md), [2](../course/day-02.md), [3](../course/day-03.md), [5](../course/day-05.md) | none needed for the screen | [Quick-fire fundamentals](rapid-fire.md) |
-| [Other SaaS and consumer](#other-saas) | [8](../course/day-08.md), [10](../course/day-10.md), [11](../course/day-11.md), [12](../course/day-12.md) | [1](extra-drills.md#drill-1), [3](extra-drills.md#drill-3) | Confirm language requirements first |
+| [Fintech, payments and trading](#fintech) | [25](../course/day-25.md), [28](../course/day-28.md), [32](../course/day-32.md), [35](../course/day-35.md) | [1](extra-drills.md#drill-1), [2](extra-drills.md#drill-2) | Ledger invariant and idempotency, out loud |
+| [Kubernetes and platform](#kubernetes) | [16](../course/day-16.md), [25](../course/day-25.md), [38](../course/day-38.md), [41](../course/day-41.md) | [5](extra-drills.md#drill-5), [7](extra-drills.md#drill-7) | Read one cybozu-go operator |
+| [Streaming, IoT and real-time](#streaming-iot) | [10](../course/day-10.md), [13](../course/day-13.md), [16](../course/day-16.md), [35](../course/day-35.md) | [3](extra-drills.md#drill-3), [4](extra-drills.md#drill-4) | [Take-home playbook](take-home.md) for Mujin |
+| [Security and networking](#security) | [19](../course/day-19.md), [22](../course/day-22.md), [25](../course/day-25.md), [38](../course/day-38.md) | [7](extra-drills.md#drill-7) | [Take-home playbook](take-home.md) for HENNGE |
+| [LLM and AI backends](#llm-ai) | [16](../course/day-16.md), [22](../course/day-22.md), [25](../course/day-25.md), [32](../course/day-32.md) | [6](extra-drills.md#drill-6) | [Pair-programming tips](take-home.md#pair-programming) for Recursive |
+| [IT services and consulting](#it-services) | [1](../course/day-01.md), [4](../course/day-04.md), [7](../course/day-07.md), [13](../course/day-13.md) | none needed for the screen | [Quick-fire fundamentals](rapid-fire.md) |
+| [Other SaaS and consumer](#other-saas) | [22](../course/day-22.md), [28](../course/day-28.md), [32](../course/day-32.md), [35](../course/day-35.md) | [1](extra-drills.md#drill-1), [3](extra-drills.md#drill-3) | Confirm language requirements first |

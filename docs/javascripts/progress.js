@@ -20,9 +20,21 @@
   if (!Core || window.__progressLoaded) return;
   window.__progressLoaded = true;
 
-  var KEY = "gocourse.progress.v1";
+  // v2: one-hour days, renumbered. Progress saved against the old 14 days
+  // can't be mapped onto the new days, so it's cleared once and the home
+  // page says so.
+  var KEY = "gocourse.progress.v2";
+  var OLD_KEY = "gocourse.progress.v1";
+  var RESET_KEY = "gocourse.progress.reset";
   var FOCUS_KEY = "gocourse.focus.v1";
   var page = null; // the current day page, when on one
+
+  try {
+    if (window.localStorage.getItem(OLD_KEY) !== null) {
+      window.localStorage.removeItem(OLD_KEY);
+      window.localStorage.setItem(RESET_KEY, "1");
+    }
+  } catch (_e) { /* private mode */ }
 
   function load() {
     try { return Core.parse(window.localStorage.getItem(KEY)); } catch (_e) { return Core.empty(); }
@@ -304,7 +316,24 @@
     return null;
   }
 
+  // Shown once, on the first home or overview page after the reset.
+  function resetNotice(article) {
+    try {
+      if (window.localStorage.getItem(RESET_KEY) !== "1") return;
+      window.localStorage.removeItem(RESET_KEY);
+    } catch (_e) { return; }
+    var note = el("div", "resume-card");
+    var text = el("div", "resume-card__text");
+    text.append(el("div", "resume-card__label", "The course changed"),
+      el("div", "resume-card__what", "Days are now one hour each, so they were renumbered"),
+      el("div", "resume-card__meta", "Your saved progress was cleared. Day 1 starts where the old Day 1 did."));
+    note.append(text);
+    var anchor = article.querySelector("nav.pager--top") || article.querySelector("h1");
+    if (anchor) anchor.after(note);
+  }
+
   function buildCard(article) {
+    resetNotice(article);
     var r = Core.resume(load());
     if (!r || r.kind === "finished") return;
     var link = dayLink(r.day);

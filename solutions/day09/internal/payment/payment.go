@@ -31,12 +31,6 @@ type Payment struct {
 	Refunded   money.Amount
 	Status     Status
 	Timestamps
-
-	Source        string // opaque card token
-	Acquirer      string // which bank authorized it
-	AcquirerRef   string // the bank's reference for later captures and refunds
-	RiskScore     int
-	FailureReason string // why it was declined or failed
 }
 
 // New returns a payment in StatusCreated. amount must be positive.

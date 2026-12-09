@@ -134,7 +134,7 @@ test("the New Go syntax lists on the day pages are up to date", () => {
 });
 
 test("goSources resolves --8<-- includes inside go fences", () => {
-  const md = '    ```go\n    --8<-- "solutions/day01/internal/money/amount.go"\n    ```\n';
+  const md = '    ```go\n    --8<-- "solutions/day03/internal/money/amount.go"\n    ```\n';
   const [src] = NewSyntax.goSources(md);
   assert.match(src, /package money/);
 });

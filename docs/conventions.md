@@ -3,21 +3,23 @@
 Every day page uses the same building blocks. This page shows each one once, so
 you know what you're looking at when it turns up in a lesson.
 
-## A day is six Pomodoro sessions
+## A day is one hour
 
-Each day is six 20-minute sessions with 5-minute breaks, about 2.5 hours in
-total. The timer in the header is built for this: start it, work until the
-chime, take the break, repeat.
+Each day is three 20-minute sessions with 5-minute breaks, about 70 minutes
+in all. There's no finish line: take the days at your own pace, and the site
+keeps your place. The timer in the header is built for the sessions: start it
+when you're ready, work until the chime, take the break.
 
 | Session | What you do | Where it lives on the page |
 |---|---|---|
-| S1 | Concepts, mapped from C++ | "S1 · Concepts" |
-| S2 | Go internals and the traps your C++ habits walk into | "S2 · Internals and gotchas" |
-| S3–S5 | Build the day's capstone milestone against provided tests | "S3–S5 · Build" |
-| S6 | One spoken interview drill, then compare with the model answer | "S6 · Drill" |
+| S1 | Two or three ideas, picture first, mapped from C++, with the traps | "S1 · Learn" |
+| S2 | The day's step of `payd`, against the tests you synced | "S2 · Build" |
+| S3 | Get the tests green, then answer one question out loud and compare with the model answer | "S3 · Finish and explain" |
 
-Heavier days mark some build items as **Stretch**. Skip them if the session
-runs out; nothing later depends on them.
+Every two to four days a milestone of `payd` is finished. You sync its tests
+on its first day, and each day makes its own share of them pass. Some build
+items are marked **Stretch**: skip them if the session runs out; nothing
+later depends on them.
 
 ### Go syntax is never assumed
 

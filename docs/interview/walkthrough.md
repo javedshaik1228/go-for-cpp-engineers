@@ -4,7 +4,7 @@
 This is the script for `payd`, framed as the scatter-gather orchestrator item
 on the [readiness checklist](index.md): bounded fan-out under a deadline,
 hedging only where it's safe, circuit breakers, and the data correctness
-underneath. You rehearse it as the Day [14](../course/day-14.md) drill.
+underneath. You rehearse it as the Day [41](../course/day-41.md) drill.
 
 !!! tip "How to rehearse"
     Time yourself. Five minutes is about 650 spoken words, so the script is
@@ -135,7 +135,7 @@ follow than one drawn up front.
 ## Numbers to quote
 
 Interviewers trust measured numbers more than adjectives. These are targets
-you measure on your own machine on Day [14](../course/day-14.md). Fill the
+you measure on your own machine on Day [41](../course/day-41.md). Fill the
 last column in, note the hardware, and quote them as "on my laptop".
 
 | Metric | How to measure | Your number |

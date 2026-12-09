@@ -1,16 +1,17 @@
 // Package ledger is payd's double-entry ledger: every money movement is an
 // Entry whose Postings sum to zero in each currency, and an account's
 // balance is the sum of its postings.
-//
-// Store is the interface the rest of payd uses. MemStore implements it in
-// memory; Day 10 adds a Postgres implementation behind the same interface.
 package ledger
 
 import (
-	"context"
 	"errors"
+	"fmt"
+	"iter"
+	"slices"
 	"strconv"
 	"time"
+
+	"github.com/google/uuid"
 
 	"example.com/payd/internal/money"
 )
@@ -39,13 +40,11 @@ var accountTypeNames = [...]string{
 }
 
 func (t AccountType) String() string {
-	if t.valid() {
+	if t >= Asset && t <= Expense {
 		return accountTypeNames[t]
 	}
 	return "AccountType(" + strconv.Itoa(int(t)) + ")"
 }
-
-func (t AccountType) valid() bool { return t >= Asset && t <= Expense }
 
 // Account is a ledger account. Each account holds a single currency.
 type Account struct {
@@ -55,7 +54,7 @@ type Account struct {
 }
 
 // Posting moves Amount into (positive, a debit) or out of (negative, a
-// credit) one account. EntryID is set when the entry is posted.
+// credit) one account. EntryID is set by Post.
 type Posting struct {
 	EntryID string
 	Account AccountID
@@ -80,37 +79,169 @@ var (
 	ErrUnbalanced      = errors.New("ledger: entry does not balance")
 )
 
-// Store is a ledger. Implementations must be atomic per call: Post applies
-// all of an entry's postings or none of them.
-type Store interface {
-	// CreateAccount adds an account with a zero balance.
-	CreateAccount(ctx context.Context, a Account) error
-	// Account returns the account with the given ID.
-	Account(ctx context.Context, id AccountID) (Account, error)
-	// Post validates and records an entry and returns the stored entry.
-	Post(ctx context.Context, e Entry) (Entry, error)
-	// Balance returns the sum of the account's postings.
-	Balance(ctx context.Context, id AccountID) (money.Amount, error)
-	// History returns up to limit of the account's postings, newest first.
-	// limit <= 0 means no limit.
-	History(ctx context.Context, id AccountID, limit int) ([]Posting, error)
+// Ledger is an in-memory ledger. It is not safe for concurrent use.
+type Ledger struct {
+	accounts map[AccountID]*account
+	entryIDs map[string]struct{}
+	now      func() time.Time
 }
 
-// Totals sums posting amounts grouped by key(p), for example by currency or
-// by account. It fails if a group mixes currencies or overflows.
-func Totals[K comparable](ps []Posting, key func(Posting) K) (map[K]money.Amount, error) {
-	out := make(map[K]money.Amount)
-	for _, p := range ps {
-		k := key(p)
-		sum, ok := out[k]
+type account struct {
+	Account
+	balance  money.Amount
+	postings []Posting // oldest first
+}
+
+// New returns an empty ledger.
+func New() *Ledger {
+	return &Ledger{
+		accounts: make(map[AccountID]*account),
+		entryIDs: make(map[string]struct{}),
+		now:      time.Now,
+	}
+}
+
+// CreateAccount adds an account with a zero balance.
+func (l *Ledger) CreateAccount(a Account) error {
+	if a.ID == "" || a.Type < Asset || a.Type > Expense || a.Currency.IsZero() {
+		return fmt.Errorf("%w: %+v", ErrInvalidAccount, a)
+	}
+	if _, ok := l.accounts[a.ID]; ok {
+		return fmt.Errorf("%w: %s", ErrAccountExists, a.ID)
+	}
+	l.accounts[a.ID] = &account{Account: a, balance: money.New(0, a.Currency)}
+	return nil
+}
+
+// Account returns the account with the given ID.
+func (l *Ledger) Account(id AccountID) (Account, error) {
+	a, ok := l.accounts[id]
+	if !ok {
+		return Account{}, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
+	}
+	return a.Account, nil
+}
+
+// Balance returns the sum of the account's postings.
+func (l *Ledger) Balance(id AccountID) (money.Amount, error) {
+	a, ok := l.accounts[id]
+	if !ok {
+		return money.Amount{}, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
+	}
+	return a.balance, nil
+}
+
+// History yields the account's postings, oldest first. Unknown accounts
+// have an empty history.
+func (l *Ledger) History(id AccountID) iter.Seq[Posting] {
+	return func(yield func(Posting) bool) {
+		a, ok := l.accounts[id]
 		if !ok {
-			sum = money.New(0, p.Amount.Currency())
+			return
+		}
+		for _, p := range a.postings {
+			if !yield(p) {
+				return
+			}
+		}
+	}
+}
+
+// Post validates and records an entry, and returns the stored entry. Either
+// every posting is applied or, on error, none is.
+func (l *Ledger) Post(e Entry) (Entry, error) {
+	if e.ID != "" {
+		if _, ok := l.entryIDs[e.ID]; ok {
+			return Entry{}, fmt.Errorf("%w: %s", ErrEntryExists, e.ID)
+		}
+	}
+	if err := l.validate(e); err != nil {
+		return Entry{}, err
+	}
+
+	// Compute every new balance before changing anything, so that a balance
+	// overflow on the last posting can't leave the first ones applied.
+	next := make(map[AccountID]money.Amount, len(e.Postings))
+	for _, p := range e.Postings {
+		cur, ok := next[p.Account]
+		if !ok {
+			cur = l.accounts[p.Account].balance
+		}
+		sum, err := cur.Add(p.Amount)
+		if err != nil {
+			return Entry{}, fmt.Errorf("ledger: balance of %s: %w", p.Account, err)
+		}
+		next[p.Account] = sum
+	}
+
+	if e.ID == "" {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return Entry{}, fmt.Errorf("ledger: new entry ID: %w", err)
+		}
+		e.ID = id.String()
+	}
+	e.CreatedAt = l.now()
+	// Clone: the ledger must never share a backing array with the caller.
+	e.Postings = slices.Clone(e.Postings)
+	for i := range e.Postings {
+		e.Postings[i].EntryID = e.ID
+	}
+
+	for id, b := range next {
+		l.accounts[id].balance = b
+	}
+	for _, p := range e.Postings {
+		a := l.accounts[p.Account]
+		a.postings = append(a.postings, p)
+	}
+	l.entryIDs[e.ID] = struct{}{}
+
+	// Return another copy so the caller can't reach the stored postings.
+	e.Postings = slices.Clone(e.Postings)
+	return e, nil
+}
+
+// validate checks the entry's shape and that it balances per currency.
+func (l *Ledger) validate(e Entry) error {
+	if len(e.Postings) < 2 {
+		return fmt.Errorf("%w: need at least 2 postings, got %d", ErrInvalidEntry, len(e.Postings))
+	}
+	sums := make(map[money.Currency]money.Amount, 1)
+	for _, p := range e.Postings {
+		a, ok := l.accounts[p.Account]
+		if !ok {
+			return fmt.Errorf("%w: %s", ErrAccountNotFound, p.Account)
+		}
+		if p.Amount.IsZero() {
+			return fmt.Errorf("%w: zero posting to %s", ErrInvalidEntry, p.Account)
+		}
+		if c := p.Amount.Currency(); c != a.Currency {
+			return fmt.Errorf("%w: %s posting to %s account %s", ErrInvalidEntry, c, a.Currency, a.ID)
+		}
+		c := p.Amount.Currency()
+		sum, ok := sums[c]
+		if !ok {
+			sum = money.New(0, c)
 		}
 		sum, err := sum.Add(p.Amount)
 		if err != nil {
-			return nil, err
+			return fmt.Errorf("%w: %w", ErrInvalidEntry, err)
 		}
-		out[k] = sum
+		sums[c] = sum
 	}
-	return out, nil
+	for c, sum := range sums {
+		if !sum.IsZero() {
+			return fmt.Errorf("%w: %s postings sum to %v", ErrUnbalanced, c, sum)
+		}
+	}
+	return nil
+}
+
+// WithPostings returns a copy of e with extra postings appended. The result
+// never shares a backing array with e.Postings, even when e.Postings has
+// spare capacity.
+func WithPostings(e Entry, extra ...Posting) Entry {
+	e.Postings = slices.Concat(e.Postings, extra)
+	return e
 }

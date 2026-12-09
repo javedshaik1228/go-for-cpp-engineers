@@ -1,8 +1,8 @@
 # API
 
-The contract `payd` grows into. Day 8 implements the endpoints and ships the
-same contract as `api/openapi.yaml`; Day 11 makes `Idempotency-Key` mandatory
-on writes; Days 12–13 add the webhooks.
+The contract `payd` grows into. Day 22 implements the endpoints and ships the
+same contract as `api/openapi.yaml`; Day 32 makes `Idempotency-Key` mandatory
+on writes; Days 35–40 add the webhooks.
 
 ## Conventions
 

@@ -53,7 +53,7 @@ s = strconv.Itoa(65)  // "65"
 ```
 
 `string(i)` on a plain integer variable is flagged by `go vet`
-(`stringintconv`). [Day 2](../course/day-02.md)
+(`stringintconv`). [Day 4](../course/day-04.md)
 
 ### Shadowing with `:=`
 
@@ -101,7 +101,7 @@ type good struct { // 16 bytes
 }
 ```
 
-[Day 7](../course/day-07.md)
+[Day 19](../course/day-19.md)
 
 ## Slices, maps and strings
 
@@ -116,7 +116,7 @@ _ = b
 
 If a function appends to a slice it was given, it may overwrite the
 caller's elements. Hand out `s[:n:n]` or a `slices.Clone` when that matters.
-[Day 2](../course/day-02.md)
+[Day 4](../course/day-04.md)
 
 ### `range` copies the element
 
@@ -130,7 +130,7 @@ for i := range accounts {
 ```
 
 Ranging over an array (not a slice) copies the whole array first.
-[Day 2](../course/day-02.md)
+[Day 4](../course/day-04.md)
 
 ### Map iteration order is random, and concurrent writes are fatal
 
@@ -138,7 +138,7 @@ The runtime randomizes iteration order on purpose, so tests that depend on
 it flake. Concurrent writes, or a write during a read, can stop the
 program with `fatal error: concurrent map writes` (or `concurrent map read
 and map write`), which `recover` can't catch.
-[Day 2](../course/day-02.md), [Day 7](../course/day-07.md)
+[Day 4](../course/day-04.md), [Day 19](../course/day-19.md)
 
 ### Writing to a nil map panics
 
@@ -148,7 +148,7 @@ _ = m["a"] // 0: reads are fine
 m["a"]++   // panic: assignment to entry in nil map
 ```
 
-[Day 2](../course/day-02.md)
+[Day 4](../course/day-04.md)
 
 ### Indexing a string gives bytes
 
@@ -161,13 +161,13 @@ for i, r := range s {
 }
 ```
 
-[Day 2](../course/day-02.md)
+[Day 4](../course/day-04.md)
 
 ### A nil slice encodes as `null`
 
 `encoding/json` marshals a nil slice as `null` and an empty one as `[]`.
 Clients in other languages often care. Initialize with `[]T{}` when the API
-promises an array. [Day 8](../course/day-08.md)
+promises an array. [Day 22](../course/day-22.md)
 
 ## Interfaces and methods
 
@@ -181,7 +181,7 @@ func find() error {
 ```
 
 An interface is nil only when both its type and data words are nil. Return
-a literal `nil` on success. [Day 3](../course/day-03.md)
+a literal `nil` on success. [Day 7](../course/day-07.md)
 
 ### Method sets and addressability
 
@@ -197,7 +197,7 @@ m["a"].Inc()                         // compile error: map elements aren't addre
 
 `Counter` doesn't have `Inc` in its method set; `*Counter` does. Store
 pointers in the map, or read, modify and write back.
-[Day 3](../course/day-03.md)
+[Day 7](../course/day-07.md)
 
 ## Control flow and `defer`
 
@@ -218,7 +218,7 @@ for _, name := range files {
 ```
 
 Defers run in LIFO order. In a loop, move the body into a function so each
-iteration's defer runs on time. [Day 4](../course/day-04.md)
+iteration's defer runs on time. [Day 10](../course/day-10.md)
 
 ### Loop variables: per iteration since Go 1.22
 
@@ -227,7 +227,7 @@ goroutines and closures that captured it all saw the last value. With
 `go 1.22` or later in `go.mod`, each iteration gets its own variable. The
 `go` line decides, so a module that still declares an older version keeps
 the old behavior, and old code you read may still have `v := v` lines.
-[Day 2](../course/day-02.md), [Day 5](../course/day-05.md)
+[Day 4](../course/day-04.md), [Day 13](../course/day-13.md)
 
 ## Errors and panics
 
@@ -246,8 +246,8 @@ The same goes for type assertions on errors: use `errors.AsType`.
 `recover` only works in a deferred call in the goroutine that panicked.
 `net/http` recovers panics in handlers, but goroutines you start yourself
 aren't covered, and grpc-go doesn't recover handler panics unless you add a
-recovery interceptor. [Day 4](../course/day-04.md),
-[Day 5](../course/day-05.md)
+recovery interceptor. [Day 10](../course/day-10.md),
+[Day 13](../course/day-13.md)
 
 ## Concurrency
 
@@ -267,13 +267,13 @@ func (c Cache) Get(k string) string { // value receiver: locks a copy
 ```
 
 Use a pointer receiver. `go vet`'s `copylocks` check reports this.
-[Day 7](../course/day-07.md)
+[Day 19](../course/day-19.md)
 
 ### `sync.Mutex` isn't reentrant, and `RWMutex` read locks don't nest safely
 
 Locking a `Mutex` twice in one goroutine deadlocks. Taking `RLock` twice can
 deadlock too if a writer arrives in between, because a waiting writer
-blocks new readers. [Day 7](../course/day-07.md)
+blocks new readers. [Day 19](../course/day-19.md)
 
 ### Goroutine leaks on blocked channels
 
@@ -291,27 +291,27 @@ func first(ctx context.Context) (Result, error) {
 ```
 
 `make(chan Result, 1)` fixes it: the sender always has room. Test for leaks
-with goleak. [Day 6](../course/day-06.md)
+with goleak. [Day 16](../course/day-16.md)
 
 ### Closing a channel from the receiver
 
 Only the sender knows when it's done, so the sender closes. A receiver that
 closes makes the next send panic. With several senders, close after a
 `WaitGroup` says they've all finished, or signal with a separate `done`
-channel or a context. [Day 5](../course/day-05.md)
+channel or a context. [Day 13](../course/day-13.md)
 
 ### Unbuffered vs buffered channels
 
 An unbuffered send completes only when a receiver takes the value: it's a
 synchronization point. A buffered send completes when there's room. Adding
 a buffer to "fix" a deadlock usually just postpones it until the buffer
-fills. [Day 5](../course/day-05.md)
+fills. [Day 13](../course/day-13.md)
 
 ### `select` picks randomly among ready cases
 
 There's no priority by case order. To prefer cancellation, check
 `ctx.Done()` in a non-blocking `select` first, or check `ctx.Err()` before
-the main `select`. [Day 5](../course/day-05.md)
+the main `select`. [Day 13](../course/day-13.md)
 
 ### `time.After` in a loop
 
@@ -330,7 +330,7 @@ Since Go 1.23 (in modules that declare `go 1.23` or later) an unreferenced
 timer can be garbage collected even if it hasn't fired, so this is no
 longer a leak. It still allocates a timer per
 message, and it's an idle timeout, not a deadline. Use one `time.NewTimer`
-with `Reset`, or a context deadline. [Day 6](../course/day-06.md)
+with `Reset`, or a context deadline. [Day 16](../course/day-16.md)
 
 ### `WaitGroup.Add` inside the goroutine
 
@@ -346,7 +346,7 @@ wg.Wait()
 ```
 
 Call `Add` before `go`, or use `wg.Go(func() { run(j) })` (Go 1.25). Go 1.25's
-`go vet` reports the misplaced `Add`. [Day 6](../course/day-06.md)
+`go vet` reports the misplaced `Add`. [Day 16](../course/day-16.md)
 
 ### A context that isn't passed along
 
@@ -354,7 +354,7 @@ Call `Add` before `go`, or use `wg.Go(func() { run(j) })` (Go 1.25). Go 1.25's
 `QueryContext`, `http.NewRequest` instead of `NewRequestWithContext`: each
 one drops the caller's deadline and cancellation. For work that must
 outlive the request, use `context.WithoutCancel(ctx)` instead of
-`Background`, so values like trace IDs survive. [Day 6](../course/day-06.md)
+`Background`, so values like trace IDs survive. [Day 16](../course/day-16.md)
 
 ## Time
 
@@ -363,7 +363,7 @@ outlive the request, use `context.WithoutCancel(ctx)` instead of
 `==` compares the wall clock, the monotonic reading and the location
 pointer, so two values for the same instant can differ. Use `t.Equal(u)`,
 and don't use `time.Time` as a map key without normalizing it (for example
-`t.UTC().Round(0)`). [Day 7](../course/day-07.md)
+`t.UTC().Round(0)`). [Day 19](../course/day-19.md)
 
 ## net/http and JSON
 
@@ -381,14 +381,14 @@ defer func() {
 ```
 
 An unclosed body leaks the connection; an undrained one stops it from going
-back to the pool. [Day 8](../course/day-08.md)
+back to the pool. [Day 22](../course/day-22.md)
 
 ### `http.Client` has no timeout by default
 
 `http.DefaultClient` and a zero `http.Client{}` wait forever on a hung
 server. Set `Timeout`, use request contexts with deadlines, create one
 client and reuse it, and raise `Transport.MaxIdleConnsPerHost` (default 2)
-for busy upstreams. [Day 8](../course/day-08.md)
+for busy upstreams. [Day 22](../course/day-22.md)
 
 ### `DefaultServeMux` exposes pprof
 
@@ -396,7 +396,7 @@ for busy upstreams. [Day 8](../course/day-08.md)
 `http.DefaultServeMux`. If your public server uses a `nil` handler, it now
 serves heap dumps and CPU profiles to the internet. Use your own mux for
 public traffic and register pprof handlers explicitly on a localhost-only
-admin server. [Day 8](../course/day-08.md)
+admin server. [Day 22](../course/day-22.md)
 
 ### `encoding/json` is lenient
 
@@ -405,4 +405,4 @@ case-insensitively (`"AMOUNT"` fills `Amount`), accepts duplicate keys (the
 last one wins), ignores unknown fields unless you call
 `DisallowUnknownFields`, and decodes numbers into `any` as `float64`,
 losing precision above 2^53. Decode into typed structs with a size-limited
-reader. [Day 8](../course/day-08.md)
+reader. [Day 22](../course/day-22.md)

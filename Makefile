@@ -45,15 +45,15 @@ GOLANGCI_LINT ?= golangci-lint
 LINT_CFG := $(CURDIR)/.golangci.yml
 
 .PHONY: test
-test: ## Race-test one day's solution: make test DAY=01 (default: latest day)
+test: ## Race-test one day's solution: make test DAY=03 (a milestone day; default: the latest)
 	cd solutions/day$(DAY) && go vet ./... && go test -race -count=1 ./...
 
 .PHONY: lint
-lint: ## Lint one day's solution: make lint DAY=01
+lint: ## Lint one day's solution: make lint DAY=03
 	cd solutions/day$(DAY) && $(GOLANGCI_LINT) run --config $(LINT_CFG) ./...
 
 .PHONY: fuzz
-fuzz: ## Fuzz the money parser for 30s: make fuzz DAY=01
+fuzz: ## Fuzz the money parser for 30s: make fuzz DAY=03
 	cd solutions/day$(DAY) && go test -run='^$$' -fuzz=FuzzParse -fuzztime=30s ./internal/money
 
 # ---- Databases (Day 10+) --------------------------------------------------------

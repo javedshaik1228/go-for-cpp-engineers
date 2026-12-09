@@ -3,9 +3,7 @@ package ledger
 import (
 	"context"
 	"fmt"
-	"maps"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,13 +11,11 @@ import (
 	"example.com/payd/internal/money"
 )
 
-// MemStore is an in-memory Store, safe for concurrent use.
+// MemStore is an in-memory Store.
 //
-// One RWMutex guards everything: reads (Account, Balance, History) share it,
-// writes (CreateAccount, Post) take it exclusively. Post holds it across
-// validation and application, which is what makes it atomic.
+// It is NOT safe for concurrent use yet: Day 5 adds the mutex. Until then,
+// use it from one goroutine only.
 type MemStore struct {
-	mu       sync.RWMutex
 	accounts map[AccountID]*account
 	entryIDs map[string]struct{}
 	now      func() time.Time
@@ -43,11 +39,9 @@ func NewMemStore() *MemStore {
 }
 
 func (s *MemStore) CreateAccount(_ context.Context, a Account) error {
-	if a.ID == "" || !a.Type.Valid() || a.Currency.IsZero() {
+	if a.ID == "" || !a.Type.valid() || a.Currency.IsZero() {
 		return fmt.Errorf("%w: %+v", ErrInvalidAccount, a)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if _, ok := s.accounts[a.ID]; ok {
 		return fmt.Errorf("%w: %s", ErrAccountExists, a.ID)
 	}
@@ -56,8 +50,6 @@ func (s *MemStore) CreateAccount(_ context.Context, a Account) error {
 }
 
 func (s *MemStore) Account(_ context.Context, id AccountID) (Account, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
 	a, ok := s.accounts[id]
 	if !ok {
 		return Account{}, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
@@ -66,8 +58,6 @@ func (s *MemStore) Account(_ context.Context, id AccountID) (Account, error) {
 }
 
 func (s *MemStore) Balance(_ context.Context, id AccountID) (money.Amount, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
 	a, ok := s.accounts[id]
 	if !ok {
 		return money.Amount{}, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
@@ -76,8 +66,6 @@ func (s *MemStore) Balance(_ context.Context, id AccountID) (money.Amount, error
 }
 
 func (s *MemStore) History(_ context.Context, id AccountID, limit int) ([]Posting, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
 	a, ok := s.accounts[id]
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
@@ -97,20 +85,7 @@ func (s *MemStore) History(_ context.Context, id AccountID, limit int) ([]Postin
 }
 
 func (s *MemStore) Post(_ context.Context, e Entry) (Entry, error) {
-	// The ID is generated outside the lock: it's the slowest step and needs
-	// no shared state.
-	generated := e.ID == ""
-	if generated {
-		id, err := uuid.NewV7()
-		if err != nil {
-			return Entry{}, fmt.Errorf("ledger: new entry ID: %w", err)
-		}
-		e.ID = id.String()
-	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !generated {
+	if e.ID != "" {
 		if _, ok := s.entryIDs[e.ID]; ok {
 			return Entry{}, fmt.Errorf("%w: %s", ErrEntryExists, e.ID)
 		}
@@ -124,6 +99,13 @@ func (s *MemStore) Post(_ context.Context, e Entry) (Entry, error) {
 		return Entry{}, err
 	}
 
+	if e.ID == "" {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return Entry{}, fmt.Errorf("ledger: new entry ID: %w", err)
+		}
+		e.ID = id.String() // allocation 1: the 36-byte string
+	}
 	e.CreatedAt = s.now()
 
 	// Allocation 2: one copy of the postings, returned to the caller. The
@@ -214,15 +196,6 @@ func (s *MemStore) validate(e Entry, pend []pending) ([]pending, error) {
 			return nil, fmt.Errorf("%w: %s postings sum to %v", ErrUnbalanced, cs.currency, cs.sum)
 		}
 	}
-	// The overdraft check runs under the same write lock as the update, so
-	// no other Post can spend the balance between the check and the write.
-	for _, id := range e.NoOverdraft {
-		for _, pd := range pend {
-			if pd.acct.ID == id && pd.acct.Type.Overdraws(pd.acct.balance, pd.next) {
-				return nil, fmt.Errorf("%w: %s would go to %v", ErrInsufficientFunds, id, pd.next)
-			}
-		}
-	}
 	return pend, nil
 }
 
@@ -231,39 +204,4 @@ func (s *MemStore) validate(e Entry, pend []pending) ([]pending, error) {
 func WithPostings(e Entry, extra ...Posting) Entry {
 	e.Postings = slices.Concat(e.Postings, extra)
 	return e
-}
-
-type acctSnapshot struct {
-	acct      *account
-	balance   money.Amount
-	postingsN int
-}
-
-// Snapshot captures the store's current state and returns a restore function
-// that rolls back subsequent mutations.
-func (s *MemStore) Snapshot() func() {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	accounts := make(map[AccountID]*account, len(s.accounts))
-	saved := make([]acctSnapshot, 0, len(s.accounts))
-	for id, a := range s.accounts {
-		accounts[id] = a
-		saved = append(saved, acctSnapshot{
-			acct:      a,
-			balance:   a.balance,
-			postingsN: len(a.postings),
-		})
-	}
-	entryIDs := maps.Clone(s.entryIDs)
-	return func() {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		for _, sv := range saved {
-			sv.acct.balance = sv.balance
-			clear(sv.acct.postings[sv.postingsN:])
-			sv.acct.postings = sv.acct.postings[:sv.postingsN]
-		}
-		s.accounts = accounts
-		s.entryIDs = entryIDs
-	}
 }

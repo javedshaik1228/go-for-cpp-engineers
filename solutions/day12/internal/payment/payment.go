@@ -31,18 +31,6 @@ type Payment struct {
 	Refunded   money.Amount
 	Status     Status
 	Timestamps
-
-	Source        string // opaque card token
-	Acquirer      string // which bank authorized it
-	AcquirerRef   string // the bank's reference for later captures and refunds
-	RiskScore     int
-	FailureReason string // why it was declined or failed
-
-	// Version is owned by the Repository: Create sets it to 1 and each
-	// successful Update bumps it. Update fails with ErrConflict when the
-	// stored version has moved on, so two writers can't silently overwrite
-	// each other (the lost update).
-	Version int64
 }
 
 // New returns a payment in StatusCreated. amount must be positive.

@@ -14,9 +14,10 @@ those differences show up in senior interviews and production incidents:
 - errors as values, `context` for cancellation, and a standard library built for
   network services
 
-In 14 days at about 2.5 hours a day you build **`payd`**, a payments and
-double-entry ledger service, one milestone per day, against tests the course
-provides. By Day 14 it talks gRPC to simulated banks with circuit breakers,
+An hour a day, at your own pace, you build **`payd`**, a payments and
+double-entry ledger service, one step per day, against tests the course
+provides. There's no finish line to race: each day is a step, and the site
+keeps your place. By the end of Part 5 `payd` talks gRPC to simulated banks with circuit breakers,
 survives duplicate requests with idempotency keys, keeps Postgres consistent
 under concurrent debits, publishes events through a transactional outbox,
 delivers signed webhooks from a worker pool, shuts down cleanly on `SIGTERM`,
@@ -28,52 +29,102 @@ and ships as a container with sane `GOMAXPROCS` and `GOMEMLIMIT`.
 New here? [How to read the course](conventions.md) explains the page layout,
 the timer and the Run buttons.
 
-## The 14 days
+## The days
 
 <div class="day-map" markdown>
 
 <div class="day-map__week" markdown>
-<p class="day-map__label">Week 1 · language, runtime, concurrency</p>
+<p class="day-map__label">Part 1 · the language</p>
 <ol class="day-map__days">
-<li class="is-ready"><a href="course/day-01/"><b>D01</b><span>Modules, values, errors</span></a></li>
-<li class="is-ready"><a href="course/day-02/"><b>D02</b><span>Slices, maps, iterators</span></a></li>
-<li class="is-ready"><a href="course/day-03/"><b>D03</b><span>Interfaces, generics</span></a></li>
-<li class="is-ready"><a href="course/day-04/"><b>D04</b><span>Memory, GC, profiling</span></a></li>
-<li class="is-ready"><a href="course/day-05/"><b>D05</b><span>Goroutines, scheduler</span></a></li>
-<li class="is-ready"><a href="course/day-06/"><b>D06</b><span>Context, errgroup, leaks</span></a></li>
-<li class="is-ready"><a href="course/day-07/"><b>D07</b><span>sync, atomics, caches</span></a></li>
+<li class="is-ready"><a href="course/day-01/"><b>D01</b><span>Packages, zero values and errors</span></a></li>
+<li class="is-ready"><a href="course/day-02/"><b>D02</b><span>Methods and integers that wrap</span></a></li>
+<li class="is-ready"><a href="course/day-03/"><b>D03</b><span>Matching errors and fuzzing</span></a></li>
+<li class="is-ready"><a href="course/day-04/"><b>D04</b><span>Slices and append</span></a></li>
+<li class="is-ready"><a href="course/day-05/"><b>D05</b><span>Maps and strings</span></a></li>
+<li class="is-ready"><a href="course/day-06/"><b>D06</b><span>Iterators and benchmarks</span></a></li>
+<li class="is-ready"><a href="course/day-07/"><b>D07</b><span>Interfaces</span></a></li>
+<li class="is-ready"><a href="course/day-08/"><b>D08</b><span>Typed nil and embedding</span></a></li>
+<li class="is-ready"><a href="course/day-09/"><b>D09</b><span>Generics</span></a></li>
 </ol>
 </div>
 
 <div class="day-map__week" markdown>
-<p class="day-map__label">Week 2 · services, data, production</p>
+<p class="day-map__label">Part 2 · runtime and concurrency</p>
 <ol class="day-map__days">
-<li class="is-ready"><a href="course/day-08/"><b>D08</b><span>net/http service</span></a></li>
-<li class="is-ready"><a href="course/day-09/"><b>D09</b><span>gRPC, resilience</span></a></li>
-<li class="is-ready"><a href="course/day-10/"><b>D10</b><span>Postgres, pgx</span></a></li>
-<li class="is-ready"><a href="course/day-11/"><b>D11</b><span>Idempotency, Redis</span></a></li>
-<li class="is-ready"><a href="course/day-12/"><b>D12</b><span>Outbox, events</span></a></li>
-<li class="is-ready"><a href="course/day-13/"><b>D13</b><span>Webhooks, shutdown</span></a></li>
-<li class="is-ready"><a href="course/day-14/"><b>D14</b><span>Production, war stories</span></a></li>
+<li class="is-ready"><a href="course/day-10/"><b>D10</b><span>Stack or heap</span></a></li>
+<li class="is-ready"><a href="course/day-11/"><b>D11</b><span>The garbage collector</span></a></li>
+<li class="is-ready"><a href="course/day-12/"><b>D12</b><span>defer, panic and profiling</span></a></li>
+<li class="is-ready"><a href="course/day-13/"><b>D13</b><span>Goroutines</span></a></li>
+<li class="is-ready"><a href="course/day-14/"><b>D14</b><span>G, M and P</span></a></li>
+<li class="is-ready"><a href="course/day-15/"><b>D15</b><span>Channels and select</span></a></li>
+<li class="is-ready"><a href="course/day-16/"><b>D16</b><span>Context and deadlines</span></a></li>
+<li class="is-ready"><a href="course/day-17/"><b>D17</b><span>errgroup and hedging</span></a></li>
+<li class="is-ready"><a href="course/day-18/"><b>D18</b><span>Leaks and worker pools</span></a></li>
+<li class="is-ready"><a href="course/day-19/"><b>D19</b><span>Mutexes and atomics</span></a></li>
+<li class="is-ready"><a href="course/day-20/"><b>D20</b><span>singleflight and sharding</span></a></li>
+<li class="is-ready"><a href="course/day-21/"><b>D21</b><span>Locks in practice</span></a></li>
+</ol>
+</div>
+
+<div class="day-map__week" markdown>
+<p class="day-map__label">Part 3 · services</p>
+<ol class="day-map__days">
+<li class="is-ready"><a href="course/day-22/"><b>D22</b><span>TCP, io and the HTTP server</span></a></li>
+<li class="is-ready"><a href="course/day-23/"><b>D23</b><span>Routing and middleware</span></a></li>
+<li class="is-ready"><a href="course/day-24/"><b>D24</b><span>JSON, clients and metrics</span></a></li>
+<li class="is-ready"><a href="course/day-25/"><b>D25</b><span>gRPC and circuit breakers</span></a></li>
+<li class="is-ready"><a href="course/day-26/"><b>D26</b><span>Retries and interceptors</span></a></li>
+<li class="is-ready"><a href="course/day-27/"><b>D27</b><span>Tracing and testing gRPC</span></a></li>
+</ol>
+</div>
+
+<div class="day-map__week" markdown>
+<p class="day-map__label">Part 4 · data</p>
+<ol class="day-map__days">
+<li class="is-ready"><a href="course/day-28/"><b>D28</b><span>Postgres in your workspace</span></a></li>
+<li class="is-ready"><a href="course/day-29/"><b>D29</b><span>Isolation and optimistic locking</span></a></li>
+<li class="is-ready"><a href="course/day-30/"><b>D30</b><span>Row locks and migrations</span></a></li>
+<li class="is-ready"><a href="course/day-31/"><b>D31</b><span>Retries under SERIALIZABLE</span></a></li>
+<li class="is-ready"><a href="course/day-32/"><b>D32</b><span>Idempotency keys</span></a></li>
+<li class="is-ready"><a href="course/day-33/"><b>D33</b><span>Recovery points</span></a></li>
+<li class="is-ready"><a href="course/day-34/"><b>D34</b><span>Redis cache-aside</span></a></li>
+<li class="is-ready"><a href="course/day-35/"><b>D35</b><span>Dual writes and the outbox</span></a></li>
+<li class="is-ready"><a href="course/day-36/"><b>D36</b><span>Relays and partitioned brokers</span></a></li>
+<li class="is-ready"><a href="course/day-37/"><b>D37</b><span>Idempotent consumers</span></a></li>
+</ol>
+</div>
+
+<div class="day-map__week" markdown>
+<p class="day-map__label">Part 5 · running in production</p>
+<ol class="day-map__days">
+<li class="is-ready"><a href="course/day-38/"><b>D38</b><span>Leases and signed webhooks</span></a></li>
+<li class="is-ready"><a href="course/day-39/"><b>D39</b><span>Bulkheads, backoff and dead letters</span></a></li>
+<li class="is-ready"><a href="course/day-40/"><b>D40</b><span>Ordered shutdown</span></a></li>
+<li class="is-ready"><a href="course/day-41/"><b>D41</b><span>Containers and memory limits</span></a></li>
+<li class="is-ready"><a href="course/day-42/"><b>D42</b><span>Fault injection and incident labs</span></a></li>
+<li class="is-ready"><a href="course/day-43/"><b>D43</b><span>Shipping payd</span></a></li>
 </ol>
 </div>
 
 </div>
+
+Next to be written: Part 6, distributed systems, and Part 7, interview
+practice for startup and distributed-systems roles.
 
 The [course overview](course/index.md) lists each day's topics, the C++
 concepts it builds on, the capstone milestone and the interview drill.
 
 ## How a day works
 
-Each day is six 20-minute Pomodoro sessions with 5-minute breaks. The timer in
-the header is built for it: start it, work until the chime, take the break.
+A day is one hour: three 20-minute sessions with 5-minute breaks. The timer
+in the header is built for it: start it when you're ready, work until the
+chime, take the break. It never counts how far you are from the end.
 
 | Session | What you do |
 |---|---|
-| S1 | Concepts, mapped from C++ |
-| S2 | Go internals, and the traps your C++ instincts walk into |
-| S3–S5 | Build the day's `payd` milestone against the provided tests |
-| S6 | One spoken interview drill, then compare with the model answer |
+| S1 · Learn | Two or three ideas, picture first, mapped from C++, with the traps |
+| S2 · Build | The day's step of `payd`, against the provided tests |
+| S3 · Finish and explain | Get the tests green, then answer one question out loud and compare with the model answer |
 
 Heavier days mark extra build items as **Stretch**. Nothing later depends on them.
 
@@ -81,26 +132,29 @@ Heavier days mark extra build items as **Stretch**. Nothing later depends on the
 
 You keep two repos side by side:
 
-- **The course repo** (this site's source). `solutions/dayNN/` holds the
-  complete, tested `payd` as it stands at the **end** of day NN.
+- **The course repo** (this site's source). Every two to four days a
+  milestone is finished; `solutions/dayNN/` holds the complete, tested `payd`
+  as it stands at the end of each milestone day.
   `make check` runs `go vet`, golangci-lint and `go test -race` on every
   snapshot.
 - **Your `payd` repo**, which you build up day by day.
 
-Each morning, copy the day's tests into your repo and make them pass:
+On the first day of a milestone, copy its tests into your repo; each day then
+makes its own share of them pass:
 
 ```sh
 course sync 07 ~/code/payd
-cd ~/code/payd && go test -race ./...
+cd ~/code/payd && go test -run Store ./internal/ledger
 ```
 
 The day page lists the exact types and signatures the tests compile against.
 Hints and the reference solution sit in collapsed blocks, pulled straight from
 `solutions/dayNN/`, so the code on the page is the code `make check` tests.
 
-If you fall behind, catch up from a checkpoint instead of skipping a day:
-`course checkpoint 06 ~/code/payd` copies the complete Day 6 solution into
-your repo (with your module path) so Day 7 starts from green.
+If you fall behind, catch up from a checkpoint instead of skipping ahead:
+`course checkpoint 06 ~/code/payd` copies the complete solution as it stands
+at the end of Day 6 into your repo (with your module path), so Day 7 starts
+from green. Checkpoints exist for the days that end a milestone.
 
 ## Go 1.26, pinned
 

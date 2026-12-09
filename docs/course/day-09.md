@@ -1,752 +1,342 @@
-# Day 9 · gRPC, circuit breakers and retries
+# Day 9 · Generics
 
-Until today `payd`'s bank and risk checks lived in the same process. Today
-they move into separate services over gRPC: you define the contracts in
-Protobuf, generate the Go bindings with `buf`, wire OpenTelemetry tracing and
-default deadlines into unary interceptors, and put each bank behind an
-atomic circuit breaker and a router that knows when retrying is safe and when
-failing over would charge a customer twice.
+Today the payment entity comes together, and you use generics for the first time. Go's type parameters cover what templates were mostly used for, and deliberately nothing more.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Concepts](#s1-concepts) | Protobuf and `buf`, gRPC clients and servers, interceptors, deadlines, status codes, backoff and jitter, circuit breakers, OpenTelemetry |
-| S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Why `Authorize` is never hedged, error classification, two `%w` verbs, `grpc.NewClient`, monotonic breakers, metadata copies, `GracefulStop` |
-| S3 | [Build: circuit breaker and error vocabulary](#s3-circuit-breaker-and-error-vocabulary) | `breaker.Breaker` on atomics, `ErrOutcomeUnknown`, `504` problem mapping |
-| S4 | [Build: acquirer client and router](#s4-acquirer-client-and-router) | `acquirer.Client`, `Router`, full-jitter `Backoff`, `bufconn` tests |
-| S5 | [Build: gRPC risk checker, tracing and simulators](#s5-grpc-risk-checker-tracing-and-simulators) | `risk.GRPC`, `obs` interceptors, 5-process smoke test with fault injection |
-| S6 | [Drill](#s6-drill) | Why hedge risk checks but never a charge, out loud |
+| S1 | [Learn](#s1-learn) | Generics: type parameters and constraints; Generics aren't templates; Pointer or value receivers: pick one per type |
+| S2 | [Build](#s2-build) | The payment entity |
+| S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, `payd` talks to two
-hedged `sim risk` processes and two failover `sim acquirer` processes over
-gRPC with W3C trace propagation, killing bank `a1` trips its breaker after
-five failures and routes payments to `a2`, and you can defend the asymmetry
-between hedging reads and retrying writes out loud.
-
-| C++ you know | Go you'll use today |
-|---|---|
-| `protoc` in CMake, `grpc::Service` | `buf` plus `go tool protoc-gen-go` and `protoc-gen-go-grpc` |
-| Override pure virtual RPCs; adding an RPC breaks subclasses | Embed `Unimplemented*Server`: new RPCs return `Unimplemented` |
-| `grpc::ClientContext::set_deadline` | `context.WithTimeout` passed into the RPC (sent as `grpc-timeout`) |
-| `grpc::experimental::Interceptor` | `grpc.UnaryClientInterceptor` and `grpc.UnaryServerInterceptor` |
-| `grpc::Channel` | `*grpc.ClientConn` from `grpc.NewClient` (lazy, multiplexed HTTP/2) |
-| `std::atomic` state machine with `compare_exchange_weak` | `atomic.Int32`, `atomic.Int64`, `atomic.Bool` with `CompareAndSwap` |
-| OpenTelemetry C++ SDK + metadata carrier | `go.opentelemetry.io/otel` + `metadata.MD` text-map carrier |
+**By the end of today** `go test -race ./...` is green, everything outside
+`ledger` can depend on `ledger.Store`, and you can draw an interface value
+and explain why a nil pointer returned as an `error` isn't `nil`.
 
 ---
 
-## S1 · Concepts {#s1-concepts}
+## S1 · Learn {#s1-learn}
 
 20 minutes. Read, and run the snippets that look surprising.
 
-### Protobuf and buf
+### Generics: type parameters and constraints
 
-`proto/risk/v1/risk.proto` and `proto/acquirer/v1/acquirer.proto` declare the
-wire contracts. Every RPC takes its own request message and returns its own
-response message, even when the fields match today, so adding a field to
-`CaptureRequest` later doesn't touch `RefundRequest`.
-
-```protobuf
-message AuthorizeRequest {
-  string idempotency_key = 1;
-  string payment_id = 2;
-  string merchant_id = 3;
-  int64 amount_minor = 4; // minor units: 1050 USD is $10.50
-  string currency = 5;    // ISO 4217
-  string source = 6;      // opaque card token
-}
-```
-
-Money stays `int64 amount_minor` plus `string currency`, never `double`.
-`buf.gen.yaml` generates the `.pb.go` and `_grpc.pb.go` files using code
-generators pinned in `go.mod`'s `tool` block (Day 1):
-
-```yaml title="buf.gen.yaml"
---8<-- "solutions/day09/buf.gen.yaml"
-```
-
-Every team member runs the exact same `protoc-gen-go` and
-`protoc-gen-go-grpc` versions through `go tool`, without installing system
-plugins.
-
-### gRPC clients, servers and embedding
+Functions and types can take type parameters. Today's generic function
+groups and sums postings by any comparable key:
 
 === "C++"
 
     ```cpp
-    class AcquirerImpl final : public acquirer::v1::AcquirerService::Service {
-        grpc::Status Authorize(grpc::ServerContext* ctx,
-                               const acquirer::v1::AuthorizeRequest* req,
-                               acquirer::v1::AuthorizeResponse* res) override;
-    };
+    template <class K, class KeyFn>  // compiled once per K and KeyFn
+    std::unordered_map<K, Amount> totals(std::span<const Posting> ps, KeyFn key);
     ```
 
 === "Go"
 
     ```go
-    type AcquirerServer struct {
-        acquirerv1.UnimplementedAcquirerServiceServer // new RPCs return Unimplemented
-        Bank                                          *Acquirer
-    }
+    func Totals[K comparable](ps []Posting, key func(Posting) K) (map[K]money.Amount, error)
 
-    func (s *AcquirerServer) Authorize(ctx context.Context, r *acquirerv1.AuthorizeRequest) (*acquirerv1.AuthorizeResponse, error) {
-        // ...
-    }
+    byCurrency, err := ledger.Totals(ps, func(p ledger.Posting) money.Currency { return p.Amount.Currency() })
+    byAccount, err := ledger.Totals(ps, func(p ledger.Posting) ledger.AccountID { return p.Account })
     ```
 
-`UnimplementedAcquirerServiceServer` implements every method on the service
-interface returning `codes.Unimplemented`. Embedding it satisfies the
-interface at compile time and keeps older servers compiling when you add a
-new RPC to the `.proto` file. The generated getters (`r.GetAmountMinor()`)
-handle nil receivers safely and return zero values.
-
-On the client side, `grpc.NewClient(target, opts...)` builds a
-`*grpc.ClientConn` without dialing yet: the first RPC opens the HTTP/2
-connection, and a down target shows up as `codes.Unavailable` on that call.
-One `*grpc.ClientConn` multiplexes concurrent RPCs over HTTP/2 and reconnects
-in the background, so build it once at startup and share it.
-
-### Deadlines and status codes
-
-Every RPC takes a `context.Context`. When `ctx` has a deadline, grpc-go
-encodes the remaining duration in the `grpc-timeout` header; on the server,
-that remaining time becomes `ctx.Deadline()`, and client cancellation cancels
-the server's `ctx` too. Never call an RPC with a deadline-free
-`context.Background()` in production: a wedged downstream holds the caller's
-goroutine until the process exits.
-
-gRPC maps errors to a small set of status codes (`google.golang.org/grpc/codes`
-and `status`):
-
-| Code | What it means here | Safe to fail over? |
-|---|---|---|
-| `InvalidArgument`, `FailedPrecondition` | Caller bug or rejected input | No: retrying gets the same answer |
-| `Unavailable` | Could not reach the service (simulator contract) | Yes for `Authorize`: nothing ran |
-| `DeadlineExceeded`, `Canceled`, `Unknown`, `Internal` | Ambiguous: the call may have run | **No**: retry the **same** bank with the **same** key |
-
-### Interceptors
-
-A unary interceptor is gRPC's handler middleware:
+`K` is inferred from the function argument. The constraint `comparable` is
+what makes `K` usable as a map key. Constraints are interfaces read as
+**type sets**:
 
 ```go
-type UnaryClientInterceptor func(
-    ctx context.Context, method string, req, reply any,
-    cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption,
-) error
+type Integer interface{ ~int64 | ~int32 } // types whose underlying type is int64 or int32
 
-type UnaryServerInterceptor func(
-    ctx context.Context, req any,
-    info *grpc.UnaryServerInfo, handler grpc.UnaryHandler,
-) (any, error)
+func Sum[T Integer](xs []T) T {
+    var t T
+    for _, x := range xs {
+        t += x // allowed: every type in the set supports +
+    }
+    return t
+}
+
+type Cents int64
+
+Sum([]Cents{4, 5}) // 9: Cents is in the set because of the ~
 ```
 
-`obs.ClientInterceptor` ensures every outgoing RPC has a deadline (applying a
-2s default if the caller forgot one), opens a client span, injects W3C
-`traceparent` into outgoing gRPC `metadata.MD`, calls `invoker`, and records
-the gRPC status code on the span. `obs.ServerInterceptor` extracts that trace
-context from incoming metadata so client and server spans share one `TraceID`.
+An interface with a union like `~int64 | ~int32` can only be used as a
+constraint, never as the type of a variable: it describes a set of types
+to the compiler, not a run-time value. `any` (an alias for `interface{}`)
+allows every type, `comparable` allows the types `==` works on, and
+`cmp.Ordered` is the standard constraint for `<`. Go 1.26 lifted the rule
+that a generic type can't refer to itself in its own type parameter list,
+so a constraint can now say "a type that adds to itself":
 
-Unlike `net/http`, `grpc.NewServer()` does **not** recover panics in RPC
-handlers by default. A panicking RPC crashes the whole server process unless
-you add a recovery interceptor.
+```go
+type Adder[A Adder[A]] interface{ Add(A) A } // allowed since Go 1.26
 
-### Retries, backoff and full jitter
-
-<div class="illo" data-illo="jitter"></div>
-
-Retrying at once turns a blip into a stampede. Exponential backoff spaces the
-retries out; full jitter randomizes them so clients stop arriving together.
-
-??? info "What's happening"
-    Retrying immediately on failure turns a blip into a thundering herd: every
-    client retries at the same instant. Exponential backoff widens the wait as
-    $base \cdot 2^{\text{attempt}}$ capped at `maxWait`, and **full jitter** picks
-    a uniform random duration in $[0, \text{ceiling})$:
-
-    ```go
-    ceiling := maxWait
-    if attempt < 62 && base<<attempt > 0 && base<<attempt < maxWait {
-        ceiling = base << attempt
+func SumAll[A Adder[A]](xs ...A) A {
+    var s A
+    for _, x := range xs {
+        s = s.Add(x)
     }
-    return time.Duration(rnd() * float64(ceiling))
-    ```
+    return s
+}
+```
 
-    A retry budget matters too: `Router` caps retries at `MaxAttempts` (3 in
-    `cmd/payd`) and stops at once when the caller's `ctx.Err()` is non-nil.
+What's missing compared with templates: no specialization, no SFINAE or
+overloading on constraints, no non-type parameters (`template <int N>`),
+and no generic methods. A method can't declare its own type parameters in
+Go 1.26, which is why `Totals` is a function that takes the postings, not a
+method on `MemStore`. Generic types are fine: `type Set[T comparable]
+struct{...}`, whose methods use the type's parameter.
 
-!!! example "Try it: full jitter and two %w verbs"
-    Seeded so the sleeps are the same every run; change the seed to see
-    the spread. Press **Run**, or **Edit** to change it first.
+### Generics aren't templates
 
-    ```go title="examples/tryit/day09-backoff/main.go"
-    --8<-- "examples/tryit/day09-backoff/main.go"
-    ```
+!!! info "Internals"
+    C++ instantiates a template separately for every type argument. Go
+    compiles one instance per **GC shape** (roughly the underlying type,
+    with all pointer types sharing a single shape) and passes a hidden
+    dictionary with the type-specific details: type descriptors, method
+    pointers, itabs. You can see it in this repo: `go build -gcflags=-m`
+    and pprof both name the instances `Totals[go.shape.string]` (for
+    `AccountID`, whose underlying type is `string`) and
+    `Totals[go.shape.struct { ... }]` (for `money.Currency`). Builds stay
+    fast and binaries small. The price is that calls to a type parameter's
+    methods go through the dictionary, which can be slower than
+    hand-specialized code and can block inlining.
 
-### Circuit breakers
+So don't assume generics are free the way templates are. They're a good
+fit for containers and algorithms over values (`slices`, `maps`,
+`Totals`). For behavior, use an interface. When a generic function is hot,
+benchmark it against a specialized version.
 
-<div class="illo" data-illo="breaker"></div>
+### Pointer or value receivers: pick one per type
 
-A circuit breaker stops calling a dependency that keeps failing, so calls
-fail fast and the dependency gets room to recover, then lets one probe
-through to see whether it has.
+If any method needs a pointer receiver (it mutates, or the struct is large
+or holds a mutex), give every method a pointer receiver. Mixing them makes
+the method sets of `T` and `*T` differ, so whether a value satisfies an
+interface depends on whether you stored a `T` or a `*T`. In `payd`,
+`money.Amount` uses values everywhere (small, immutable) and `Payment` uses
+pointers everywhere (its methods change it, and `New` returns `*Payment`).
 
-??? info "What's happening"
-    Retries help transient glitches and hurt dead services. A circuit breaker
-    stops calling a dependency that keeps failing so calls fail fast (or move to
-    the backup bank) and the dependency gets breathing room to recover:
+One `String` trap while you're writing them: don't call
+`fmt.Sprintf("%v", s)` on the receiver inside its own `String` method.
+`%v` calls `String` again, and the recursion never ends. Format the
+underlying value instead, as `Status.String` does with
+`strconv.Itoa(int(s))`.
 
-    ```mermaid
-    stateDiagram-v2
-      [*] --> Closed
-      Closed --> Open: "failures >= threshold"
-      Open --> HalfOpen: "after openFor (one winner)"
-      HalfOpen --> Closed: "probe succeeds"
-      HalfOpen --> Open: "probe fails (new openFor)"
-    ```
-
-    - **Closed.** Calls flow; `Success` resets `failures` to zero, `Failure`
-      increments it. Reaching `threshold` moves to `Open`.
-    - **Open.** `Allow` rejects immediately until `openFor` has elapsed.
-    - **Half-open.** The first caller after the cooldown wins the CAS to
-      `HalfOpen` and becomes the single probe (`probing` CAS). Other concurrent
-      callers are rejected until that probe reports `Success` (back to `Closed`)
-      or `Failure` (back to `Open` with a fresh cooldown).
-
-### OpenTelemetry in Go
-
-`go.opentelemetry.io/otel` splits the API (creating spans, propagating context)
-from the SDK (`sdktrace.TracerProvider`, exporters). Libraries and
-interceptors call `otel.Tracer(...)` and `otel.GetTextMapPropagator()`; only
-`main` configures the provider with `obs.SetupTracing`, and flushes buffered
-spans on shutdown via `tp.Shutdown`.
+!!! info "Internals"
+    A call through an interface loads the method pointer from the itab and
+    makes an indirect call. The branch is cheap when predicted; the larger
+    costs are that the compiler can't inline across it, and that escape
+    analysis must assume the unknown callee keeps its arguments, so values
+    passed through interfaces tend to end up on the heap (Day 10). An
+    assertion to a concrete type, `v.(*T)`, is one compare of the type
+    word. An assertion to an interface type needs an itab, looked up in a
+    runtime table and cached. Profile-guided optimization (Go 1.21+) can
+    devirtualize hot interface calls: given a profile, the compiler adds a
+    check for the concrete type it saw most and a direct, inlinable call
+    for it.
 
 ---
 
-## S2 · Internals and gotchas {#s2-internals-and-gotchas}
+## S2 · Build {#s2-build}
 
 20 minutes.
 
-### Why Authorize is never hedged
+You synced the tests for this stretch on [Day 7](day-07.md#s2-build). If Day 8 isn't green yet, finish it first.
 
-On Day 6 you wrote `risk.Hedged`: send the check to replica A, wait 50ms,
-and if A hasn't answered, send it to replica B too and take the first answer.
-Risk checks have no side effects: a duplicate check wastes CPU, nothing else.
+### The payment entity {#s5-the-payment-entity}
 
-Hedging an `Authorize` call is a double charge waiting to happen. Bank `a1`
-and bank `a2` do not share an idempotency store; sending `Authorize` to both
-at once can approve and settle the card on both banks while your service
-throws away the slower response. Even hedging two attempts to the **same**
-bank with the same key doubles load on the bank for every slow request.
-
-The asymmetry is the rule for today's drill:
-
-- **Idempotent reads** (`RiskService.Check`): hedge across replicas, bound
-  with a deadline, cancel losers via `ctx`.
-- **Non-idempotent or side-effecting writes** (`AcquirerService.Authorize`,
-  `Capture`, `Void`, `Refund`): never hedge. Only retry with the **same**
-  `IdempotencyKey` to the **same** bank when the outcome is unknown.
-
-### Error classification and two %w verbs
-
-`acquirer.Client.classify` translates gRPC status codes into `payment`'s
-domain errors while keeping the underlying gRPC status inspectable:
-
-```go
-case codes.Unavailable:
-    return fmt.Errorf("%s %s: %w: %w", c.name, op, payment.ErrAcquirerUnavailable, err)
-case codes.DeadlineExceeded, codes.Canceled, codes.Unknown, codes.Internal:
-    return fmt.Errorf("%s %s: %w: %w", c.name, op, ErrOutcomeUnknown, err)
-default: // InvalidArgument and friends: our bug, never retry
-    return fmt.Errorf("%s %s: %w", c.name, op, err)
-```
-
-Go 1.20 allowed multiple `%w` verbs in one `fmt.Errorf` call (the returned
-error implements `Unwrap() []error`). That lets `errors.Is(err, payment.ErrOutcomeUnknown)`
-match the domain sentinel **and** `status.Code(err)` (which uses `errors.As`
-internally) still extract `codes.DeadlineExceeded`.
-
-Notice the deliberate assumption documented on `classify`: `sim.Acquirer`
-only returns `codes.Unavailable` when it failed *before* charging, so `Router`
-can safely fail over to `a2`. Against a real bank, a dropped TCP connection
-mid-request is ambiguous and belongs in `ErrOutcomeUnknown`, never automatic
-failover.
-
-### Caller errors must not trip the breaker
-
-If `payd` sends an `InvalidArgument` request (say, a missing idempotency key),
-the bank answered cleanly and rejected bad input. Counting those against the
-breaker would take a healthy bank out of rotation because of a client bug.
-
-`Router.tryBank` treats the `default` branch (anything other than
-`ErrAcquirerUnavailable` or `ErrOutcomeUnknown`) as a breaker `Success()` and
-returns immediately without retrying. `Breaker.Do(fn, isFailure)` expresses the
-same rule via its predicate.
-
-### Monotonic clock and lock-free transitions
-
-`breaker.Breaker` keeps no `sync.Mutex`. Every hot-path check (`Allow` in
-`Closed` state) is one `atomic.Int32` load. Cooldown expiry stores
-`openedAt` as nanoseconds since an `epoch := time.Now()` recorded in `New`:
-
-```go
-func (b *Breaker) now() int64 { return int64(time.Since(b.epoch)) }
-```
-
-`time.Since(b.epoch)` uses Go's monotonic clock reading, so an NTP step or
-clock adjustment never cuts a cooldown short or stretches it to hours. Every
-state edge uses `CompareAndSwap` so when 50 goroutines fail together, `onChange`
-fires once (`closed->open`), and when the cooldown expires, only one goroutine
-wins `open->half-open` (or `probing.CompareAndSwap(false, true)`) to run the
-probe.
-
-### Copying outgoing gRPC metadata
-
-```go
-md, _ := metadata.FromOutgoingContext(ctx)
-md = md.Copy()
-otel.GetTextMapPropagator().Inject(ctx, mdCarrier(md))
-ctx = metadata.NewOutgoingContext(ctx, md)
-```
-
-`metadata.FromOutgoingContext` returns the internal map backing the context
-value. Mutating it without `md.Copy()` is a data race whenever concurrent
-goroutines derive requests from the same parent `ctx`. `NewOutgoingContext`
-replaces the map on a child context instead.
-
-### Testing gRPC without ports, and shutting servers down
-
-`acquirer_test.go`, `risk/grpc_test.go` and `obs/grpc_test.go` use
-`google.golang.org/grpc/test/bufconn`: an in-memory `net.Listener` paired with
-`grpc.WithContextDialer`. Tests run the full HTTP/2 framing, protobuf
-marshaling, interceptors, metadata and timeouts without binding ephemeral TCP
-ports or flaking in parallel runs.
-
-On the server side (`cmd/sim/main.go`), shutdown runs in three steps:
-
-1. `hs.Shutdown()` flips the standard `grpc.health.v1` service to
-   `NOT_SERVING`.
-2. `srv.GracefulStop()` stops accepting new connections and waits for
-   in-flight RPCs to finish.
-3. A 5-second timer falls back to `srv.Stop()` so a wedged RPC can't hang
-   shutdown forever.
-
----
-
-## S3–S5 · Build {#s3-s5-build}
-
-About 60 minutes: one session per step below.
-
-### Start
-
-```sh
-cd ~/code/payd
-course sync 09 . proto buf.gen.yaml internal/sim cmd/sim cmd/payd
-go get google.golang.org/grpc@v1.85.0 google.golang.org/protobuf@v1.36.12 \
-  go.opentelemetry.io/otel@v1.47.0 \
-  go.opentelemetry.io/otel/exporters/stdout/stdouttrace@v1.47.0 \
-  go.opentelemetry.io/otel/sdk@v1.47.0 \
-  go.opentelemetry.io/otel/trace@v1.47.0
-go get -tool google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12 \
-  google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
-go run github.com/bufbuild/buf/cmd/buf@v1.75.0 generate
-go test ./...   # internal/breaker, internal/acquirer, risk/grpc, obs/grpc and cmd/payd don't build yet
-```
-
-The extra paths are provided in full: `proto/` (`.proto` schemas and
-`buf.yaml`), `buf.gen.yaml`, `internal/sim` (gains `SlowResponses` and gRPC
-servers `AcquirerServer` and `RiskServer`), `cmd/sim` (standalone `risk` and
-`acquirer` binaries with HTTP control endpoints) and `cmd/payd` (adds
-`-risk-addrs`, `-acquirers` and `-trace`). `buf generate` writes `gen/`. If
-Day 8 isn't finished, `course checkpoint 08 .` replaces your
-code with the Day 8 solution. Commit first: it overwrites files.
-
-### The API to implement
-
-```go
-// internal/breaker
-var ErrOpen = errors.New("breaker: open")
-
-type State int32
-
-const (
-    Closed State = iota
-    Open
-    HalfOpen
-)
-
-func (s State) String() string
-
-type Breaker struct{ /* unexported fields */ }
-
-func New(threshold int, openFor time.Duration, onChange func(from, to State)) *Breaker // panics if threshold < 1
-func (b *Breaker) State() State
-func (b *Breaker) Allow() bool
-func (b *Breaker) Success()
-func (b *Breaker) Failure()
-func (b *Breaker) Do(fn func() error, isFailure func(error) bool) error
-
-// internal/payment (additions)
-var ErrOutcomeUnknown error
-
-type AuthRequest struct {
-    Acquirer       string // if set, pin to this bank
-    IdempotencyKey string
-    PaymentID      string
-    MerchantID     string
-    Amount         money.Amount
-    Source         string
-}
-
-// internal/httpapi/problem.go (addition): map payment.ErrOutcomeUnknown to 504 "acquirer-timeout"
-
-// internal/acquirer
-var ErrOutcomeUnknown = fmt.Errorf("acquirer: %w", payment.ErrOutcomeUnknown)
-
-type Client struct{ /* unexported fields */ }
-
-func NewClient(name string, rpc acquirerv1.AcquirerServiceClient) *Client
-func (c *Client) Authorize(ctx context.Context, r payment.AuthRequest) (payment.AuthResult, error)
-func (c *Client) Capture(ctx context.Context, r payment.OpRequest) error
-func (c *Client) Void(ctx context.Context, r payment.OpRequest) error
-func (c *Client) Refund(ctx context.Context, r payment.OpRequest) error
-
-type Bank struct {
-    Name    string
-    Client  payment.Acquirer
-    Breaker *breaker.Breaker
-}
-
-type Router struct {
-    Banks          []*Bank
-    AttemptTimeout time.Duration
-    MaxAttempts    int
-    BaseBackoff    time.Duration
-    MaxBackoff     time.Duration
-}
-
-func (r *Router) Authorize(ctx context.Context, req payment.AuthRequest) (payment.AuthResult, error)
-func (r *Router) Capture(ctx context.Context, req payment.OpRequest) error
-func (r *Router) Void(ctx context.Context, req payment.OpRequest) error
-func (r *Router) Refund(ctx context.Context, req payment.OpRequest) error
-func Backoff(attempt int, base, maxWait time.Duration, rnd func() float64) time.Duration
-
-// internal/risk
-func GRPC(name string, client riskv1.RiskServiceClient) Checker
-
-// internal/obs
-func SetupTracing(w io.Writer, service string) (func(context.Context) error, error)
-func ClientInterceptor(log *slog.Logger, defaultTimeout time.Duration) grpc.UnaryClientInterceptor
-func ServerInterceptor(log *slog.Logger) grpc.UnaryServerInterceptor
-```
-
-Rules the tests check:
-
-- **`breaker`.** Opens after `threshold` consecutive failures; `Success`
-  resets the streak. Under `synctest`: rejects during `openFor`, lets one
-  probe through (`half-open`) after `openFor`, re-opens on probe failure with
-  a fresh cooldown, and closes on probe success. `onChange` fires on each
-  edge. `Do` ignores non-failures per `isFailure` and returns `ErrOpen`
-  without calling `fn` when open. Fifty concurrent failures open once; 50
-  concurrent `Allow` calls after cooldown allow one probe.
-- **`acquirer`.** Healthy `a1` handles `Authorize` once without touching `a2`.
-  When `a1` fails with `Unavailable`, `Router` fails over to `a2` and opens
-  `a1`'s breaker after 3 failures so payments 4 and 5 skip `a1`. All banks
-  down returns `ErrAcquirerUnavailable`. When `a1` answers too slowly after
-  charging (`SlowResponses(1, time.Second)` > 200ms attempt timeout),
-  `Router` retries `a1` with the same key (`a1` gets 2 calls and 1 charge;
-  `a2` is untouched). Exhausting retries returns `ErrOutcomeUnknown`, not
-  `ErrAcquirerUnavailable`. Pinned `Acquirer` targets only that bank (unknown
-  bank returns an error). `Capture` goes only to the authorizing bank.
-  `InvalidArgument` returns an error without opening the breaker. `Backoff`
-  returns `[0, min(maxWait, base*2^attempt))` and handles huge `attempt`
-  values without overflow.
-- **`risk.GRPC`.** `tok_risky` scores 95; `risk.Hedged` across a 2s replica
-  and a 5ms replica finishes shortly after the 50ms hedge delay.
-- **`obs`.** `ClientInterceptor` sets `defaultTimeout` when the caller has no
-  deadline, injects W3C `traceparent` metadata, and `ServerInterceptor`
-  extracts it so client and server spans share one valid `TraceID`.
-
-### S3 · Circuit breaker and error vocabulary {#s3-circuit-breaker-and-error-vocabulary}
-
-Write `internal/breaker/breaker.go` (`State`, `ErrOpen`, `Breaker` with
-atomics and monotonic `epoch`). In `internal/payment/service.go`, add
-`ErrOutcomeUnknown` and `AuthRequest.Acquirer`. In `internal/httpapi/problem.go`,
-map `payment.ErrOutcomeUnknown` to `504` (`http.StatusGatewayTimeout`, slug
-`"acquirer-timeout"`).
-
-```sh
-go test -race ./internal/breaker ./internal/payment ./internal/httpapi
-```
-
-### S4 · Acquirer client and router {#s4-acquirer-client-and-router}
-
-Write `internal/acquirer/client.go` (wrapping `acquirerv1.AcquirerServiceClient`
-and `classify`) and `internal/acquirer/router.go` (`Router`, `tryBank`,
-`attempt`, `Backoff` and context-aware `sleep`).
-
-```sh
-go test -race ./internal/acquirer
-```
-
-### S5 · gRPC risk checker, tracing and simulators {#s5-grpc-risk-checker-tracing-and-simulators}
-
-Write `internal/risk/grpc.go` (`GRPC`) and `internal/obs/grpc.go`
-(`SetupTracing`, `mdCarrier`, `ClientInterceptor`, `ServerInterceptor`). Then
-run the full test suite and linter:
+Create `internal/payment/payment.go`: `Timestamps` with an unexported
+`touch(now)` method, `Payment` embedding it, `New`, the four simple moves,
+`Capture` and `Refund`. A small `moveTo(to, now)` helper that calls
+`Transition`, sets the status and touches the timestamp keeps the four
+simple methods to one line each.
 
 ```sh
 go test -race ./...
-go mod tidy
 golangci-lint run
 ```
 
-Now run the five-process smoke test across terminals (or backgrounded jobs):
-
-```sh
-go run ./cmd/sim risk -addr 127.0.0.1:7101 &
-go run ./cmd/sim risk -addr 127.0.0.1:7102 &
-go run ./cmd/sim acquirer -name a1 -addr 127.0.0.1:7201 -control 127.0.0.1:7291 &
-go run ./cmd/sim acquirer -name a2 -addr 127.0.0.1:7202 -control 127.0.0.1:7292 &
-go run ./cmd/payd -risk-addrs 127.0.0.1:7101,127.0.0.1:7102 \
-  -acquirers a1=127.0.0.1:7201,a2=127.0.0.1:7202 -trace
-```
-
-In another terminal, send one payment, break `a1`, and send six more:
-
-```sh
-KEY='Authorization: Bearer payd_sk_test_dev_m42'
-curl -s -H "$KEY" -d '{"amount":10000,"currency":"JPY","source":"tok_ok"}' localhost:8080/v1/payments
-curl -s -X POST 127.0.0.1:7291/failure-rate -d 1
-for i in 1 2 3 4 5 6; do
-  curl -s -H "$KEY" -d '{"amount":10000,"currency":"JPY","source":"tok_ok"}' localhost:8080/v1/payments
-  echo
-done
-curl -s 127.0.0.1:7291/stats
-curl -s 127.0.0.1:7292/stats
-```
-
-The first payment clears on `a1`. Once `a1`'s failure rate is 1, payments
-fail over to `a2`, `payd` logs `a1`'s breaker opening on the fifth failure,
-and the sixth payment skips `a1` completely (`a1` stops at 7 calls and 1
-charge; `a2` serves all 6 failover payments):
-
-```text
-{"time":"2026-11-29T14:39:59.084090338+05:30","level":"WARN","msg":"acquirer breaker","bank":"a1","from":"closed","to":"open"}
-```
-
-```json
-{"calls":7,"charges":1}
-{"calls":12,"charges":6}
-```
-
-Wait 10 seconds (`openFor`), reset `a1` with
-`curl -X POST 127.0.0.1:7291/failure-rate -d 0`, and send another payment:
-one half-open probe succeeds and `payd` logs `half-open` → `closed`. Stop
-the background jobs when done.
-
-**Stretch.** Add a `prometheus.GaugeVec` for breaker state per bank on
-`obs.Metrics` and update it from `onChange`. Or add mTLS between `payd` and
-`cmd/sim` using an ephemeral test CA (`crypto/x509` + `credentials.NewTLS`)
-so no plaintext credentials stay on the wire.
+**Stretch.** Give `Status` `MarshalText` and `UnmarshalText` methods
+(built on `String` and `ParseStatus`) so it encodes as `"captured"` in
+JSON, and test the round trip through `encoding/json`. Or replace the
+hand-written `String` with one generated by `stringer -linecomment`, run
+through `go generate` as a module tool (`go get -tool`); check that the
+version it records builds with Go 1.26.
 
 ??? example "Today's tests"
 
-    === "breaker_test.go"
+    === "memstore_test.go"
 
         ```go
-        --8<-- "solutions/day09/internal/breaker/breaker_test.go"
+        --8<-- "solutions/day09/internal/ledger/memstore_test.go"
         ```
 
-    === "router_test.go"
+    === "status_test.go"
 
         ```go
-        --8<-- "solutions/day09/internal/acquirer/router_test.go"
+        --8<-- "solutions/day09/internal/payment/status_test.go"
         ```
 
-    === "risk/grpc_test.go"
+    === "payment_test.go"
 
         ```go
-        --8<-- "solutions/day09/internal/risk/grpc_test.go"
+        --8<-- "solutions/day09/internal/payment/payment_test.go"
         ```
 
-    === "obs/grpc_test.go"
+??? tip "Hint 1: let the compiler drive the refactor"
+    After the renames, add the `var _ Store = (*MemStore)(nil)` line
+    first. Every method with a missing `ctx` or a wrong result type shows
+    up as one precise compile error. A parameter you don't use yet can be
+    named `_`: `func (s *MemStore) Balance(_ context.Context, id AccountID)`.
 
-        ```go
-        --8<-- "solutions/day09/internal/obs/grpc_test.go"
-        ```
+??? tip "Hint 2: Totals"
+    One map, one loop. For each posting, compute `k := key(p)`; if `k`
+    isn't in the map yet, start from `money.New(0, p.Amount.Currency())`;
+    then `Add`. `money.Amount.Add` already returns a `*MismatchError`
+    (which matches `ErrCurrencyMismatch`) for a mixed group and
+    `ErrOverflow` on overflow, so return `nil, err` and let it through. In
+    `Post`, `Totals(e.Postings, func(p Posting) AccountID { return p.Account })`
+    gives each account's delta; add it to the current balance into a
+    `next` map before applying anything.
 
-??? tip "Hint 1: the atomic circuit breaker"
-    Keep `epoch := time.Now()` so `b.now()` is `int64(time.Since(b.epoch))`.
-    In `Allow`, `Open` checks `b.now()-b.openedAt.Load() < int64(b.openFor)`
-    and races `b.transition(Open, HalfOpen)` plus `b.probing.Store(true)`;
-    losers call `tryProbe()` (`state == HalfOpen && probing.CompareAndSwap(false, true)`).
-    In `Failure`, try `transition(HalfOpen, Open)` first (failed probe resets
-    `openedAt` and clears `probing`), then `failures.Add(1) >= threshold && transition(Closed, Open)`.
+??? tip "Hint 3: the table and the typed nil"
+    `map[Status][]Status` reads like the diagram, and `CanTransition` is a
+    linear scan of `transitions[from]` (a missing key gives a nil slice,
+    which is simply empty). `Transition` returns the literal `nil` on
+    success and `&TransitionError{From: from, To: to}` otherwise. `Is` is
+    one line: `return target == ErrInvalidTransition`.
 
-??? tip "Hint 2: client error classification"
-    In `acquirer.Client.classify`, switch on `status.Code(err)`: `Unavailable`
-    wraps `payment.ErrAcquirerUnavailable` and `err`; `DeadlineExceeded`,
-    `Canceled`, `Unknown` and `Internal` wrap `ErrOutcomeUnknown` and `err`;
-    everything else wraps only `err`. Two `%w` verbs let `errors.Is` match our
-    sentinel while `status.Code` still finds the gRPC status underneath.
-
-??? tip "Hint 3: router failover vs same-bank retry"
-    In `route`, if `pinned` is set, filter `r.Banks` to that bank alone. Loop
-    over `banks` calling `tryBank`: nil returns nil; `errors.Is(err, payment.ErrAcquirerUnavailable)`
-    continues to the next bank; anything else (`ErrOutcomeUnknown` or a
-    caller error) returns immediately. Inside `tryBank`, only `ErrOutcomeUnknown`
-    continues the retry loop (with `Backoff` and `ctx.Err()` check); caller
-    errors call `b.Breaker.Success()` and return at once.
-
-??? tip "Hint 4: metadata carrier and deadline injection"
-    `type mdCarrier metadata.MD` implements `Get`, `Set` and `Keys` for
-    OpenTelemetry's `TextMapCarrier`. In `ClientInterceptor`, apply
-    `context.WithTimeout(ctx, defaultTimeout)` when `_, ok := ctx.Deadline(); !ok`,
-    start the client span, copy `metadata.FromOutgoingContext(ctx)` with
-    `md.Copy()` before calling `Inject`, and attach it with
-    `metadata.NewOutgoingContext`.
+??? tip "Hint 4: Capture and Refund"
+    Check, check, then mutate. `Capture`: `Transition(p.Status,
+    StatusCaptured)`, then the amount against `p.Amount`, then set
+    `Captured` and move. `Refund`: compute
+    `left, err := p.Captured.Sub(p.Refunded)`; the target is `StatusRefunded` if `amount == left`, else
+    `StatusPartiallyRefunded`; check that transition, then the amount
+    against `left`, then add to `Refunded` and move. One `checkAmount(amount,
+    limit)` helper covers the currency, sign and limit checks for both.
 
 ??? success "Reference solution"
 
-    === "breaker.go"
+    === "ledger.go"
 
         ```go
-        --8<-- "solutions/day09/internal/breaker/breaker.go"
+        --8<-- "solutions/day09/internal/ledger/ledger.go"
         ```
 
-    === "client.go"
+    === "memstore.go"
 
         ```go
-        --8<-- "solutions/day09/internal/acquirer/client.go"
+        --8<-- "solutions/day09/internal/ledger/memstore.go"
         ```
 
-    === "router.go"
+    === "status.go"
 
         ```go
-        --8<-- "solutions/day09/internal/acquirer/router.go"
+        --8<-- "solutions/day09/internal/payment/status.go"
         ```
 
-    === "risk/grpc.go"
+    === "payment.go"
 
         ```go
-        --8<-- "solutions/day09/internal/risk/grpc.go"
-        ```
-
-    === "obs/grpc.go"
-
-        ```go
-        --8<-- "solutions/day09/internal/obs/grpc.go"
-        ```
-
-    === "problem.go"
-
-        ```go
-        --8<-- "solutions/day09/internal/httpapi/problem.go"
+        --8<-- "solutions/day09/internal/payment/payment.go"
         ```
 
 Commit when it's green:
 
 ```sh
-git add -A && git commit -m "Day 9: gRPC risk and acquirer services, breakers, retries, OTel"
+git add -A && git commit -m "Day 7: ledger.Store and the payment state machine"
 ```
 
 ---
 
-## S6 · Drill {#s6-drill}
+---
 
-20 minutes. Set the timer, answer out loud as if to an interviewer (aim
-for 3–4 minutes), then open the model answer and compare.
+## S3 · Finish and explain {#s3-finish-and-explain}
 
-> Your service calls two external dependencies: a fraud risk scorer and a
-> payment acquirer that authorizes cards. Why is it safe to hedge the risk
-> call across replicas, and why must you never hedge (or blindly fail over)
-> the card authorization?
+20 minutes.
+
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+
+> Explain the typed-nil error bug: why does a function that returns a nil
+> pointer as `error` produce a non-nil error, how is an interface laid out
+> in memory, and how do you prevent it?
 
 ??? note "Model answer"
-    **What's being tested.** Whether you distinguish read-only idempotent
-    calls from state-mutating calls that move money, and how that distinction
-    governs hedging, retries, failover and timeouts.
+    **What's being tested.** Whether you know what an interface value is at
+    run time, rather than treating `error` as a pointer, and whether you
+    have habits that keep the bug out of a codebase.
 
     **Senior-level outline.**
 
-    1. **Risk checks are read-only.** Calling two replicas with the same
-       payload computes the same score twice and changes nothing. After a
-       short hedge delay (around p95, say 50ms), sending a second request
-       cuts tail latency; the first response wins and `context` cancellation
-       aborts the loser. The only cost is extra CPU on the risk tier.
-    2. **Authorizations mutate external state.** Two acquirers don't share an
-       idempotency table, so hedging across `a1` and `a2` can charge the card
-       twice. Even hedging two requests to the same bank wastes bank capacity
-       and risks partial failure if the key wasn't already recorded.
-    3. **Split failures into "never ran" vs "unknown outcome".** Only an error
-       known to occur before leaving the client (connection refused, an open
-       circuit breaker, or our simulator's `Unavailable` contract) is safe to
-       fail over to `a2`.
-    4. **Timeout = unknown outcome.** A `DeadlineExceeded` or mid-flight drop
-       means `a1` may already have charged the card. Retry the **same** bank
-       (`a1`) with the **same** `Idempotency-Key` using exponential backoff
-       with full jitter, never `a2`. If retries exhaust, return `504` (`ErrOutcomeUnknown`)
-       and pin `a1` when the client retries (Day 11).
-    5. **Circuit breakers protect both sides.** A per-bank atomic breaker
-       stops sending fresh traffic to a failing bank (`closed->open->half-open`),
-       and caller errors (`InvalidArgument`) don't trip it.
-    6. **Deadlines end to end.** A client interceptor guarantees every RPC
-       carries a deadline (`grpc-timeout`), so retries and slow banks never
-       exceed the caller's budget.
+    1. **Layout.** An interface value is two words. A non-empty interface
+       (`iface`) holds an itab pointer (interface type, concrete type,
+       method pointers) and a data pointer. The empty interface (`eface`,
+       `any`) holds a type pointer and a data pointer. Itabs are built by
+       the compiler or, for dynamic conversions, by the runtime on first
+       use, and cached.
+    2. **`== nil` means both words are nil.** Converting a
+       `(*TransitionError)(nil)` to `error` sets the itab word to
+       `*TransitionError` and leaves the data word nil. The interface isn't
+       nil, so `err != nil` is true.
+    3. **The usual pattern.** `var err *MyErr; if bad { err = &MyErr{} };
+       return err`, or a helper declared to return `*MyErr` whose result is
+       passed on as `error`. Printing it often shows `<nil>`, which makes
+       the logs lie.
+    4. **Prevention.** Return the literal `nil` on success. Declare locals
+       and results as `error`, not as the concrete type. Keep concrete
+       error types out of function signatures; callers inspect them with
+       `errors.AsType[*MyErr](err)` (or `errors.As`).
+    5. **Detection.** Tests that compare the returned interface with `nil`
+       on the success path (today's `TestTransitionTable` does it for every
+       legal move). Static analysis catches some cases: staticcheck's
+       SA4023 flags a comparison with `nil` whose result is fixed because
+       the interface always holds a concrete type. And code review: a
+       function returning a named error pointer type is a smell.
 
     **Follow-ups to expect.**
 
-    - *"What if a retry storm hits a recovering bank?"* Exponential backoff
-      with full jitter spreads retries out, the breaker limits traffic to
-      one half-open probe per cooldown, and bounded `MaxAttempts` caps total
-      amplification.
-    - *"What if the client retries after your `504`?"* Store the chosen
-      acquirer with the idempotency record before or on unknown outcome and
-      pass `AuthRequest.Acquirer` on replay (Day 11) so the retry goes back
-      to `a1`, not `a2`.
-    - *"When does hedging hurt the risk service?"* When the tier is already
-      overloaded. A small hedge delay near p95 keeps extra load low, and you
-      disable hedging or trip a breaker if error rates climb.
-    - *"Does `bufconn` test real serialization and deadlines?"* Yes: it uses
-      the full gRPC HTTP/2 transport, protobuf codecs, interceptors and
-      `grpc-timeout` propagation, just over an in-memory pipe instead of TCP.
+    - *"What does an interface method call cost?"* An itab load and an
+      indirect call. It blocks inlining, and arguments tend to escape to
+      the heap because the callee is unknown. A non-pointer value boxed
+      into an interface may allocate.
+    - *"Can you compare two interfaces?"* Yes, by dynamic type and value,
+      but it panics at run time if the dynamic type isn't comparable.
+    - *"Can the compiler remove the indirection?"* With PGO (Go 1.21+), hot
+      interface calls can be devirtualized behind a type check.
+    - *"Is `any` laid out the same way?"* Two words as well, but the first
+      is a type pointer, not an itab, since there are no methods.
 
-    **C++ comparison worth saying.** In C++ you'd use `grpc::ClientContext`
-    deadlines and explicit channel management; in Go the deadline and trace
-    context travel inside `context.Context` across `errgroup`, interceptors
-    and RPCs uniformly, and lock-free `sync/atomic` CAS transitions keep the
-    breaker simple without worrying about `memory_order` tuning.
+    **C++ comparison worth saying.** It's like a `std::unique_ptr<Base>`
+    or a `std::any` that holds a typed null: the container isn't empty even
+    though the pointee is null. The difference is that Go builds this
+    state silently, every time a nil pointer is converted to an interface.
 
-    **Where it comes up.** This is the core of the 5-minute scatter-gather
-    [walkthrough](../interview/walkthrough.md) on the [interview checklist](../interview/index.md),
-    and the primary resilience story for fintech and platform teams such as
-    Money Forward, OneBullEx, Cybozu and LegalOn in
-    [target companies](../interview/companies.md).
+    **Where it comes up.** A staple of Go internals rounds and phone
+    screens, and on your [interview checklist](../interview/index.md).
+    Prepare it for the technical interviews on your
+    [company list](../interview/companies.md), such as Cybozu, HENNGE and
+    Mujin, whether or not it's asked in exactly this form.
 
 ---
 
 ## Wrap-up
 
-**Interview checklist items covered today:** the 5-minute scatter-gather
-walkthrough (bounded fan-out, hedging only on idempotent reads, circuit
-breaker on atomics, keyed retries with jitter) and OpenTelemetry trace
-propagation across services. See the
-[interview checklist](../interview/index.md).
+**Interview checklist items started today:** interface layout and typed nil
+(`iface` vs `eface`, itab dispatch, why a nil `*MyError` isn't a nil
+`error`). See the [interview checklist](../interview/index.md).
 
 **Further reading** (all free and official):
 
-- [Protocol Buffers documentation](https://protobuf.dev/) and
-  [Buf documentation](https://buf.build/docs/)
-- [gRPC Go docs](https://grpc.io/docs/languages/go/), and the gRPC guides on
-  [deadlines](https://grpc.io/docs/guides/deadlines/),
-  [status codes](https://grpc.io/docs/guides/status-codes/) and
-  [health checking](https://grpc.io/docs/guides/health-checking/)
-- [`google.golang.org/grpc` package docs](https://pkg.go.dev/google.golang.org/grpc)
-- [OpenTelemetry for Go](https://opentelemetry.io/docs/languages/go/)
-- [AWS Builders' Library: Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+- [Effective Go: interfaces](https://go.dev/doc/effective_go#interfaces)
+- [Go FAQ: why is my nil error value not equal to nil?](https://go.dev/doc/faq#nil_error)
+- [The laws of reflection](https://go.dev/blog/laws-of-reflection), on how
+  interface values pair a type with a value
+- [Tutorial: getting started with generics](https://go.dev/doc/tutorial/generics)
+- [Deconstructing type parameters](https://go.dev/blog/deconstructing-type-parameters)
+- [Generic interfaces](https://go.dev/blog/generic-interfaces)
+- [Go 1.26 release notes](https://go.dev/doc/go1.26), including
+  self-referential constraints
 
-**New rows for the [C++ → Go reference](../reference/index.md):**
-`protoc` + `grpc::Service` → `buf` + `go tool protoc-gen-go` / `protoc-gen-go-grpc`
-with embedded `Unimplemented*Server`; `grpc::Channel` → `*grpc.ClientConn` from
-`grpc.NewClient`; `ClientContext::set_deadline` → `context.WithTimeout` (sent
-as `grpc-timeout`); gRPC interceptors → `UnaryClientInterceptor` /
-`UnaryServerInterceptor`.
+**New rows for the [C++ → Go reference](../reference/index.md):** virtual
+functions → interfaces; concepts → constraints; templates → generics
+(GC-shape stenciling); inheritance → embedding; `std::variant` → a sealed
+interface and a type switch.

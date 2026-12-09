@@ -14,8 +14,8 @@ support.
 
 ## Language, spec and style
 
-Days [1](../course/day-01.md), [2](../course/day-02.md) and
-[3](../course/day-03.md).
+Days [1](../course/day-01.md), [4](../course/day-04.md) and
+[7](../course/day-07.md).
 
 - [The Go Programming Language Specification](https://go.dev/ref/spec). Short
   for a language spec, and the final word on conversions, method sets and
@@ -64,7 +64,7 @@ Day [1](../course/day-01.md), and whenever a version question comes up.
 
 ## Runtime, memory and performance
 
-Days [4](../course/day-04.md) and [14](../course/day-14.md).
+Days [10](../course/day-10.md) and [41](../course/day-41.md).
 
 - ★ [A guide to the Go garbage collector](https://go.dev/doc/gc-guide). Pacing,
   `GOGC`, `GOMEMLIMIT`, with interactive graphs. Read it twice.
@@ -92,8 +92,8 @@ Days [4](../course/day-04.md) and [14](../course/day-14.md).
 
 ## Concurrency
 
-Days [5](../course/day-05.md), [6](../course/day-06.md) and
-[7](../course/day-07.md).
+Days [13](../course/day-13.md), [16](../course/day-16.md) and
+[19](../course/day-19.md).
 
 - ★ [The Go memory model](https://go.dev/ref/mem). Happens-before, what
   synchronizes with what, and why atomics are sequentially consistent.
@@ -114,7 +114,7 @@ Days [5](../course/day-05.md), [6](../course/day-06.md) and
 
 ## Services: HTTP, gRPC, resilience and observability
 
-Days [8](../course/day-08.md) and [9](../course/day-09.md).
+Days [22](../course/day-22.md) and [25](../course/day-25.md).
 
 - [Go blog: routing enhancements](https://go.dev/blog/routing-enhancements),
   the Go 1.22 `ServeMux` patterns.
@@ -136,7 +136,7 @@ Days [8](../course/day-08.md) and [9](../course/day-09.md).
 
 ## Data: Postgres, Redis and test containers
 
-Days [10](../course/day-10.md) and [11](../course/day-11.md).
+Days [28](../course/day-28.md) and [32](../course/day-32.md).
 
 - PostgreSQL:
   [transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html),
@@ -152,10 +152,10 @@ Days [10](../course/day-10.md) and [11](../course/day-11.md).
 
 ## Idempotency and events
 
-Days [11](../course/day-11.md) and [12](../course/day-12.md).
+Days [32](../course/day-32.md) and [35](../course/day-35.md).
 
 - ★ [Brandur Leach: implementing Stripe-like idempotency keys in Postgres](https://brandur.org/idempotency-keys).
-  Recovery points, atomic phases and the schema; Day 11 follows it.
+  Recovery points, atomic phases and the schema; Day 32 follows it.
 - [IETF draft: the Idempotency-Key HTTP header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
   and [Stripe: designing robust APIs with idempotency](https://stripe.com/blog/idempotency).
 - [Transactional outbox pattern](https://microservices.io/patterns/data/transactional-outbox.html).
@@ -165,7 +165,7 @@ Days [11](../course/day-11.md) and [12](../course/day-12.md).
 
 ## Production and Kubernetes
 
-Days [13](../course/day-13.md) and [14](../course/day-14.md).
+Days [38](../course/day-38.md) and [41](../course/day-41.md).
 
 - [Go blog: container-aware GOMAXPROCS](https://go.dev/blog/container-aware-gomaxprocs),
   the Go 1.25 change that retires `automaxprocs`.
@@ -180,13 +180,13 @@ and the examples before the day that introduces each one.
 
 | Module | Used for | Day |
 |---|---|---|
-| [`golang.org/x/sync`](https://pkg.go.dev/golang.org/x/sync) | `errgroup`, `singleflight` | [6](../course/day-06.md), [7](../course/day-07.md) |
-| [`go.uber.org/goleak`](https://pkg.go.dev/go.uber.org/goleak) | Goroutine leak checks in tests | [6](../course/day-06.md) |
-| [`github.com/google/uuid`](https://pkg.go.dev/github.com/google/uuid) | Time-ordered UUIDv7 resource IDs | [8](../course/day-08.md) |
-| [`github.com/prometheus/client_golang`](https://pkg.go.dev/github.com/prometheus/client_golang) | RED metrics | [8](../course/day-08.md) |
-| [`google.golang.org/grpc`](https://pkg.go.dev/google.golang.org/grpc) | gRPC clients, servers, interceptors | [9](../course/day-09.md) |
-| [`google.golang.org/protobuf`](https://pkg.go.dev/google.golang.org/protobuf) | Generated message types | [9](../course/day-09.md) |
-| [`go.opentelemetry.io/otel`](https://pkg.go.dev/go.opentelemetry.io/otel) | Tracing | [9](../course/day-09.md) |
-| [`github.com/jackc/pgx/v5`](https://pkg.go.dev/github.com/jackc/pgx/v5) | Postgres driver and `pgxpool` | [10](../course/day-10.md) |
-| [`github.com/testcontainers/testcontainers-go`](https://pkg.go.dev/github.com/testcontainers/testcontainers-go) | Throwaway Postgres and Redis in tests | [10](../course/day-10.md) |
-| [`github.com/redis/go-redis/v9`](https://pkg.go.dev/github.com/redis/go-redis/v9) | Cache-aside, rate limits | [11](../course/day-11.md) |
+| [`golang.org/x/sync`](https://pkg.go.dev/golang.org/x/sync) | `errgroup`, `singleflight` | [16](../course/day-16.md), [19](../course/day-19.md) |
+| [`go.uber.org/goleak`](https://pkg.go.dev/go.uber.org/goleak) | Goroutine leak checks in tests | [16](../course/day-16.md) |
+| [`github.com/google/uuid`](https://pkg.go.dev/github.com/google/uuid) | Time-ordered UUIDv7 resource IDs | [22](../course/day-22.md) |
+| [`github.com/prometheus/client_golang`](https://pkg.go.dev/github.com/prometheus/client_golang) | RED metrics | [22](../course/day-22.md) |
+| [`google.golang.org/grpc`](https://pkg.go.dev/google.golang.org/grpc) | gRPC clients, servers, interceptors | [25](../course/day-25.md) |
+| [`google.golang.org/protobuf`](https://pkg.go.dev/google.golang.org/protobuf) | Generated message types | [25](../course/day-25.md) |
+| [`go.opentelemetry.io/otel`](https://pkg.go.dev/go.opentelemetry.io/otel) | Tracing | [25](../course/day-25.md) |
+| [`github.com/jackc/pgx/v5`](https://pkg.go.dev/github.com/jackc/pgx/v5) | Postgres driver and `pgxpool` | [28](../course/day-28.md) |
+| [`github.com/testcontainers/testcontainers-go`](https://pkg.go.dev/github.com/testcontainers/testcontainers-go) | Throwaway Postgres and Redis in tests | [28](../course/day-28.md) |
+| [`github.com/redis/go-redis/v9`](https://pkg.go.dev/github.com/redis/go-redis/v9) | Cache-aside, rate limits | [32](../course/day-32.md) |

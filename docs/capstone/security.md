@@ -41,22 +41,22 @@ Input is bounded
     load.
 
 Fault injection can't ship by accident
-:   The Day 14 chaos hooks only compile under the `chaos` build tag.
+:   The Day 41 chaos hooks only compile under the `chaos` build tag.
 
 Containers run unprivileged
-:   The Day 14 image is distroless, static and non-root, with a read-only root
+:   The Day 41 image is distroless, static and non-root, with a read-only root
     filesystem in the pod spec.
 
 ## Deliberate simplifications
 
 The simulators are unauthenticated
 :   `cmd/sim` stands in for banks and risk vendors on localhost. Real
-    acquirer links use mTLS at minimum; Day 9 has an optional stretch that adds
+    acquirer links use mTLS at minimum; Day 25 has an optional stretch that adds
     it with a test certificate authority.
 
 Secrets come from flags and environment variables
 :   Fine for local runs. In production they'd come from a secret manager and
-    be rotated; the Day 14 manifests show where a Kubernetes Secret plugs in.
+    be rotated; the Day 41 manifests show where a Kubernetes Secret plugs in.
 
 Logs aren't scrubbed by a central filter
 :   The code avoids logging secrets, keys and request bodies at the call

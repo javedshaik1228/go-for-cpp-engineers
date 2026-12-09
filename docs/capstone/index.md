@@ -79,7 +79,7 @@ flowchart LR
 ```
 
 Two calls that look alike are handled very differently, and that difference is
-a favorite interview topic (Day 9):
+a favorite interview topic (Day 25):
 
 - **Risk checks** are reads. `payd` fans out to every checker with a deadline,
   caps concurrency, and hedges slow ones: a second request to another replica
@@ -103,7 +103,7 @@ stateDiagram-v2
   PartiallyRefunded --> Refunded
 ```
 
-Day 3 encodes this as a transition table, so an illegal move like
+Day 7 encodes this as a transition table, so an illegal move like
 `Refunded → Captured` is a typed error instead of a silent corruption.
 
 ## Packages and when they appear
@@ -114,37 +114,37 @@ sync script rewrites it).
 | Package | Day | Responsibility |
 |---|---|---|
 | `internal/money` | 1 | `Amount` as int64 minor units plus ISO 4217 currency; overflow-checked math |
-| `internal/ledger` | 2–5 | Accounts, entries, postings, balances, history iterator; `Store` interface and in-memory store (made concurrency-safe on Day 5) |
-| `internal/payment` | 3, 8 | Status and transition table (Day 3); `Service` orchestration (Day 8) |
-| `internal/risk` | 5–6, 9 | Checker interface, fan-out engine with deadlines and hedging; gRPC adapter on Day 9 |
-| `internal/workpool` | 6 | Generic bounded worker pool, reused by webhooks |
-| `internal/cache` | 7 | Generic LRU + TTL cache with a singleflight loader |
-| `internal/merchant` | 7 | Merchant directory: hashed API keys, webhook secrets, settings |
-| `internal/ratelimit` | 8 | Per-merchant token bucket (Redis GCRA as Day 11 stretch) |
-| `internal/httpapi` | 8 | Routes, JSON, problem responses, middleware |
-| `internal/obs` | 8–9 | slog setup, Prometheus metrics, OpenTelemetry tracing |
-| `cmd/payd` | 8 | The service binary and its admin server |
-| `proto/risk/v1`, `proto/acquirer/v1` | 9 | Protobuf APIs and generated code |
-| `internal/breaker` | 9 | Circuit breaker on atomics |
-| `internal/acquirer` | 9 | Bank routing with backoff, jitter and keyed retries |
-| `cmd/sim` | 9, 13 | Risk and acquirer simulators; webhook sink |
-| `migrations/`, `internal/pgstore` | 10 | Schema and the Postgres store on pgxpool |
-| `internal/storetest`, `internal/testdb` | 10 | Store conformance suite; Postgres for tests (env var or testcontainers) |
-| `internal/idempotency` | 11 | Keys, request fingerprints, recovery points |
-| `internal/testredis` | 11 | Redis for tests |
-| `internal/outbox`, `internal/broker` | 12 | Outbox relay; partitioned in-memory broker with consumer groups |
-| `internal/webhook` | 12–13 | Delivery jobs, signing, dispatcher with retries and DLQ |
-| `internal/app` | 13 | Startup order and graceful shutdown |
-| `internal/memlimit`, `internal/chaos` | 14 | cgroup-aware `GOMEMLIMIT`; fault injection behind a build tag |
+| `internal/ledger` | 4–15 | Accounts, entries, postings, balances, history iterator; `Store` interface and in-memory store (made concurrency-safe on Day 13) |
+| `internal/payment` | 7, 22 | Status and transition table (Day 7); `Service` orchestration (Day 22) |
+| `internal/risk` | 13–18, 25 | Checker interface, fan-out engine with deadlines and hedging; gRPC adapter on Day 25 |
+| `internal/workpool` | 16 | Generic bounded worker pool, reused by webhooks |
+| `internal/cache` | 19 | Generic LRU + TTL cache with a singleflight loader |
+| `internal/merchant` | 19 | Merchant directory: hashed API keys, webhook secrets, settings |
+| `internal/ratelimit` | 22 | Per-merchant token bucket (Redis GCRA as Day 32 stretch) |
+| `internal/httpapi` | 22 | Routes, JSON, problem responses, middleware |
+| `internal/obs` | 22–27 | slog setup, Prometheus metrics, OpenTelemetry tracing |
+| `cmd/payd` | 22 | The service binary and its admin server |
+| `proto/risk/v1`, `proto/acquirer/v1` | 25 | Protobuf APIs and generated code |
+| `internal/breaker` | 25 | Circuit breaker on atomics |
+| `internal/acquirer` | 25 | Bank routing with backoff, jitter and keyed retries |
+| `cmd/sim` | 25, 38 | Risk and acquirer simulators; webhook sink |
+| `migrations/`, `internal/pgstore` | 28 | Schema and the Postgres store on pgxpool |
+| `internal/storetest`, `internal/testdb` | 28 | Store conformance suite; Postgres for tests (env var or testcontainers) |
+| `internal/idempotency` | 32 | Keys, request fingerprints, recovery points |
+| `internal/testredis` | 32 | Redis for tests |
+| `internal/outbox`, `internal/broker` | 35 | Outbox relay; partitioned in-memory broker with consumer groups |
+| `internal/webhook` | 35–40 | Delivery jobs, signing, dispatcher with retries and DLQ |
+| `internal/app` | 38 | Startup order and graceful shutdown |
+| `internal/memlimit`, `internal/chaos` | 41 | cgroup-aware `GOMEMLIMIT`; fault injection behind a build tag |
 
 Amounts in tests use JPY (no minor unit), INR, SAR, AED and USD (two decimal
 places), matching the regions of the companies on your list.
 
 ## Running it
 
-From Day 8 on, `go run ./cmd/payd` starts the service with in-process fakes
-for banks and risk checks; from Day 9 the simulators run as their own
-processes, and from Day 10 Postgres and Redis come from `make deps-up`. Each
+From Day 22 on, `go run ./cmd/payd` starts the service with in-process fakes
+for banks and risk checks; from Day 25 the simulators run as their own
+processes, and from Day 28 Postgres and Redis come from `make deps-up`. Each
 day page has the exact commands for that day's demo.
 
 Next: the [API](api.md) and the [security notes](security.md).

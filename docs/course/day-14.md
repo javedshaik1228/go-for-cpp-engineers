@@ -1,493 +1,221 @@
-# Day 14 · Production and war stories
+# Day 14 · G, M and P
 
-Yesterday `payd` gained leased webhook delivery and ordered shutdown. Today
-you pack the service into a minimal non-root container image that respects
-Linux cgroup CPU and memory limits, gate runtime fault injection safely behind a
-`chaos` build tag, run a load generator against three profiling and flight
-recorder incident labs, and assemble everything into the five-minute
-architecture walkthrough.
+Today you define the risk checker's types, and look underneath goroutines at the scheduler: the G, M and P that replace your thread pools, and what happens when a goroutine blocks.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Concepts](#s1-concepts) | Container-aware `GOMAXPROCS` (Go 1.25+), cgroup `memory.max` -> `GOMEMLIMIT`, distroless non-root images, `//go:build chaos`, `runtime/trace.FlightRecorder` |
-| S2 | [Internals and gotchas](#s2-internals-and-gotchas) | Soft vs hard memory limits, why admin `:9090` stays off the Service, compile-time dead-code elimination, rolling trace windows |
-| S3 | [Build: cgroup memlimit, chaos tags, and flight recorder](#s3-cgroup-memlimit-chaos-tags-and-flight-recorder) | `internal/memlimit`, `internal/chaos`, `obs.TailWatcher` |
-| S4 | [Build: load generator and three incident labs](#s4-load-generator-and-three-incident-labs) | `cmd/load`, pprof goroutine/heap labs, `FlightRecorder` tail-spike lab |
-| S5 | [Build: Containerfile and Kubernetes manifests](#s5-containerfile-and-kubernetes-manifests) | Multi-stage `Containerfile`, `deploy/payd-pod.yaml`, `deploy/k8s/` |
-| S6 | [Drill](#s6-drill) | The 5-minute `payd` walkthrough |
+| S1 | [Learn](#s1-learn) | G, M and P; Three ways to block; Preemption and sysmon |
+| S2 | [Build](#s2-build) | Risk types |
+| S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` and `go test -tags=chaos -race
-./...` are green, default builds omit all fault injection code, `payd` reads
-cgroup v2 `memory.max` to configure `debug.SetMemoryLimit`, and you can
-diagnose goroutine leaks, allocation spikes, and rare tail latency using
-`pprof` and `runtime/trace.FlightRecorder`.
-
-| C++ you know | Go you'll use today |
-|---|---|
-| `jemalloc` arena / RSS budget | `debug.SetMemoryLimit` set to 90% of cgroup v2 `/sys/fs/cgroup/memory.max` |
-| `#ifdef ENABLE_FAULT_INJECTION` | Build tags: `//go:build chaos` (`chaos.go`) vs `//go:build !chaos` (`noop.go`) |
-| `perf` + always-on LTTng ring buffer | `net/http/pprof` + Go 1.25+ `runtime/trace.FlightRecorder` |
-| Static glibc/musl binary in scratch container | `CGO_ENABLED=0` multi-stage build onto `gcr.io/distroless/static-debian12:nonroot` |
+**By the end of today** the risk types are defined and green, and you can draw G, M and P and say what each one is.
 
 ---
 
-## S1 · Concepts {#s1-concepts}
+## S1 · Learn {#s1-learn}
 
-20 minutes. Read carefully; production defaults catch real teams off guard.
+20 minutes. Read, and run the snippets that look surprising.
 
-### Container CPU and memory limits
+### G, M and P
 
-<div class="illo" data-illo="cpu-limits"></div>
+<div class="illo" data-illo="gmp"></div>
 
-<div class="illo" data-illo="memlimit"></div>
-
-A container gives your service a CPU budget per period and a hard memory
-ceiling. Go 1.25 sizes `GOMAXPROCS` from the CPU limit; `GOMEMLIMIT` tells
-the collector about the memory one.
+The scheduler runs many goroutines (G) on a few OS threads (M). A thread runs
+Go code only while it holds a P, a scheduling context with its own queue of
+runnable goroutines. `GOMAXPROCS` is the number of Ps.
 
 ??? info "What's happening"
-    Running a binary inside a 1-vCPU / 256 MiB pod on a 64-core host used to bite
-    Go services in two ways:
+    The scheduler multiplexes many Gs onto a few Ms through Ps:
 
-    1. **CPU throttling and scheduler thrash (`GOMAXPROCS`).** Prior to Go 1.25,
-       the runtime inspected host core count instead of container CPU quotas,
-       spinning up 64 OS threads and runnable queues inside a 1-core cgroup.
-       Starting in **Go 1.25**, the Go runtime reads cgroup v1/v2 CPU bandwidth
-       limits natively at startup and periodically updates `GOMAXPROCS` when quotas
-       change dynamically (no third-party `automaxprocs` library required).
-    2. **Container OOMKills (`GOMEMLIMIT`).** By default Go targets 100% heap
-       growth (`GOGC=100`) without knowing how close RSS is to the container limit,
-       so the Linux OOM-killer can `SIGKILL` the pod during a burst. Setting
-       `debug.SetMemoryLimit` to **90%** of cgroup v2 `memory.max` gives the GC
-       a soft budget so collection ramps up proactively while leaving 10% headroom
-       for goroutine stacks, page cache, and runtime metadata.
+    - **G** is a goroutine: a stack, saved registers and a status.
+    - **M** ("machine") is an OS thread. It runs Go code only while it holds a P.
+    - **P** ("processor") is a scheduling context. Each P owns a local run
+      queue of up to 256 runnable Gs, a `runnext` slot for the G it should run
+      next, and per-P caches such as the allocator's `mcache`, so most
+      scheduling and small allocations take no global lock.
 
-### Fault injection behind a build tag
+    `GOMAXPROCS` is the number of Ps, so it caps how many goroutines execute Go
+    code at the same instant. It defaults to the number of CPUs the process may
+    use, and since Go 1.25 it follows the container's CPU limit on Linux (Day 41).
+    It does **not** cap threads: an M stuck in a long system call hands its P to
+    another M (S2).
 
-Shipping runtime chaos switches in production images creates an availability
-risk if an admin endpoint is ever exposed or misconfigured. Putting the real
-implementation in `internal/chaos/chaos.go` (`//go:build chaos`) and an empty
-stub with `const Enabled = false` in `internal/chaos/noop.go` (`//go:build
-!chaos`) guarantees default builds (`go build ./cmd/payd`) eliminate every
-chaos hook and route at compile time.
-
-### Distroless non-root containers and network separation
-
-Multi-stage `Containerfile` compiles `payd` statically with `CGO_ENABLED=0`
-inside `docker.io/library/golang:1.26.11`, then copies the single binary onto
-`gcr.io/distroless/static-debian12:nonroot` (no shell, no `apt`, runs as UID
-65532 `nonroot`). In `deploy/k8s/`, the Deployment sets
-`readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, and drops
-`ALL` Linux capabilities.
-
-Notice `deploy/k8s/service.yaml` exposes **only** port `80 -> 8080`. Port
-`9090` stays bound to `127.0.0.1` inside the pod so `/debug/pprof/`,
-`/metrics`, `/livez`, and `/readyz` stay isolated from cluster ingress while
-kubelet probes still reach them locally.
-
-### Continuous flight recording vs always-on tracing
-
-Full execution traces (`go tool trace`) show exact goroutine wakeups, GC
-pauses, network waits, and scheduler runqueues, but keeping `trace.Start`
-writing to disk continuously in production adds I/O bloat and megabytes per
-second of trace noise. Introduced in Go 1.25, `runtime/trace.FlightRecorder`
-keeps an in-memory circular buffer bounded by `MinAge` and `MaxBytes`. When
-latency crosses a threshold, calling `WriteTo` snapshots just the last few
-seconds leading up to the anomaly.
-
----
-
-## S2 · Internals and gotchas {#s2-internals-and-gotchas}
-
-20 minutes. Small details that separate green builds from production incidents.
-
-### `GOMEMLIMIT` is a soft target, not a hard cap
-
-`debug.SetMemoryLimit` tells the garbage collector to trigger cycles earlier
-to keep total Go runtime memory under budget. It will not rescue a true memory
-leak (every object still reachable stays pinned), and the runtime throttles GC
-CPU fraction internally so an impossible limit cannot thrash at 100% GC with
-zero forward progress. Always keep heap limits aligned with live-set sizing in
-Kubernetes (`requests` / `limits`).
-
-### Missing cgroup files and `"max"` containers
-
-Not every environment mounts `/sys/fs/cgroup/memory.max` with an integer
-byte count: laptops running natively on macOS or Windows don't have the file,
-and unlimited containers contain `"max"`. `memlimit.ApplyFromFile` treats both
-`os.IsNotExist` and `"max"` as clean no-ops returning `(0, false, nil)`, and
-unit tests must restore the prior limit (`prev := debug.SetMemoryLimit(-1)`)
-via `t.Cleanup`.
-
-### Untyped float constants vs runtime conversion
-
-In Go, constant `float64(536870912) * 0.9` equals `483183820.8`, which the
-compiler rejects in a direct `int64(...)` constant conversion because the
-product has a fractional part. Keeping `rawBytes` runtime or computing integer
-fractions avoids compile failures in unit tests while production uses
-`int64(float64(bytes) * fraction)` cleanly.
-
-!!! example "Try it: exact constants, inexact floats"
-    Why the constant expression doesn't compile and the runtime one does.
-    Press **Run**, or **Edit** to change it first.
-
-    ```go title="examples/tryit/day14-constants/main.go"
-    --8<-- "examples/tryit/day14-constants/main.go"
+    ```mermaid
+    flowchart LR
+      GRQ[("global run queue")]
+      subgraph P0["P0"]
+        RN0["runnext"] --- LRQ0[("local run queue, up to 256 Gs")]
+      end
+      subgraph P1["P1"]
+        RN1["runnext"] --- LRQ1[("local run queue")]
+      end
+      M0["M0: OS thread"] -->|"runs Gs from"| P0
+      M1["M1: OS thread"] -->|"runs Gs from"| P1
+      M2["M2: in a syscall, no P"]
+      P1 -.->|"idle: steals half"| LRQ0
+      GRQ -.->|"checked periodically"| P0
     ```
 
-### Checking which files actually compiled
+    When an M needs its next G, `findRunnable` in `runtime/proc.go` looks, in
+    order, at:
 
-Whenever a package splits code behind `//go:build` constraints, verify what
-each build compiles instead of trusting assumptions:
+    1. `runnext`, then the local queue. A G created by `go` or woken by a
+       channel operation usually goes into `runnext`, so it runs next on the same
+       P with warm caches.
+    2. The global queue. Every 61st scheduling tick it's checked first, so it
+       can't starve.
+    3. The netpoller, for goroutines whose network I/O is ready (S2).
+    4. Other Ps: an idle P picks victims at random and steals half of a local
+       queue. This is **work stealing**.
+
+    When a local queue overflows, half of it moves to the global queue. When
+    there's nothing to run anywhere, the M spins briefly and then sleeps.
+
+### Three ways to block
+
+| The goroutine waits on | Its thread (M) | Its P | Who wakes it |
+|---|---|---|---|
+| A channel, a mutex, `time.Sleep`, `select` | Runs other Gs | Stays with the M | The goroutine on the other side, or a timer |
+| A blocking system call: file I/O, most cgo calls | Blocked in the kernel with the G | Handed to another M if the call lingers | The call returning; then the G needs a P again |
+| A network read with no data | Runs other Gs | Stays with the M | The netpoller (epoll, kqueue, IOCP) |
+
+**Parking in user space.** For channels, mutexes and timers the runtime
+takes the G off its M (`gopark`), records who can wake it, and the M runs
+the next G from its P. No system call and no kernel context switch.
+
+**A blocking system call.** Reading a regular file, `fsync`, or calling
+into C: the M has to enter the kernel and stays there with its G. On the
+way in, the runtime marks the P "in syscall" but leaves it attached, betting
+that the call is short; if it is, the M just carries on. If the call
+lingers, sysmon (below) retakes the P and hands it to another M, waking an
+idle thread or starting a new one, so the other goroutines on that P keep
+running. When the call returns, the G needs a P again. The M tries to get
+one, and if none is free it puts the G on the global run queue and goes
+idle.
+
+So thread count can exceed `GOMAXPROCS`. Eight Ps and 200 goroutines stuck
+in slow disk reads means more than 200 threads. The default cap is 10,000
+threads (`runtime/debug.SetMaxThreads`); past it the program crashes.
+
+**A network read with no data.** The runtime puts every socket in
+non-blocking mode. When `conn.Read` would block (`EAGAIN`), the G parks on
+the **netpoller**, the runtime's wrapper around epoll on Linux, kqueue on
+macOS and the BSDs, and IOCP on Windows. The M goes back to running other
+Gs, and no thread waits on that socket. An M looking for work polls the
+netpoller without blocking, an M with nothing at all to do may block in it,
+and sysmon polls it if nobody has for 10 ms. When data arrives, the G
+becomes runnable, lands on a run queue, and its `Read` retries and returns
+the bytes.
+
+=== "C++"
+
+    ```cpp
+    // Boost.Asio with C++20 coroutines: efficient, but async all the way down.
+    asio::awaitable<void> session(tcp::socket s) {
+        char buf[4096];
+        for (;;) {
+            std::size_t n = co_await s.async_read_some(asio::buffer(buf), asio::use_awaitable);
+            co_await asio::async_write(s, asio::buffer(buf, n), asio::use_awaitable);
+        }
+    }
+    ```
+
+=== "Go"
+
+    ```go
+    // Straight-line blocking code; the runtime runs the epoll loop for you.
+    func session(c net.Conn) {
+        defer c.Close()
+        buf := make([]byte, 4096)
+        for {
+            n, err := c.Read(buf) // parks this goroutine on the netpoller, not the thread
+            if err != nil {
+                return
+            }
+            if _, err := c.Write(buf[:n]); err != nil {
+                return
+            }
+        }
+    }
+    // for { c, err := ln.Accept(); ...; go session(c) }
+    ```
+
+!!! warning "C++ instinct"
+    Don't build an event loop, or a goroutine pool, to save threads on I/O.
+    One goroutine per connection, written as blocking code, is the idiom, and
+    100,000 idle connections are 100,000 parked goroutines with no threads
+    behind them. Bound concurrency where it costs something, such as CPU or a
+    downstream's capacity (Day 16), not where the work is just waiting.
+
+!!! info "Internals"
+    Regular files aren't pollable on Linux (epoll rejects them), so
+    `os.File.Read` on a disk file is a real blocking syscall that ties up an
+    M. Pipes and sockets go through the netpoller. A cgo call also holds its
+    M for the whole call, which is why a C library that blocks can make a Go
+    program's thread count climb.
+
+### Preemption and sysmon
+
+Go preempts goroutines in two ways:
+
+- **Cooperatively, at function prologues.** The stack check from S1 doubles
+  as a preemption point. To ask a G to yield, the runtime poisons its stack
+  guard, and the next function call drops into the scheduler.
+- **Asynchronously, since Go 1.14.** A G that has run for more than 10 ms
+  gets a signal (`SIGURG` on Unix) sent to its thread. If the G stopped at
+  an instruction that's safe for the GC, the handler switches it out;
+  otherwise the runtime tries again later.
+
+Before 1.14, a loop without function calls, such as summing a huge slice,
+never reached a preemption point. It could starve the other goroutines on
+its P and hold up every stop-the-world GC phase until it finished.
+
+**sysmon** is a runtime thread that runs without a P, waking every 20 µs to
+10 ms (it backs off when there's nothing to do). It retakes Ps from Ms stuck
+in system calls, preempts Gs that have run for more than 10 ms, polls the
+network if nobody has for 10 ms, and starts a GC if none has run for two
+minutes.
+
+---
+
+## S2 · Build {#s2-build}
+
+20 minutes.
+
+You synced the tests for this stretch on [Day 13](day-13.md#s2-build). If Day 13 isn't green yet, finish it first.
+
+### Risk types {#s4-risk-types}
+
+Write `internal/risk/risk.go`: the package comment, `Request`, `Signal`,
+`Checker`, `Func` and `Static`. `Func` returns an unexported struct that
+holds the name and the function, because a bare function type, the
+`http.HandlerFunc` trick, has nowhere to keep the name. `Static.Check` waits
+with `time.NewTimer` and a `select` on `ctx.Done()`, and stops the timer on
+the way out.
+
+The test file also needs `Engine`, so stub it to compile: `Decision`,
+`Engine`, and an `Evaluate` that returns `Decision{}, nil`. Then:
 
 ```sh
-go list -f '{{.GoFiles}}' ./internal/chaos             # [noop.go]
-go list -tags=chaos -f '{{.GoFiles}}' ./internal/chaos # [chaos.go]
+go test -run Static ./internal/risk
 ```
 
 ---
 
-## S3–S5 · Build {#s3-s5-build}
+## S3 · Finish and explain {#s3-finish-and-explain}
 
-About 60 minutes across implementation, the three incident labs, and
-container/Kubernetes manifests.
+20 minutes.
 
-### Start
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
 
-```sh
-cd ~/code/payd
-course sync 14 . cmd/load cmd/payd deploy Containerfile
-go test ./...
-```
-
-Synced in full today: `cmd/load`, `cmd/payd`, `deploy/` (`payd-pod.yaml`,
-`dev-deps.yaml`, `k8s/`), and `Containerfile`. If Day 13 isn't finished,
-`course checkpoint 13 .` restores Day 13 cleanly.
-
-### The API to implement
-
-```go
-// internal/memlimit
-const (
-    DefaultCgroupPath = "/sys/fs/cgroup/memory.max"
-    DefaultFraction   = 0.9
-)
-func Apply(fraction float64) (limit int64, applied bool, err error)
-func ApplyFromFile(path string, fraction float64) (int64, bool, error)
-
-// internal/chaos
-// Built only with -tags=chaos (chaos.go); default (!chaos) builds use noop.go.
-const Enabled bool
-var ErrInjected error
-type Injector struct{ /* ... */ }
-func New() *Injector
-func (i *Injector) RegisterRoutes(mux *http.ServeMux)
-func (i *Injector) Inject(ctx context.Context, point string) error
-
-// internal/obs (addition)
-type TailWatcher struct{ /* ... */ }
-func NewTailWatcher(minAge time.Duration, maxBytes uint64, threshold time.Duration) *TailWatcher
-func (tw *TailWatcher) Start() error
-func (tw *TailWatcher) Stop()
-func (tw *TailWatcher) Enabled() bool
-func (tw *TailWatcher) RecordDuration(elapsed time.Duration, w io.Writer) (bool, error)
-```
-
-Rules the tests check:
-
-- **`memlimit`.** Missing file and `"max"` return `(0, false, nil)`. A valid
-  numeric `536870912` sets 90% (`483183820`) via `debug.SetMemoryLimit`. Invalid
-  file content or fraction > 1 returns an error.
-- **`chaos` (both tags).** Without `-tags=chaos`, `chaos.Enabled == false` and
-  `Inject` is a nil-safe no-op. With `-tags=chaos`, `chaos.Enabled == true`,
-  `POST /debug/chaos` configures latency/errors/hold goroutines/allocations,
-  canceled contexts abort delays immediately, `DELETE /debug/chaos` clears
-  faults, and short held goroutines exit with zero leaks (`goleak`).
-- **`obs.TailWatcher`.** Starts `trace.FlightRecorder`, ignores durations under
-  `threshold`, writes one valid Go execution trace (`"go 1."` prefix) when a
-  slow duration occurs, and skips duplicate writes in the same capture state.
-- **`cmd/load`.** Concurrent POST workers attach unique `Idempotency-Key`
-  headers and compute exact HTTP status totals plus monotonic `p50 <= p95 <=
-  p99 <= max` latency summaries.
-
-### S3 · Cgroup memlimit, chaos tags, and flight recorder {#s3-cgroup-memlimit-chaos-tags-and-flight-recorder}
-
-Write `internal/memlimit/memlimit.go`, `internal/chaos/{noop,chaos}.go`, and
-`internal/obs/flight.go`, and verify both default and `chaos` builds:
-
-```sh
-go test -race ./internal/memlimit ./internal/chaos ./internal/obs
-go test -tags=chaos -race ./internal/chaos ./cmd/payd
-```
-
-### S4 · Load generator and three incident labs {#s4-load-generator-and-three-incident-labs}
-
-Build `cmd/load` and run `payd` with `-tags=chaos` in a local terminal against
-`127.0.0.1:9090` to practice all three production incident labs:
-
-```sh
-# terminal 1: run chaos-enabled payd (only for local lab use)
-go run -tags=chaos ./cmd/payd
-
-# terminal 2: baseline load
-go run ./cmd/load -workers 8 -duration 5s
-```
-
-1. **Incident Lab 1 · Goroutine pile-up (`pprof` goroutine profile).**
-   Inject a 5-second parked goroutine and 50ms latency per authorization:
-   ```sh
-   curl -s -X POST http://127.0.0.1:9090/debug/chaos \
-     -d '{"point":"acquirer.authorize","latency_ms":50,"hold_ms":5000}'
-   go run ./cmd/load -workers 16 -duration 4s &
-   curl -s 'http://127.0.0.1:9090/debug/pprof/goroutine?debug=2' | head -n 45
-   go tool pprof -top http://127.0.0.1:9090/debug/pprof/goroutine
-   ```
-   Look at the top frame in `pprof`: the parked timer goroutines stack up at
-   `chaos.(*Injector).Inject`, while HTTP request handlers sit idle waiting on
-   the acquirer delay. Clear it afterward with `curl -X DELETE
-   http://127.0.0.1:9090/debug/chaos`.
-
-2. **Incident Lab 2 · Allocation storm and memory limit (`pprof` heap).**
-   Inject 1 MiB of temporary allocations per request:
-   ```sh
-   curl -s -X POST http://127.0.0.1:9090/debug/chaos \
-     -d '{"point":"acquirer.authorize","alloc_bytes":1048576}'
-   go run ./cmd/load -workers 8 -duration 5s
-   go tool pprof -top -sample_index=alloc_space http://127.0.0.1:9090/debug/pprof/heap
-   curl -s http://127.0.0.1:9090/metrics | grep -E 'go_memstats|payd_http_request_duration'
-   ```
-   Compare `alloc_space` (total churn triggering GC CPU) against
-   `inuse_space` (live heap retained after GC), and see how `memlimit` keeps
-   heap targets inside the container ceiling.
-
-3. **Incident Lab 3 · Rare tail spike (`runtime/trace.FlightRecorder`).**
-   Run `obs.TailWatcher` (`go test -v ./internal/obs -run Flight`) or trigger a
-   snapshot from `FlightRecorder.WriteTo(f)` when latency crosses threshold,
-   then open the captured trace file with Go's trace viewer:
-   ```sh
-   go test -race -v ./internal/obs -run TestTailWatcherCapturesFlightTraceOnSlowOp
-   # When debugging a written trace snapshot in production:
-   # go tool trace flight.trace
-   ```
-   Unlike coarse 10ms CPU sampling, `FlightRecorder` shows exact scheduler
-   delays, mutex contention, and GC mark-assist pauses inside the few seconds
-   right before a p99 spike.
-
-### S5 · Containerfile and Kubernetes manifests {#s5-containerfile-and-kubernetes-manifests}
-
-Review `Containerfile`, `deploy/payd-pod.yaml`, and `deploy/k8s/`. Verify all
-builds cleanly with default and `integration` / `chaos` tags:
-
-```sh
-go test -race -count=1 ./...
-go test -tags=chaos -race -count=1 ./...
-go test -tags=integration -c ./internal/pgstore ./migrations ./internal/merchant
-```
-
-If Podman is installed, build the static image and test the pod locally:
-
-```sh
-podman build -t localhost/payd:day14 -f Containerfile .
-podman kube play --replace deploy/payd-pod.yaml
-curl -s http://127.0.0.1:8080/v1/balance -H 'Authorization: Bearer payd_sk_test_dev_m42'
-podman kube down deploy/payd-pod.yaml
-```
-
-??? example "Today's tests"
-
-    === "memlimit/memlimit_test.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/memlimit/memlimit_test.go"
-        ```
-
-    === "chaos/noop_test.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/chaos/noop_test.go"
-        ```
-
-    === "chaos/chaos_test.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/chaos/chaos_test.go"
-        ```
-
-    === "obs/flight_test.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/obs/flight_test.go"
-        ```
-
-    === "cmd/load/main_test.go"
-
-        ```go
-        --8<-- "solutions/day14/cmd/load/main_test.go"
-        ```
-
-??? tip "Hint 1: safe memlimit startup without breaking non-Linux hosts"
-    Keep `ApplyFromFile` decoupled from `DefaultCgroupPath` so unit tests use
-    `t.TempDir()`. Treat `os.IsNotExist` and trimmed `"max"` as `(0, false,
-    nil)` so local laptops and unlimited pods keep Go's default unbounded
-    soft limit.
-
-??? tip "Hint 2: compile-time removal with build tags"
-    Keep identical exported types (`Injector`) and signatures (`RegisterRoutes`,
-    `Inject`, `Enabled`) in `noop.go` (`//go:build !chaos`) and `chaos.go`
-    (`//go:build chaos`). Because `Enabled` is an untyped/constant `false` in
-    default builds, `if chaos.Enabled { ... }` in `cmd/payd/main.go` drops the
-    chaos wrapper cleanly with zero runtime checks.
-
-??? tip "Hint 3: one-shot snapshot in FlightRecorder"
-    Guard `captured` behind a mutex in `TailWatcher.RecordDuration` so the
-    first request crossing `threshold` drains `WriteTo` once instead of writing
-    overlapping trace snapshots under a concurrent stampede.
-
-??? success "Reference solution"
-
-    === "memlimit/memlimit.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/memlimit/memlimit.go"
-        ```
-
-    === "chaos/noop.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/chaos/noop.go"
-        ```
-
-    === "chaos/chaos.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/chaos/chaos.go"
-        ```
-
-    === "obs/flight.go"
-
-        ```go
-        --8<-- "solutions/day14/internal/obs/flight.go"
-        ```
-
-    === "cmd/load/main.go"
-
-        ```go
-        --8<-- "solutions/day14/cmd/load/main.go"
-        ```
-
-    === "Containerfile"
-
-        ```dockerfile
-        --8<-- "solutions/day14/Containerfile"
-        ```
-
-    === "deploy/payd-pod.yaml"
-
-        ```yaml
-        --8<-- "solutions/day14/deploy/payd-pod.yaml"
-        ```
-
-    === "deploy/k8s/deployment.yaml"
-
-        ```yaml
-        --8<-- "solutions/day14/deploy/k8s/deployment.yaml"
-        ```
-
-    === "deploy/k8s/service.yaml"
-
-        ```yaml
-        --8<-- "solutions/day14/deploy/k8s/service.yaml"
-        ```
-
-    === "deploy/k8s/secret.yaml"
-
-        ```yaml
-        --8<-- "solutions/day14/deploy/k8s/secret.yaml"
-        ```
-
-Commit when everything is green:
-
-```sh
-git add -A && git commit -m "Day 14: memlimit, chaos build tags, load tool, FlightRecorder, Containerfile"
-```
-
----
-
-## S6 · Drill {#s6-drill}
-
-20 minutes. Set the timer, deliver the full architecture summary out loud in
-five minutes cleanly on the clock, then compare against the
-[5-minute walkthrough](../interview/walkthrough.md).
-
-> Walk me through `payd` from scratch in five minutes: requirements,
-> concurrency and consistency guarantees, failure handling, events, and
-> production operations.
+> What are G, M and P in the Go scheduler, and why is there a P at all?
 
 ??? note "Model answer"
-    **What's being tested.** Whether all 14 days cohere into one crisp systems
-    story under time pressure, without getting lost in package trivia.
-
-    **Senior-level 5-minute pacing** (full breakdown in
-    [walkthrough.md](../interview/walkthrough.md)):
-
-    1. **0:00 Problem and constraints.** Integer minor units (`money.Amount`,
-       overflow-checked math), double-entry balanced ledger (`Asset`,
-       `Liability`, `Revenue`, `NoOverdraft`), explicit state machine.
-    2. **0:30 Edge and auth.** Middleware chain (`RequestID`, route-labeled
-       RED `Observe`, `Recover`, hashed API keys + singleflight/LRU + Redis L2
-       with TTL jitter, integer GCRA `RateLimit`, strict JSON decoding +
-       `problem+json`).
-    3. **1:00 Risk fan-out.** Parallel risk checkers over gRPC (`errgroup` +
-       `context`, hedged replicas with 50ms stagger, partial failure fails open
-       below `FailClosedAt` and closed at or above).
-    4. **1:45 Acquirer routing.** Explicit gRPC error taxonomy (`Unavailable`
-       fails over to next bank; timeout / `Unknown` / `Internal` retries the
-       *same* bank with the *same* key), atomic CAS state machine circuit
-       breakers, full jitter backoff. Authorize is never hedged.
-    5. **2:30 Data correctness.** Edge `idempotency_keys` (`409` in-flight,
-       `422` mismatch, recovery points + bank pinning); Postgres `Ledger` locks
-       accounts in sorted ID order (`FOR UPDATE`) and checks overdrafts before
-       posting; `Transactor` combines `Payments.Update` (first, version CAS),
-       `Ledger.Post`, and `Outbox.Append` in one ACID transaction.
-    6. **3:30 Events and webhooks.** Outbox relay (`FOR UPDATE SKIP LOCKED`,
-       post-commit notify) -> FNV-1a partitioned broker with consumer groups ->
-       idempotent `webhook_deliveries` (`ON CONFLICT DO NOTHING`) -> leased
-       dispatcher (`workpool`, per-merchant bulkhead, HMAC `t=...,v1=...`, full
-       jitter + DLQ).
-    7. **4:15 Operations.** Ordered `SIGTERM` shutdown (readiness flip -> HTTP
-       shutdown -> gRPC graceful stop -> relay/broker/dispatcher drain -> pools
-       last); distroless non-root static binary, Go 1.25+ cgroup `GOMAXPROCS`
-       + 90% `GOMEMLIMIT`, `pprof` + `FlightRecorder`, `chaos` behind build tags.
-
-    **Follow-ups to expect.** Keep one concrete story ready from your own
-    profiling or Postgres runs: e.g. cutting `Ledger.Post` allocations from 8
-    to 3 via stack-allocated pending arrays, GCRA integer nanosecond arithmetic
-    eliminating float bucket drift, or locking accounts in sorted order under
-    `FOR UPDATE` stopping deadlocks.
-
-    **Where it comes up.** System design + Go architecture interviews across
-    every target company on [companies.md](../interview/companies.md); finish by
-    drilling [rapid-fire.md](../interview/rapid-fire.md) under two minutes per
-    topic.
-
----
+    1. **G** is a goroutine, **M** an OS thread, **P** a scheduling context; there are `GOMAXPROCS` Ps and an M needs a P to run Go code.
+    2. **Each P has a local run queue**, so most scheduling needs no global lock; idle Ps steal half of another P's queue.
+    3. **P exists so blocked threads don't hold the scheduler:** when an M blocks in a syscall, its P is handed to another M, and Go code keeps running on `GOMAXPROCS` threads.
+    4. **Preemption:** since Go 1.14 a long-running goroutine is interrupted asynchronously, so one tight loop can't starve the rest.
 
 ## Wrap-up
 
-**Course complete.** All 14 days of `payd` are built, tested under `-race`, and
-tied together from domain money types through production containers and
-incident profiling. Next step: run through [the interview checklist](../interview/index.md),
-[the 5-minute walkthrough](../interview/walkthrough.md), and [rapid-fire drills](../interview/rapid-fire.md).
-
-**Further reading** (all free and official):
-
-- [Go blog & release notes: Container-aware `GOMAXPROCS` (Go 1.25)](https://go.dev/doc/go1.25)
-- [Go runtime guide to the garbage collector (`GOMEMLIMIT`)](https://go.dev/doc/gc-guide)
-- [Go standard library: `runtime/trace.FlightRecorder`](https://pkg.go.dev/runtime/trace#FlightRecorder) and [`net/http/pprof`](https://pkg.go.dev/net/http/pprof)
-- [GoogleContainerTools/distroless (`static-debian12:nonroot`)](https://github.com/GoogleContainerTools/distroless)
-
-**New rows for the [C++ → Go reference](../reference/index.md):**
-container heap soft limit → `debug.SetMemoryLimit` from `/sys/fs/cgroup/memory.max`;
-conditional debug/chaos hooks → `//go:build chaos` vs `//go:build !chaos`;
-always-on rolling execution trace → `runtime/trace.FlightRecorder`; static
-non-root container → `CGO_ENABLED=0` + `gcr.io/distroless/static-debian12:nonroot`.
+Next: [Day 15 · Channels and select](day-15.md), which carries on from here.

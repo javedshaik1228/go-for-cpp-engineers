@@ -54,7 +54,7 @@ jobs:
           grep -q '^go 1.26.0$' go.mod
           course sync 01 .
           git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm start
-          course checkpoint 01 .
+          course checkpoint 03 .
           go vet ./... && go test -count=1 ./...
 
       - name: Learner flow in Windows PowerShell 5.1
@@ -74,6 +74,6 @@ jobs:
           Invoke-Checked course sync 01 .
           Invoke-Checked git add -A
           Invoke-Checked git -c user.name=ci -c user.email=ci@example.com commit -qm start
-          Invoke-Checked course checkpoint 01 .
+          Invoke-Checked course checkpoint 03 .
           Invoke-Checked go vet ./...
           Invoke-Checked go test -count=1 ./...

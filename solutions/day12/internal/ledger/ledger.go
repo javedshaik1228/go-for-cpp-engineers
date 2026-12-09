@@ -3,8 +3,7 @@
 // balance is the sum of its postings.
 //
 // Store is the interface the rest of payd uses. MemStore implements it in
-// memory and pgstore.Ledger in Postgres; storetest.Ledger checks that both
-// keep the same contract.
+// memory; Day 10 adds a Postgres implementation behind the same interface.
 package ledger
 
 import (
@@ -40,30 +39,13 @@ var accountTypeNames = [...]string{
 }
 
 func (t AccountType) String() string {
-	if t.Valid() {
+	if t.valid() {
 		return accountTypeNames[t]
 	}
 	return "AccountType(" + strconv.Itoa(int(t)) + ")"
 }
 
-// Valid reports whether t is one of the five account types.
-func (t AccountType) Valid() bool { return t >= Asset && t <= Expense }
-
-// DebitNormal reports whether the account's balance normally sits on the
-// debit (positive) side: assets and expenses. Liabilities, equity and
-// revenue are credit-normal and normally carry a negative balance here.
-func (t AccountType) DebitNormal() bool { return t == Asset || t == Expense }
-
-// Overdraws reports whether moving an account of this type from before to
-// after overdraws it: after is past zero against the normal side, and the
-// move went that way. An entry that improves an already-overdrawn account
-// is not an overdraft.
-func (t AccountType) Overdraws(before, after money.Amount) bool {
-	if t.DebitNormal() {
-		return after.Minor() < 0 && after.Minor() < before.Minor()
-	}
-	return after.Minor() > 0 && after.Minor() > before.Minor()
-}
+func (t AccountType) valid() bool { return t >= Asset && t <= Expense }
 
 // Account is a ledger account. Each account holds a single currency.
 type Account struct {
@@ -87,12 +69,6 @@ type Entry struct {
 	Description string
 	Postings    []Posting
 	CreatedAt   time.Time
-
-	// NoOverdraft lists accounts this entry must not overdraw (see
-	// AccountType.Overdraws). Post fails with ErrInsufficientFunds instead,
-	// and the check and the write are atomic: two concurrent entries can't
-	// both spend the same balance.
-	NoOverdraft []AccountID
 }
 
 var (
@@ -102,8 +78,6 @@ var (
 	ErrEntryExists     = errors.New("ledger: entry already exists")
 	ErrInvalidEntry    = errors.New("ledger: invalid entry")
 	ErrUnbalanced      = errors.New("ledger: entry does not balance")
-	// ErrInsufficientFunds: the entry would overdraw a NoOverdraft account.
-	ErrInsufficientFunds = errors.New("ledger: insufficient funds")
 )
 
 // Store is a ledger. Implementations must be atomic per call: Post applies

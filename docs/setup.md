@@ -17,10 +17,10 @@ sets it up the first time it starts, in about five minutes:
 - Your own `payd` repo at `/workspaces/payd`, already through
   `go mod init` (as `github.com/<your GitHub user>/payd`), with `$PAYD`
   pointing at it and `$COURSE` pointing at the course.
-- Postgres 18 and Redis 8 for Days 10–14, running next to it on the same
+- Postgres 18 and Redis 8 for Days 28–43, running next to it on the same
   ports and credentials as `deploy/dev-deps.yaml`, with `TEST_DATABASE_URL`
   and `TEST_REDIS_URL` already exported. You can skip `make deps-up`.
-- Docker, for the Day 14 image and for testcontainers. Type `docker`
+- Docker, for the Day 43 image and for testcontainers. Type `docker`
   wherever a page says `podman`.
 
 Wherever a page says `~/code/payd`, use `$PAYD`. Read the course on this site
@@ -29,8 +29,8 @@ in one tab and work in the codespace in another.
 !!! tip "Hours and keeping your work"
     Personal GitHub accounts get a free monthly Codespaces allowance (120
     core-hours on a free plan): about 60 hours on the default 2-core
-    machine, comfortably more than the ~35 hours the 14 days take. Days
-    10–14 run faster on 4 cores (pick it under **Change options** when you
+    machine, enough for about two months of one-hour days. Part 4 onwards
+    (Day 28 on) runs faster on 4 cores (pick it under **Change options** when you
     create the codespace), which halves the free hours. Stop the codespace
     when you take a long break (it also stops itself after 30 idle
     minutes). `/workspaces` survives stops,
@@ -64,7 +64,7 @@ exact commands and wait for my OK.
 4. In that clone, run: go -C tools/course install .
 5. Ask me for my GitHub username, then run:
    course init $HOME/code/payd github.com/<username>/payd
-6. Ask whether I want Podman now (only Days 10-14 need it). If yes, follow
+6. Ask whether I want Podman now (only Day 28 onwards needs it). If yes, follow
    https://javedshaik1228.github.io/go-for-cpp-engineers/setup/#podman for my OS.
 7. Show me the output of `go version`, `golangci-lint version` and the folder
    tree of $HOME/code/payd. Do not write any course code.
@@ -90,7 +90,7 @@ its dependencies.
 |---|---|---|
 | Go | 1.26.11 exactly | The whole course targets Go 1.26 ([policy](#go-version-policy)) |
 | Git | any recent | Your `payd` repo and the course repo |
-| Podman | 5.x or 6.x (4.9 works on Ubuntu 24.04) | Postgres and Redis for Days 10–14, plus the Day 14 image |
+| Podman | 5.x or 6.x (4.9 works on Ubuntu 24.04) | Postgres and Redis for Days 28–43, plus the Day 43 image |
 | golangci-lint | v2.15.0 | The linter `make check` runs on every day's solution |
 | An editor with gopls | latest | VS Code + Go extension, GoLand, or Neovim LSP |
 
@@ -260,11 +260,11 @@ fine: the linter type-checks your code with the `go` on your `PATH`.
 
 ### Podman
 
-You need containers from Day 10 on: integration tests start throwaway
+You need containers from Day 28 on: integration tests start throwaway
 Postgres and Redis containers with
 [testcontainers-go](https://golang.testcontainers.org/system_requirements/using_podman/),
 `make deps-up` runs both for local development with `podman kube play`, and
-Day 14 builds the service image.
+Day 43 builds the service image.
 
 === "macOS"
 
@@ -374,7 +374,7 @@ name. `course init` is safe to re-run and never overwrites a file. It:
 - creates the folders the course grows into and runs `git init`;
 - writes a `go.mod` pinned to Go 1.26 (`go 1.26.0`, `toolchain go1.26.11`);
 - copies the course's `.golangci.yml` and adds a `.gitignore`;
-- downloads every Go module the 14 days use (pgx, go-redis, gRPC,
+- downloads every Go module the course uses (pgx, go-redis, gRPC,
   OpenTelemetry, testcontainers) into your module cache, so later days build
   without waiting on the network.
 
@@ -386,7 +386,7 @@ payd/
 ├── cmd/payd/         the service binary (Day 8)
 ├── internal/         one package per concept: money, ledger, payment, ...
 ├── migrations/       SQL schema (Day 10)
-└── deploy/           container and pod files (Days 10 and 14)
+└── deploy/           container and pod files (Days 28 and 43)
 ```
 
 !!! warning "C++ instinct"

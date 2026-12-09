@@ -34,7 +34,6 @@ const (
 	courseModule = "example.com/payd"
 	goLanguage   = "1.26.0"
 	goToolchain  = "go1.26.11"
-	lastDay      = "14"
 )
 
 const usage = `course sets up and maintains your payd workspace.
@@ -45,12 +44,14 @@ const usage = `course sets up and maintains your payd workspace.
       DIR defaults to ~/code/payd, MODULE to github.com/<you>/payd.
 
   course sync [--dry-run] DAY DEST [PATH...]
-      Copy day DAY's *_test.go files and testdata/ into DEST, plus each
-      provided PATH the day page lists. Your own files are never touched.
+      Copy the tests for day DAY's stretch of work (*_test.go files and
+      testdata/) into DEST, plus each provided PATH the day page lists.
+      Your own files are never touched.
 
   course checkpoint [--dry-run] [--force] DAY DEST
-      Overwrite DEST with day DAY's complete solution, to catch up.
-      Refuses if DEST has uncommitted git changes, unless --force.
+      Overwrite DEST with the complete solution as it stands at the end of
+      day DAY, to catch up. DAY must end a milestone (course checkpoint
+      lists them). Refuses if DEST has uncommitted git changes, unless --force.
 
 The course repo is found from $COURSE, or from where course was installed.
 `
@@ -197,7 +198,12 @@ func cmdInit(w io.Writer, args []string) error {
 
 	if !*skipDownload {
 		fmt.Fprintln(w, "Downloading the course's Go modules (pgx, go-redis, gRPC, OpenTelemetry, testcontainers)...")
-		if err := run(w, filepath.Join(root, "solutions", "day"+lastDay), goBin, "mod", "download"); err != nil {
+		snaps, err := snapshots(root)
+		if err != nil || len(snaps) == 0 {
+			return errors.New("no solutions found in the course repo")
+		}
+		last := fmt.Sprintf("%02d", snaps[len(snaps)-1])
+		if err := run(w, filepath.Join(root, "solutions", "day"+last), goBin, "mod", "download"); err != nil {
 			return err
 		}
 	}
@@ -237,7 +243,31 @@ type workspace struct {
 	src, dest, day, module string
 }
 
-func openWorkspace(dayArg, destArg string) (workspace, error) {
+// snapshots lists the days that have a solution snapshot, in order. A
+// snapshot is the code as it stands at the end of a milestone; the days in
+// between work against the same tests.
+func snapshots(root string) ([]int, error) {
+	entries, err := os.ReadDir(filepath.Join(root, "solutions"))
+	if err != nil {
+		return nil, err
+	}
+	var days []int
+	for _, e := range entries {
+		var n int
+		if e.IsDir() && len(e.Name()) == 5 && strings.HasPrefix(e.Name(), "day") {
+			if _, err := fmt.Sscanf(e.Name(), "day%02d", &n); err == nil {
+				days = append(days, n)
+			}
+		}
+	}
+	slices.Sort(days)
+	return days, nil
+}
+
+// openWorkspace finds the snapshot for a day. For sync it is the milestone
+// the day belongs to (the first snapshot at or after it); for checkpoint
+// the day must have a snapshot of its own.
+func openWorkspace(dayArg, destArg string, exact bool) (workspace, error) {
 	day, err := parseDay(dayArg)
 	if err != nil {
 		return workspace{}, err
@@ -246,10 +276,30 @@ func openWorkspace(dayArg, destArg string) (workspace, error) {
 	if err != nil {
 		return workspace{}, err
 	}
-	ws := workspace{day: day, src: filepath.Join(root, "solutions", "day"+day), dest: filepath.Clean(expandHome(destArg))}
-	if !exists(ws.src) {
-		return ws, fmt.Errorf("no solutions for day %s: %s", day, ws.src)
+	snaps, err := snapshots(root)
+	if err != nil {
+		return workspace{}, err
 	}
+	n, _ := strconv.Atoi(day)
+	snap := 0
+	for _, s := range snaps {
+		if s >= n {
+			snap = s
+			break
+		}
+	}
+	if snap == 0 {
+		return workspace{}, fmt.Errorf("no solutions for day %s yet", day)
+	}
+	if exact && snap != n {
+		var list []string
+		for _, s := range snaps {
+			list = append(list, strconv.Itoa(s))
+		}
+		return workspace{}, fmt.Errorf("day %d doesn't end a milestone, so it has no checkpoint of its own.\n"+
+			"Checkpoints exist for days %s. Pick the last one before where you are, then redo the days after it", n, strings.Join(list, ", "))
+	}
+	ws := workspace{day: fmt.Sprintf("%02d", snap), src: filepath.Join(root, "solutions", fmt.Sprintf("day%02d", snap)), dest: filepath.Clean(expandHome(destArg))}
 	gomod, err := os.ReadFile(filepath.Join(ws.dest, "go.mod"))
 	if err != nil {
 		return ws, fmt.Errorf("%s not found: run 'course init' first", filepath.Join(ws.dest, "go.mod"))
@@ -337,7 +387,7 @@ func cmdSync(w io.Writer, args []string) error {
 	if fl.NArg() < 2 {
 		return usageError("sync needs DAY and DEST, e.g. course sync 01 ~/code/payd")
 	}
-	ws, err := openWorkspace(fl.Arg(0), fl.Arg(1))
+	ws, err := openWorkspace(fl.Arg(0), fl.Arg(1), false)
 	if err != nil {
 		return err
 	}
@@ -397,7 +447,7 @@ func cmdCheckpoint(w io.Writer, args []string) error {
 	if fl.NArg() != 2 {
 		return usageError("checkpoint needs DAY and DEST, e.g. course checkpoint 06 ~/code/payd")
 	}
-	ws, err := openWorkspace(fl.Arg(0), fl.Arg(1))
+	ws, err := openWorkspace(fl.Arg(0), fl.Arg(1), true)
 	if err != nil {
 		return err
 	}

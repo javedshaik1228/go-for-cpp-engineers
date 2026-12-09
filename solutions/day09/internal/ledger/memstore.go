@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,13 +11,11 @@ import (
 	"example.com/payd/internal/money"
 )
 
-// MemStore is an in-memory Store, safe for concurrent use.
+// MemStore is an in-memory Store.
 //
-// One RWMutex guards everything: reads (Account, Balance, History) share it,
-// writes (CreateAccount, Post) take it exclusively. Post holds it across
-// validation and application, which is what makes it atomic.
+// It is NOT safe for concurrent use yet: Day 5 adds the mutex. Until then,
+// use it from one goroutine only.
 type MemStore struct {
-	mu       sync.RWMutex
 	accounts map[AccountID]*account
 	entryIDs map[string]struct{}
 	now      func() time.Time
@@ -45,8 +42,6 @@ func (s *MemStore) CreateAccount(_ context.Context, a Account) error {
 	if a.ID == "" || !a.Type.valid() || a.Currency.IsZero() {
 		return fmt.Errorf("%w: %+v", ErrInvalidAccount, a)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if _, ok := s.accounts[a.ID]; ok {
 		return fmt.Errorf("%w: %s", ErrAccountExists, a.ID)
 	}
@@ -55,8 +50,6 @@ func (s *MemStore) CreateAccount(_ context.Context, a Account) error {
 }
 
 func (s *MemStore) Account(_ context.Context, id AccountID) (Account, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
 	a, ok := s.accounts[id]
 	if !ok {
 		return Account{}, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
@@ -65,8 +58,6 @@ func (s *MemStore) Account(_ context.Context, id AccountID) (Account, error) {
 }
 
 func (s *MemStore) Balance(_ context.Context, id AccountID) (money.Amount, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
 	a, ok := s.accounts[id]
 	if !ok {
 		return money.Amount{}, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
@@ -75,8 +66,6 @@ func (s *MemStore) Balance(_ context.Context, id AccountID) (money.Amount, error
 }
 
 func (s *MemStore) History(_ context.Context, id AccountID, limit int) ([]Posting, error) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
 	a, ok := s.accounts[id]
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrAccountNotFound, id)
@@ -96,124 +85,82 @@ func (s *MemStore) History(_ context.Context, id AccountID, limit int) ([]Postin
 }
 
 func (s *MemStore) Post(_ context.Context, e Entry) (Entry, error) {
-	// The ID is generated outside the lock: it's the slowest step and needs
-	// no shared state.
-	generated := e.ID == ""
-	if generated {
+	if e.ID != "" {
+		if _, ok := s.entryIDs[e.ID]; ok {
+			return Entry{}, fmt.Errorf("%w: %s", ErrEntryExists, e.ID)
+		}
+	}
+	if err := s.validate(e); err != nil {
+		return Entry{}, err
+	}
+
+	// Compute every new balance before changing anything, so that a balance
+	// overflow on the last posting can't leave the first ones applied.
+	deltas, err := Totals(e.Postings, func(p Posting) AccountID { return p.Account })
+	if err != nil {
+		return Entry{}, fmt.Errorf("%w: %w", ErrInvalidEntry, err)
+	}
+	next := make(map[AccountID]money.Amount, len(deltas))
+	for id, d := range deltas {
+		b, err := s.accounts[id].balance.Add(d)
+		if err != nil {
+			return Entry{}, fmt.Errorf("ledger: balance of %s: %w", id, err)
+		}
+		next[id] = b
+	}
+
+	if e.ID == "" {
 		id, err := uuid.NewV7()
 		if err != nil {
 			return Entry{}, fmt.Errorf("ledger: new entry ID: %w", err)
 		}
 		e.ID = id.String()
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !generated {
-		if _, ok := s.entryIDs[e.ID]; ok {
-			return Entry{}, fmt.Errorf("%w: %s", ErrEntryExists, e.ID)
-		}
-	}
-	// pend holds each touched account and its balance after this entry.
-	// Entries touch a handful of accounts, so a fixed-size array on the stack
-	// replaces the two maps the Day 3 version allocated on every call.
-	var buf [8]pending
-	pend, err := s.validate(e, buf[:0])
-	if err != nil {
-		return Entry{}, err
-	}
-
 	e.CreatedAt = s.now()
-
-	// Allocation 2: one copy of the postings, returned to the caller. The
-	// per-account history stores Posting values, so nothing in the store
-	// shares this backing array (or the caller's).
-	out := make([]Posting, len(e.Postings))
-	for i, p := range e.Postings {
-		p.EntryID = e.ID
-		out[i] = p
-		a := p.account(s)
-		a.postings = append(a.postings, p) // amortized: grows by doubling
+	e.Postings = slices.Clone(e.Postings) // never share the caller's backing array
+	for i := range e.Postings {
+		e.Postings[i].EntryID = e.ID
 	}
-	for _, pd := range pend {
-		pd.acct.balance = pd.next
+
+	for id, b := range next {
+		s.accounts[id].balance = b
+	}
+	for _, p := range e.Postings {
+		a := s.accounts[p.Account]
+		a.postings = append(a.postings, p)
 	}
 	s.entryIDs[e.ID] = struct{}{}
 
-	e.Postings = out
+	e.Postings = slices.Clone(e.Postings) // and don't hand out the stored one either
 	return e, nil
 }
 
-// pending is an account touched by an entry and its balance afterwards.
-type pending struct {
-	acct *account
-	next money.Amount
-}
-
-// currencySum is a running per-currency total during validation.
-type currencySum struct {
-	currency money.Currency
-	sum      money.Amount
-}
-
-func (p Posting) account(s *MemStore) *account { return s.accounts[p.Account] }
-
-// validate checks the entry and returns, appended to pend, every touched
-// account with its balance after the entry. Nothing is modified.
-func (s *MemStore) validate(e Entry, pend []pending) ([]pending, error) {
+func (s *MemStore) validate(e Entry) error {
 	if len(e.Postings) < 2 {
-		return nil, fmt.Errorf("%w: need at least 2 postings, got %d", ErrInvalidEntry, len(e.Postings))
+		return fmt.Errorf("%w: need at least 2 postings, got %d", ErrInvalidEntry, len(e.Postings))
 	}
-	var sumsBuf [4]currencySum
-	sums := sumsBuf[:0]
-
 	for _, p := range e.Postings {
 		a, ok := s.accounts[p.Account]
 		if !ok {
-			return nil, fmt.Errorf("%w: %s", ErrAccountNotFound, p.Account)
+			return fmt.Errorf("%w: %s", ErrAccountNotFound, p.Account)
 		}
 		if p.Amount.IsZero() {
-			return nil, fmt.Errorf("%w: zero posting to %s", ErrInvalidEntry, p.Account)
+			return fmt.Errorf("%w: zero posting to %s", ErrInvalidEntry, p.Account)
 		}
-		c := p.Amount.Currency()
-		if c != a.Currency {
-			return nil, fmt.Errorf("%w: %s posting to %s account %s", ErrInvalidEntry, c, a.Currency, a.ID)
-		}
-
-		// Per-currency sum: a linear scan beats a map for one or two keys.
-		i := 0
-		for i < len(sums) && sums[i].currency != c {
-			i++
-		}
-		if i == len(sums) {
-			sums = append(sums, currencySum{currency: c, sum: money.New(0, c)})
-		}
-		sum, err := sums[i].sum.Add(p.Amount)
-		if err != nil {
-			return nil, fmt.Errorf("%w: %w", ErrInvalidEntry, err)
-		}
-		sums[i].sum = sum
-
-		// The account's balance after this posting.
-		j := 0
-		for j < len(pend) && pend[j].acct != a {
-			j++
-		}
-		if j == len(pend) {
-			pend = append(pend, pending{acct: a, next: a.balance})
-		}
-		next, err := pend[j].next.Add(p.Amount)
-		if err != nil {
-			return nil, fmt.Errorf("ledger: balance of %s: %w", a.ID, err)
-		}
-		pend[j].next = next
-	}
-	for _, cs := range sums {
-		if !cs.sum.IsZero() {
-			return nil, fmt.Errorf("%w: %s postings sum to %v", ErrUnbalanced, cs.currency, cs.sum)
+		if c := p.Amount.Currency(); c != a.Currency {
+			return fmt.Errorf("%w: %s posting to %s account %s", ErrInvalidEntry, c, a.Currency, a.ID)
 		}
 	}
-	return pend, nil
+	sums, err := Totals(e.Postings, func(p Posting) money.Currency { return p.Amount.Currency() })
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidEntry, err)
+	}
+	for c, sum := range sums {
+		if !sum.IsZero() {
+			return fmt.Errorf("%w: %s postings sum to %v", ErrUnbalanced, c, sum)
+		}
+	}
+	return nil
 }
 
 // WithPostings returns a copy of e with extra postings appended. The result

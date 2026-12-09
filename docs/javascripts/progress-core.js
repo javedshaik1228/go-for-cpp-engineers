@@ -16,8 +16,10 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  var SESSIONS = 6;
-  var LAST_DAY = 14;
+  // One-hour days: three 20-minute sessions. The course has no fixed end;
+  // LAST_DAY is only the last day written so far.
+  var SESSIONS = 3;
+  var LAST_DAY = 43;
 
   function empty() {
     return { done: {}, last: null };
@@ -94,18 +96,17 @@
     return { kind: "next-day", day: nd, session: 1 };
   }
 
-  // sessionOf maps a heading's text to its session: "S2 · ..." is 2, the
-  // "S3–S5 · Build" heading opens session 3, anything else is null.
+  // sessionOf maps a heading's text to its session: "S2 · Build" is 2;
+  // anything else, including a number past SESSIONS, is null.
   function sessionOf(text) {
-    var t = String(text).trim();
-    var m = /^S([1-6])\s*[·:]/.exec(t);
-    if (m) return +m[1];
-    if (/^S3\s*[–-]\s*S5\b/.test(t)) return 3;
-    return null;
+    var m = /^S([1-9])\s*[·:]/.exec(String(text).trim());
+    var n = m ? +m[1] : 0;
+    return n >= 1 && n <= SESSIONS ? n : null;
   }
 
   return {
     SESSIONS: SESSIONS,
+    LAST_DAY: LAST_DAY,
     empty: empty,
     parse: parse,
     isDone: isDone,

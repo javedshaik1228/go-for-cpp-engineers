@@ -94,17 +94,41 @@ func TestCheckpointRefusesDirtyRepo(t *testing.T) {
 	if out, err := exec.Command(gitBin, "-C", repo, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v\n%s", err, out)
 	}
-	if err := cmdCheckpoint(io.Discard, []string{"01", repo}); err == nil || !strings.Contains(err.Error(), "uncommitted") {
+	if err := cmdCheckpoint(io.Discard, []string{"03", repo}); err == nil || !strings.Contains(err.Error(), "uncommitted") {
 		t.Fatalf("checkpoint on a dirty repo: err = %v, want uncommitted-changes error", err)
 	}
-	if err := cmdCheckpoint(io.Discard, []string{"--force", "01", repo}); err != nil {
+	if err := cmdCheckpoint(io.Discard, []string{"--force", "03", repo}); err != nil {
 		t.Fatalf("checkpoint --force: %v", err)
+	}
+}
+
+func TestCheckpointNeedsAMilestoneDay(t *testing.T) {
+	repo := newRepo(t)
+	err := cmdCheckpoint(io.Discard, []string{"--dry-run", "2", repo})
+	if err == nil || !strings.Contains(err.Error(), "doesn't end a milestone") || !strings.Contains(err.Error(), "3, 6, 9") {
+		t.Fatalf("checkpoint 2: err = %v, want a list of milestone days", err)
+	}
+	if err := cmdCheckpoint(io.Discard, []string{"--dry-run", "3", repo}); err != nil {
+		t.Fatalf("checkpoint 3: %v", err)
+	}
+}
+
+func TestSyncUsesTheDaysMilestone(t *testing.T) {
+	repo := newRepo(t)
+	for _, day := range []string{"1", "2", "3"} {
+		var out bytes.Buffer
+		if err := cmdSync(&out, []string{"--dry-run", day, repo}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), "for day 03") {
+			t.Errorf("sync %s should use the day 3 snapshot: %s", day, out.String())
+		}
 	}
 }
 
 // TestEveryDay copies each day into a fresh module with a different path,
 // the way a learner would, and checks the rewrite. It runs the copied tests
-// for Day 1 always, and for every day when COURSE_E2E_ALL is set (CI on
+// for Day 3 always, and for every day when COURSE_E2E_ALL is set (CI on
 // Linux), because later days pull in many modules.
 func TestEveryDay(t *testing.T) {
 	root, err := courseRoot()
@@ -149,7 +173,7 @@ func TestEveryDay(t *testing.T) {
 			}
 			os.Remove(scratch)
 
-			if day != "01" && !all {
+			if day != "03" && !all {
 				return
 			}
 			if testing.Short() {
