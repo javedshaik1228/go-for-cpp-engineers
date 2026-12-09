@@ -113,10 +113,10 @@ func (s *MemStorage) Save(hs HardState, log []Entry) {
 
 // Config sets up a Node.
 type Config struct {
-	ID    int   // 1 or more
-	Peers []int // every member's ID, this one's included
-	Transport
-	Storage
+	ID        int   // 1 or more
+	Peers     []int // every member's ID, this one's included
+	Transport Transport
+	Storage   Storage
 	// Apply is called on the node's goroutine with each committed entry,
 	// in log order. After a restart it's called again from index 1.
 	Apply func(Entry)

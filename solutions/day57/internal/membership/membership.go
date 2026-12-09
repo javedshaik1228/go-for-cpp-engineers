@@ -70,9 +70,9 @@ type Member struct {
 
 // Config sets up a Node.
 type Config struct {
-	ID    string
-	Seeds []string // members to contact before any others are known
-	Transport
+	ID           string
+	Seeds        []string // members to contact before any others are known
+	Transport    Transport
 	Interval     time.Duration // default 100ms
 	Fanout       int           // members gossiped to per interval; default 2
 	SuspectAfter time.Duration // default 10 intervals
