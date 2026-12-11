@@ -109,15 +109,14 @@ Day 7 encodes this as a transition table, so an illegal move like
 
 ## Packages and when they appear
 
-Module path in the course repo: `example.com/payd` (yours will differ. The
-sync script rewrites it).
+Module path in the course repo: `example.com/payd` (yours will differ: the sync script rewrites it).
 
 | Package | Day | Responsibility |
 |---|---|---|
 | `internal/money` | 1 | `Amount` as int64 minor units plus ISO 4217 currency. Overflow-checked math |
 | `internal/ledger` | 4–15 | Accounts, entries, postings, balances, history iterator. `Store` interface and in-memory store (made concurrency-safe on Day 13) |
 | `internal/payment` | 7, 22 | Status and transition table (Day 7). `Service` orchestration (Day 22) |
-| `internal/risk` | 13–18, 25 | Checker interface, fan-out engine with deadlines and hedging. GRPC adapter on Day 25 |
+| `internal/risk` | 13–18, 25 | Checker interface, fan-out engine with deadlines and hedging. gRPC adapter on Day 25 |
 | `internal/workpool` | 16 | Generic bounded worker pool, reused by webhooks |
 | `internal/cache` | 19 | Generic LRU + TTL cache with a singleflight loader |
 | `internal/merchant` | 19 | Merchant directory: hashed API keys, webhook secrets, settings |

@@ -140,11 +140,10 @@ accumulates. The one float division happens once, in `New`. The same 1,000
 attempts give 91 for the float bucket and 100 for GCRA.
 
 !!! info "Internals"
-    One timestamp per key and one comparison per request is why
-    Redis-backed limiters often use GCRA: the state fits in a single key and
-    the update in a single script (Day 32's stretch). An idle key whose TAT
-    has passed carries no information, so a limiter keyed by IP can evict
-    it freely.
+    One timestamp per key and one comparison per request is why Redis-backed
+    limiters often use GCRA. The state fits in a single key, and the update
+    in a single script (Day 32's stretch). An idle key whose TAT has passed
+    carries no information, so a limiter keyed by IP can evict it freely.
 
 ### API keys and merchant isolation
 
@@ -215,7 +214,7 @@ go test -race -run TestRecover ./internal/httpapi
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How does a token-bucket rate limiter work, and how would you implement one in Go?
 

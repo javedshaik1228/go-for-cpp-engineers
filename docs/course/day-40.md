@@ -1,6 +1,8 @@
 # Day 40 · Ordered shutdown
 
-Today `payd` learns to stop cleanly on `SIGTERM`, in an order that loses no work: stop taking requests, drain what's in flight, then close what they depend on.
+Today `payd` learns to stop cleanly on `SIGTERM`, in an order that loses no
+work. Stop taking requests, drain what's in flight, then close what they
+depend on.
 
 | | Session | What you do |
 |---|---|---|
@@ -8,11 +10,12 @@ Today `payd` learns to stop cleanly on `SIGTERM`, in an order that loses no work
 | S2 | [Build](#s2-build) | `internal/app` ordered shutdown |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, stalled merchant endpoints
-isolate behind per-merchant concurrency caps instead of blocking healthy
-merchants, `sim webhook-sink` verifies HMAC timestamps in constant time, and
-cancelling `payd` drains active HTTP payments, outbox rows, broker consumers,
-and in-flight webhook deliveries in dependency order before closing pools.
+**By the end of today**:
+
+- `go test -race ./...` is green.
+- Per-merchant concurrency caps isolate stalled merchant endpoints, so they don't block healthy merchants.
+- `sim webhook-sink` verifies HMAC timestamps in constant time.
+- Cancelling `payd` drains active HTTP payments, outbox rows, broker consumers and in-flight webhook deliveries in dependency order, before it closes pools.
 
 ---
 
@@ -24,8 +27,8 @@ and in-flight webhook deliveries in dependency order before closing pools.
 
 <div class="illo" data-illo="shutdown"></div>
 
-Shut down from the front door inward: stop new traffic first, close the
-databases last, so no component stops while another can still hand it work.
+Shut down from the front door inward. Stop new traffic first and close the
+databases last, so no component stops while another can still give it work.
 
 ??? info "What's happening"
     Killing processes abruptly drops HTTP responses, abandons outbox rows until the
@@ -208,11 +211,11 @@ git add -A && git commit -m "Day 38: leased webhook dispatcher, HMAC signing, or
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
-> Walk through everything that happens when Kubernetes (or an operator) sends
-> `SIGTERM` to a `payd` replica while one webhook delivery is mid-POST and a
-> public payment request is in flight.
+> Kubernetes (or an operator) sends `SIGTERM` to a `payd` replica. One
+> webhook delivery is mid-POST, and a public payment request is in flight.
+> Walk through everything that happens.
 
 ??? note "Model answer"
     **What's being tested.** Whether you think of shutdown as a dependency

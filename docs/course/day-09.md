@@ -8,9 +8,9 @@ Today the payment entity comes together, and you use generics for the first time
 | S2 | [Build](#s2-build) | The payment entity |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, everything outside
-`ledger` can depend on `ledger.Store`, and you can draw an interface value
-and explain why a nil pointer returned as an `error` isn't `nil`.
+**By the end of today** `go test -race ./...` is green, and everything
+outside `ledger` can depend on `ledger.Store`. And you can draw an interface
+value, and explain why a nil pointer returned as an `error` isn't `nil`.
 
 ---
 
@@ -59,12 +59,12 @@ type Cents int64
 Sum([]Cents{4, 5}) // 9: Cents is in the set because of the ~
 ```
 
-An interface with a union like `~int64 | ~int32` can only be used as a
-constraint, never as the type of a variable: it describes a set of types
-to the compiler, not a run-time value. `any` (an alias for `interface{}`)
-allows every type, `comparable` allows the types `==` works on, and
-`cmp.Ordered` is the standard constraint for `<`. Go 1.26 lifted the rule
-that a generic type can't refer to itself in its own type parameter list,
+An interface with a union like `~int64 | ~int32` works only as a constraint,
+never as the type of a variable. It describes a set of types to the
+compiler, not a run-time value. `any` (an alias for `interface{}`) allows
+every type, `comparable` allows the types `==` works on, and `cmp.Ordered`
+is the standard constraint for `<`. Before Go 1.26, a generic type couldn't
+refer to itself in its own type parameter list. Go 1.26 removed that rule,
 so a constraint can now say "a type that adds to itself":
 
 ```go
@@ -90,11 +90,11 @@ struct{...}`, whose methods use the type's parameter.
 
 !!! info "Internals"
     C++ instantiates a template separately for every type argument. Go
-    compiles one instance per **GC shape** (roughly the underlying type,
-    with all pointer types sharing a single shape) and passes a hidden
+    compiles one instance per **GC shape**: roughly the underlying type,
+    with all pointer types sharing a single shape. It passes a hidden
     dictionary with the type-specific details: type descriptors, method
-    pointers, itabs. You can see it in this repo: `go build -gcflags=-m`
-    and pprof both name the instances `Totals[go.shape.string]` (for
+    pointers, itabs. You can see it in this repo: `go build -gcflags=-m` and
+    pprof both name the instances `Totals[go.shape.string]` (for
     `AccountID`, whose underlying type is `string`) and
     `Totals[go.shape.struct { ... }]` (for `money.Currency`). Builds stay
     fast and binaries small. The price is that calls to a type parameter's
@@ -124,15 +124,14 @@ underlying value instead, as `Status.String` does with
 !!! info "Internals"
     A call through an interface loads the method pointer from the itab and
     makes an indirect call. The branch is cheap when predicted. The larger
-    costs are that the compiler can't inline across it, and that escape
-    analysis must assume the unknown callee keeps its arguments, so values
-    passed through interfaces tend to end up on the heap (Day 10). An
-    assertion to a concrete type, `v.(*T)`, is one compare of the type
-    word. An assertion to an interface type needs an itab, looked up in a
-    runtime table and cached. Profile-guided optimization (Go 1.21+) can
-    devirtualize hot interface calls: given a profile, the compiler adds a
-    check for the concrete type it saw most and a direct, inlinable call
-    for it.
+    costs are two. The compiler can't inline across it. And escape analysis
+    must assume the unknown callee keeps its arguments, so values passed
+    through interfaces tend to go to the heap (Day 10). An assertion to a
+    concrete type, `v.(*T)`, is one compare of the type word. An assertion
+    to an interface type needs an itab, looked up in a runtime table and
+    cached. Profile-guided optimization (Go 1.21+) can devirtualize hot
+    interface calls. Given a profile, the compiler adds a check for the
+    concrete type it saw most, and a direct, inlinable call for it.
 
 ---
 
@@ -254,15 +253,15 @@ git add -A && git commit -m "Day 7: ledger.Store and the payment state machine"
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Explain the typed-nil error bug: why does a function that returns a nil
-> pointer as `error` produce a non-nil error, how is an interface laid out
-> in memory, and how do you prevent it?
+> pointer as `error` produce a non-nil error? How is an interface laid out
+> in memory? How do you prevent the bug?
 
 ??? note "Model answer"
     **What's being tested.** Whether you know what an interface value is at
-    run time, rather than treating `error` as a pointer, and whether you
+    run time, rather than treating `error` as a pointer. And whether you
     have habits that keep the bug out of a codebase.
 
     **Senior-level outline.**

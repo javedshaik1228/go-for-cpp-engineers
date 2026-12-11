@@ -109,6 +109,7 @@ drill.
     5. Close the database and Redis pools.
 
     The gRPC simulators use `GracefulStop` with a `Stop` fallback.
+
 - RED metrics per endpoint and per bank, structured logs with request IDs,
   traces across the gRPC calls, and pprof on a localhost-only admin port.
 - A distroless, non-root container. `GOMAXPROCS` follows the cgroup CPU

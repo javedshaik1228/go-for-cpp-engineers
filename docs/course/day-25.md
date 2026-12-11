@@ -1,15 +1,16 @@
 # Day 25 · gRPC and circuit breakers
 
-Until today `payd`'s bank and risk checks lived in the same process. Today
-they move into separate services over gRPC: you define the contracts in
-Protobuf, generate the Go bindings with `buf`, wire OpenTelemetry tracing and
-default deadlines into unary interceptors, and put each bank behind an
-atomic circuit breaker and a router that knows when retrying is safe and when
-failing over would charge a customer twice.
+Until today `payd`'s bank and risk checks lived in the same process. Today they move into separate services over gRPC:
+
+1. You define the contracts in Protobuf, and generate the Go bindings with `buf`.
+2. You add OpenTelemetry tracing and default deadlines to unary interceptors.
+3. You put each bank behind an atomic circuit breaker, and a router. The
+   router knows when retrying is safe, and when failing over would charge a
+   customer twice.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Protobuf and buf. GRPC clients, servers and embedding. Deadlines and status codes. Circuit breakers. … |
+| S1 | [Learn](#s1-learn) | Protobuf and buf. gRPC clients, servers and embedding. Deadlines and status codes. Circuit breakers. … |
 | S2 | [Build](#s2-build) | Circuit breaker and error vocabulary |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -33,9 +34,9 @@ failing over would charge a customer twice.
 
 ### Protobuf and buf
 
-`proto/risk/v1/risk.proto` and `proto/acquirer/v1/acquirer.proto` declare the
-wire contracts. Every RPC takes its own request message and returns its own
-response message, even when the fields match today, so adding a field to
+`proto/risk/v1/risk.proto` and `proto/acquirer/v1/acquirer.proto` declare
+the wire contracts. Every RPC takes its own request message and returns its
+own response message, even when the fields match today. So adding a field to
 `CaptureRequest` later doesn't touch `RefundRequest`.
 
 ```protobuf
@@ -93,10 +94,10 @@ new RPC to the `.proto` file. The generated getters (`r.GetAmountMinor()`)
 handle nil receivers safely and return zero values.
 
 On the client side, `grpc.NewClient(target, opts...)` builds a
-`*grpc.ClientConn` without dialing yet: the first RPC opens the HTTP/2
-connection, and a down target shows up as `codes.Unavailable` on that call.
-One `*grpc.ClientConn` multiplexes concurrent RPCs over HTTP/2 and reconnects
-in the background, so build it once at startup and share it.
+`*grpc.ClientConn` without dialing yet. The first RPC opens the HTTP/2
+connection, and a down target shows as `codes.Unavailable` on that call. One
+`*grpc.ClientConn` multiplexes concurrent RPCs over HTTP/2 and reconnects in
+the background, so build it once at startup and share it.
 
 ### Deadlines and status codes
 
@@ -121,13 +122,13 @@ and `status`):
 <div class="illo" data-illo="breaker"></div>
 
 A circuit breaker stops calling a dependency that keeps failing, so calls
-fail fast and the dependency gets room to recover, then lets one probe
+fail fast and the dependency gets room to recover. Then it lets one probe
 through to see whether it has.
 
 ??? info "What's happening"
-    Retries help transient glitches and hurt dead services. A circuit breaker
-    stops calling a dependency that keeps failing so calls fail fast (or move to
-    the backup bank) and the dependency gets breathing room to recover:
+    Retries help transient glitches and hurt dead services. A circuit
+    breaker stops calling a dependency that keeps failing. Calls fail fast
+    (or move to the backup bank), and the dependency gets time to recover:
 
     ```mermaid
     stateDiagram-v2
@@ -194,10 +195,10 @@ func (b *Breaker) now() int64 { return int64(time.Since(b.epoch)) }
 
 `time.Since(b.epoch)` uses Go's monotonic clock reading, so an NTP step or
 clock adjustment never cuts a cooldown short or stretches it to hours. Every
-state edge uses `CompareAndSwap` so when 50 goroutines fail together, `onChange`
-fires once (`closed->open`), and when the cooldown expires, only one goroutine
-wins `open->half-open` (or `probing.CompareAndSwap(false, true)`) to run the
-probe.
+state edge uses `CompareAndSwap`. So when 50 goroutines fail together,
+`onChange` fires once (`closed->open`). And when the cooldown expires, only
+one goroutine wins `open->half-open` (or `probing.CompareAndSwap(false,
+true)`) to run the probe.
 
 ---
 
@@ -353,7 +354,7 @@ go test -race ./internal/breaker ./internal/payment ./internal/httpapi
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How does a circuit breaker work, and which errors should count against it?
 

@@ -1,10 +1,10 @@
 # Day 55 · Backpressure, load shedding and timeout budgets
 
-The most common way a healthy service dies is success: more traffic than
-it can serve. Latency climbs, clients time out and retry, the retries
-add load, and a busy service becomes a dead one that stays dead after the
-spike passes. Today `payd` learns to say no early, cheaply and politely,
-and to stop starting work that can't finish in time.
+The most common way a healthy service dies is success: more traffic than it
+can serve. Latency climbs, and clients time out and retry. The retries add
+load. A busy service becomes a dead one, and stays dead after the spike
+passes. Today `payd` learns to say no early, cheaply and politely, and to
+stop starting work that can't finish in time.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,9 +12,9 @@ and to stop starting work that can't finish in time.
 | S2 | [Build](#s2-build) | Shedding load before it cascades |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
-**By the end of today** `payd`'s API serves a bounded number of requests
-at once, queues a few briefly and answers the rest at once with 503 and
-`Retry-After`, and you can explain why that keeps it alive.
+**By the end of today** `payd`'s API serves a bounded number of requests at
+once, and queues a few briefly. It answers the rest at once with 503 and
+`Retry-After`. And you can explain why that keeps it alive.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -62,13 +62,14 @@ possible**:
 - **Shed before expensive work.** `payd` sheds before authentication:
   under overload, even hashing an API key is work to avoid.
 
-Two refinements real systems add: **LIFO queueing** under overload (the
-newest request is the one whose client is still waiting. Facebook found
-this cut tail latency sharply), and **adaptive limits** that adjust the
-cap from observed latency, like TCP congestion control (Netflix's
-concurrency-limits library). Clients have their part too: retries with
-exponential backoff and jitter, and a **retry budget** (retries at most
-10% of requests) so they can't multiply load.
+Real systems add two refinements:
+
+- **LIFO queueing** under overload. The newest request is the one whose client is still waiting. Facebook found this cut tail latency sharply.
+- **Adaptive limits** that adjust the cap from observed latency, like TCP congestion control (Netflix's concurrency-limits library).
+
+Clients have their part too. They retry with exponential backoff and jitter,
+and keep a **retry budget** (retries at most 10% of requests), so they can't
+multiply load.
 
 ### Deadlines across hops
 
@@ -81,8 +82,8 @@ knows the time left:
   client's deadline minus the time already spent.
 - **Check the budget before expensive work:** if `time.Until(deadline)`
   is less than the work needs, fail fast.
-- **Split the budget:** give a downstream call a fraction of what's left,
-  so one slow dependency can't spend it all and leave nothing for a retry
+- **Split the budget:** give a downstream call a fraction of what's left.
+  Then one slow dependency can't spend it all, and leave nothing for a retry
   or the next call.
 
 Without propagation, a backend keeps working long after the user has
@@ -161,7 +162,7 @@ go test -race ./...   # the whole milestone
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > During a traffic spike your service's latency climbs, then it stops
 > answering entirely and stays down after traffic returns to normal.
@@ -194,13 +195,12 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
     **Follow-ups to expect.** "How do you pick the limit?" (load-test to
     find the knee in the latency curve, or adapt it from measured latency).
-    "Why not autoscale?" (scaling takes minutes. Shedding works in
-    milliseconds and keeps you alive until it arrives).
+    "Why not autoscale?" (scaling takes minutes, while shedding works in milliseconds and keeps you alive until it arrives).
 
 ## Wrap-up
 
-The fourth milestone is done: refunds that hang together across systems,
-a rate limit that holds across replicas, and a service that degrades
-instead of collapsing.
+The fourth milestone is done. You have refunds that hang together across
+systems, a rate limit that holds across replicas, and a service that
+degrades instead of collapsing.
 
 Next: [Day 56 · Failure detection and membership](day-56.md).

@@ -66,7 +66,7 @@ collected on the [gotchas](gotchas.md) page. The sources are on the
 
 | C++ | Go | Notes | Day |
 |---|---|---|---|
-| `std::thread`, `std::async`, `std::jthread` | Goroutines. Errgroup for structured fan-out | No handle to join or cancel. Use `sync.WaitGroup` (with `WaitGroup.Go` since 1.25), errgroup or channels, and `context` to stop | [13](../course/day-13.md), [16](../course/day-16.md) |
+| `std::thread`, `std::async`, `std::jthread` | Goroutines. errgroup for structured fan-out | No handle to join or cancel. Use `sync.WaitGroup` (with `WaitGroup.Go` since 1.25), errgroup or channels, and `context` to stop | [13](../course/day-13.md), [16](../course/day-16.md) |
 | Stackless coroutines | Goroutines with growable stacks | Stacks start at a few KB and grow by copying. Blocking code is fine. The scheduler multiplexes it | [13](../course/day-13.md) |
 | `std::mutex`, `std::condition_variable` | `sync.Mutex`, `sync.Cond`, or channels | `sync.Mutex` isn't reentrant and has no owner. `sync.Cond` is rarely the right tool. A channel usually is | [13](../course/day-13.md), [19](../course/day-19.md) |
 | `std::shared_mutex` | `sync.RWMutex` | A waiting writer blocks new readers, so recursive read locking can deadlock | [19](../course/day-19.md) |

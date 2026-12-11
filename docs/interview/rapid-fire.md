@@ -172,10 +172,10 @@ links to the day that covers it properly.
     disable a case. [Day 13](../course/day-13.md)
 
 ??? question "How big is a goroutine's stack?"
-    It starts small (2 KiB by default. The runtime may start it at the
-    average size it has observed) and grows by copying to a larger
-    contiguous stack, adjusting pointers. It can shrink during GC.
-    [Day 13](../course/day-13.md)
+    It starts small: 2 KiB by default, though the runtime may start it at
+    the average size it has observed. It grows by copying to a larger
+    contiguous stack, and adjusting pointers. It can shrink during GC. [Day
+    13](../course/day-13.md)
 
 ??? question "What's the default `GOMAXPROCS`?"
     The number of logical CPUs the process may use. Since Go 1.25 on Linux

@@ -302,8 +302,7 @@ an HTTP test with httptest. What isn't, and why.>
 
 ## Pre-submission checklist
 
-- [ ] `make test` passes on a clean clone (`git clone` into `/tmp` and run
-  it. This catches missing files).
+- [ ] `make test` passes on a clean clone (`git clone` into `/tmp` and run it, which catches missing files).
 - [ ] `go test -race ./...` and `golangci-lint run` are clean.
 - [ ] `go.mod` has `go 1.26.0` and `toolchain go1.26.11`, and `go mod tidy`
   changes nothing.

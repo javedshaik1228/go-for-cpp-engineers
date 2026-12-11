@@ -8,11 +8,12 @@ Today merchant lookups get a second cache in Redis, shared across replicas, in t
 | S2 | [Build](#s2-build) | Redis merchant cache |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, duplicate writes
-return the stored response without charging the bank again, a crashed or
-timed-out `POST /v1/payments` resumes the same payment on the same bank,
-and Redis sits cleanly behind `merchant.Directory` without ever becoming a
-single point of failure.
+**By the end of today**:
+
+- `go test -race ./...` is green.
+- Duplicate writes return the stored response without charging the bank again.
+- A crashed or timed-out `POST /v1/payments` resumes the same payment on the same bank.
+- Redis sits cleanly behind `merchant.Directory`, and never becomes a single point of failure.
 
 ---
 
@@ -223,11 +224,11 @@ git add -A && git commit -m "Day 32: idempotency keys with recovery points, Redi
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
-> Walk through what happens when a client sends `POST /v1/payments` with an
-> `Idempotency-Key`, and `payd` crashes right after the acquiring bank
-> approves the charge but before `payd` replies to the client.
+> A client sends `POST /v1/payments` with an `Idempotency-Key`. `payd`
+> crashes right after the acquiring bank approves the charge, but before
+> `payd` replies to the client. Walk through what happens.
 
 ??? note "Model answer"
     **What's being tested.** Whether you think about idempotency as a

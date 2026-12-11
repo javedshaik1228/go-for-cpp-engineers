@@ -1,10 +1,10 @@
 # Day 46 · Leader election, leases and fencing tokens
 
 Three `payd` replicas each run an outbox relay. `FOR UPDATE SKIP LOCKED`
-stops them publishing a row twice, but not from publishing out of order:
-replica 2 can grab the second batch and publish it before replica 1
-finishes the first. Today one replica becomes the relay's leader, using a
-lease, and fencing tokens stop a leader that doesn't know it was replaced.
+stops them publishing a row twice, but not from publishing out of order.
+Replica 2 can take the second batch and publish it before replica 1 finishes
+the first. Today one replica becomes the relay's leader, using a lease, and
+fencing tokens stop a leader that doesn't know it was replaced.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,9 +12,9 @@ lease, and fencing tokens stop a leader that doesn't know it was replaced.
 | S2 | [Build](#s2-build) | One outbox relay across many replicas |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
-**By the end of today** only the replica holding the `outbox-relay`
-lease publishes events, another takes over within a lease term when it
-stops, and you can explain why a lease alone isn't enough.
+**By the end of today** only the replica holding the `outbox-relay` lease
+publishes events, and another takes over within a lease term when it stops.
+And you can explain why a lease alone isn't enough.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -46,11 +46,10 @@ A plain lock fails badly in a distributed system: if the holder crashes,
 nobody can release it. A **lease** expires on its own after a TTL, so a
 dead holder's lease lapses and another replica takes it.
 
-The holder must renew well before expiry. `payd` renews every TTL/3:
-one failed renewal still leaves two thirds of the lease to stop
-gracefully, and the rule is **step down as soon as a renewal fails**, not
-when the lease runs out. A replica that can't reach the lease store
-can't prove it still leads.
+The holder must renew well before expiry. `payd` renews every TTL/3. One
+failed renewal still leaves two thirds of the lease to stop gracefully. The
+rule is **step down as soon as a renewal fails**, not when the lease runs
+out. A replica that can't reach the lease store can't prove it still leads.
 
 In Postgres a lease is one row and one statement, made atomic by the
 `ON CONFLICT` upsert, with the database's clock as the single source of
@@ -138,11 +137,11 @@ RelayLeaseTTL time.Duration // default 10s
 Write `internal/lease/lease.go`, then teach `internal/app` to run the
 relay under the lease.
 
-- **`MemStore.Acquire`** grants a free or expired lease with the next
-  token, renews the same holder's live lease **keeping its token**, and
-  returns an error wrapping `ErrHeld` while another holder's lease is
-  live. Tokens per name only grow, across expiries and releases. It reads
-  `time.Now`, so the tests run it in a `synctest` bubble.
+- **`MemStore.Acquire`** grants a free or expired lease with the next token.
+  It renews the same holder's live lease, **keeping its token**. It returns
+  an error wrapping `ErrHeld` while another holder's lease is live. Tokens
+  per name only grow, across expiries and releases. It reads `time.Now`, so
+  the tests run it in a `synctest` bubble.
 - **`Release`** ends the lease early, only for the current holder and
   token, and keeps the token so the next grant is larger.
 - **`Fence.Check`** refuses a token smaller than the largest it has seen.
@@ -172,7 +171,7 @@ go test -race ./...   # the whole milestone
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A scheduled job must run on exactly one of your service's replicas at a
 > time. How do you build that, and what can still go wrong?
@@ -203,15 +202,14 @@ Finish today's build step until its tests pass. Then answer the question out lou
        slow network. A long one means minutes without a leader after a
        crash. Releasing on graceful shutdown makes the common case fast.
 
-    **Follow-ups to expect.** "Why not a Redis lock?" (no fencing token.
-    Redlock's safety depends on timing assumptions). "How does Kubernetes
+    **Follow-ups to expect.** "Why not a Redis lock?" (no fencing token, and Redlock's safety depends on timing assumptions). "How does Kubernetes
     do it?" (client-go's `leaderelection` with a `Lease` object, the same
     renew-and-step-down loop).
 
 ## Wrap-up
 
-The first milestone of Part 6 is done: replicas that show users their own
-writes, clocks that order events across them, and one leader where order
-matters.
+The first milestone of Part 6 is done. You have replicas that show users
+their own writes, clocks that order events across them, and one leader where
+order matters.
 
 Next: [Day 47 · Partitioning and consistent hashing](day-47.md).

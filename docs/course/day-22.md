@@ -2,16 +2,17 @@
 
 Until today `payd` has been packages with tests. Today it becomes a service
 you can curl. You write the payment service that takes a payment through
-risk, the bank, the ledger and storage, then put a REST API in front of it:
-Go 1.22 routes, hardened JSON, problem responses, and a middleware chain for
-request IDs, metrics, panics, API-key auth and per-merchant rate limits.
-`cmd/payd` wires it up with server timeouts and a loopback admin listener.
-Underneath sit TCP deadlines, `io.Reader` composition, the server's
-goroutine-per-connection model and the client's connection pool.
+risk, the bank, the ledger and storage. Then you put a REST API in front of
+it. The API has Go 1.22 routes, hardened JSON, problem responses, and a
+middleware chain for request IDs, metrics, panics, API-key auth and
+per-merchant rate limits. `cmd/payd` wires it up with server timeouts and a
+loopback admin listener. Underneath sit TCP deadlines, `io.Reader`
+composition, the server's goroutine-per-connection model and the client's
+connection pool.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | TCP and deadlines. Io.Reader and io.Writer compose. The net/http server. Server timeouts: zero means forever |
+| S1 | [Learn](#s1-learn) | TCP and deadlines. io.Reader and io.Writer compose. The net/http server. Server timeouts: zero means forever |
 | S2 | [Build](#s2-build) | The payment service |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -90,8 +91,8 @@ The course repo has the smallest useful TCP server, using all of it:
 ```
 
 From the course repo, `cd examples && go test -race ./linesrv` serves three
-clients at once, checks that an idle connection is closed after 50ms, and
-checks that shutdown doesn't wait for a client that never hangs up.
+clients at once. It checks that the server closes an idle connection after
+50ms, and that shutdown doesn't wait for a client that never hangs up.
 `Scanner.Buffer` caps a line at 64 KiB, so a client can't grow the buffer
 without bound.
 
@@ -379,8 +380,9 @@ Add the five fields to `Payment`, then write `internal/payment/service.go`
 and `memrepo.go`. `Create` stores the payment, runs risk, authorizes, and
 captures if asked. A risk or bank decline returns the payment and a nil
 error: it exists either way. Capture and refund call the bank only for a
-change the state machine allows, then post to the ledger: the bank owes
-`amount`, the merchant is owed `amount - fee`, and `payd` keeps the fee.
+change that the state machine allows. Then they post to the ledger: the bank
+owes `amount`, `payd` owes the merchant `amount - fee`, and `payd` keeps the
+fee.
 
 ```sh
 go test -race ./internal/payment
@@ -393,7 +395,7 @@ go vet ./internal/sim   # the provided simulators build once payment's types exi
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What goes wrong with an `http.Server` that has no timeouts?
 

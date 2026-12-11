@@ -1,10 +1,11 @@
 # Day 7 · Interfaces
 
-Over the next three days the ledger moves behind an interface, `ledger.Store`, so the rest of
-`payd` never depends on the in-memory implementation (Day 28 adds Postgres
-behind the same interface). A second package, `payment`, models the payment
-lifecycle as a state machine. The C++ to unlearn: inheritance as the way to
-get polymorphism, and templates as the way to get generic code.
+Over the next three days the ledger moves behind an interface,
+`ledger.Store`, so the rest of `payd` never depends on the in-memory
+implementation. Day 28 adds Postgres behind the same interface. A second
+package, `payment`, models the payment lifecycle as a state machine. The C++
+to unlearn: inheritance as the way to get polymorphism, and templates as the
+way to get generic code.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,7 +13,9 @@ get polymorphism, and templates as the way to get generic code.
 | S2 | [Build](#s2-build) | The Store interface |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** the ledger sits behind a `Store` interface with an in-memory implementation, and you can say what an interface value is made of.
+**By the end of today** the ledger sits behind a `Store` interface with an
+in-memory implementation. And you can say what an interface value is made
+of.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -81,9 +84,9 @@ never mentions the interface.
     ```
 
 C++20 concepts are the closer match for "satisfied by having the right
-members", but concepts exist only at compile time. A Go interface is both:
-the compiler checks satisfaction wherever a concrete value is assigned to
-an interface, and the interface is also a run-time value that dispatches
+members", but concepts exist only at compile time. A Go interface is both.
+The compiler checks satisfaction wherever you assign a concrete value to an
+interface. And the interface is also a run-time value that dispatches
 dynamically. You get virtual calls without inheritance.
 
 Two conventions follow. **Accept interfaces, return structs**:
@@ -98,9 +101,10 @@ the ledger package. The standard library is built this way: `io.Reader`,
 
 <div class="illo" data-illo="iface"></div>
 
-An interface value is a tag with two pockets, 16 bytes: `tab` says what
-concrete type is inside and where its methods are, `data` points at the value.
-The type information travels with the interface value, not inside the object.
+An interface value is a tag with two pockets, 16 bytes. `tab` says what
+concrete type is inside and where its methods are. `data` points at the
+value. The type information travels with the interface value, not inside the
+object.
 
 ??? info "What's happening"
     An interface value is two words, 16 bytes on 64-bit. For an interface with
@@ -159,8 +163,8 @@ variables the compiler takes the address for you (`v.String()` works if
 var _ Store = (*MemStore)(nil)
 ```
 
-The line costs nothing at run time and fails the build with a precise
-message when a method is missing or its signature drifts, for example when
+The line costs nothing at run time. It fails the build with a precise
+message when a method is missing or its signature drifts. For example, when
 you add `ctx` to four methods and forget the fifth. The test file has the
 same line from the consumer's side.
 
@@ -186,7 +190,7 @@ go test ./...    # fails to build: no Store, NewMemStore, Totals or payment pack
 ```
 
 If Day 6 isn't green, run `course checkpoint 06 .` first
-(commit before. It overwrites your files), commit its result, then run the
+(commit before: it overwrites your files), commit its result, then run the
 commands above.
 
 Then refactor the ledger in three moves:
@@ -197,10 +201,9 @@ Then refactor the ledger in three moves:
    Day 18 explains `context`. For now the tests pass `t.Context()` or
    `context.Background()`, and `MemStore` ignores it (`_ context.Context`).
 3. **Change `History`** to `History(ctx, id, limit) ([]Posting, error)`,
-   newest first. An interface method that every implementation must
-   support (Postgres on Day 31) is simpler as a bounded slice and an error
-   than as an iterator that holds a connection open while the caller
-   loops.
+   newest first. Every implementation must support an interface method,
+   Postgres too (Day 31). So a bounded slice and an error is simpler than an
+   iterator that holds a connection open while the caller loops.
 
 The reference splits the package into `ledger.go` (types, errors, `Store`,
 `Totals`) and `memstore.go` (the implementation). The tests don't care
@@ -356,7 +359,7 @@ go test ./internal/ledger
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How does a Go type come to satisfy an interface, and where should interfaces be defined?
 

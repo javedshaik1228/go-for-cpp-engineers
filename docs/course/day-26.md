@@ -32,11 +32,16 @@ type UnaryServerInterceptor func(
 ) (any, error)
 ```
 
-`obs.ClientInterceptor` ensures every outgoing RPC has a deadline (applying a
-2s default if the caller forgot one), opens a client span, injects W3C
-`traceparent` into outgoing gRPC `metadata.MD`, calls `invoker`, and records
-the gRPC status code on the span. `obs.ServerInterceptor` extracts that trace
-context from incoming metadata so client and server spans share one `TraceID`.
+`obs.ClientInterceptor` does five things for every outgoing RPC:
+
+1. It makes sure the RPC has a deadline, with a 2s default if the caller forgot one.
+2. It opens a client span.
+3. It injects W3C `traceparent` into the outgoing gRPC `metadata.MD`.
+4. It calls `invoker`.
+5. It records the gRPC status code on the span.
+
+`obs.ServerInterceptor` extracts that trace context from incoming metadata
+so client and server spans share one `TraceID`.
 
 Unlike `net/http`, `grpc.NewServer()` does **not** recover panics in RPC
 handlers by default. A panicking RPC crashes the whole server process unless
@@ -76,9 +81,10 @@ retries out. Full jitter randomizes them so clients stop arriving together.
 
 ### Why Authorize is never hedged
 
-On Day 16 you wrote `risk.Hedged`: send the check to replica A, wait 50ms,
-and if A hasn't answered, send it to replica B too and take the first answer.
-Risk checks have no side effects: a duplicate check wastes CPU, nothing else.
+On Day 16 you wrote `risk.Hedged`. It sends the check to replica A and waits
+50ms. If A hasn't answered, it sends the check to replica B too, and takes
+the first answer. Risk checks have no side effects: a duplicate check wastes
+CPU, nothing else.
 
 Hedging an `Authorize` call is a double charge waiting to happen. Bank `a1`
 and bank `a2` do not share an idempotency store. Sending `Authorize` to both
@@ -132,7 +138,7 @@ go test -race ./internal/acquirer
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Why add jitter to exponential backoff, and what is "full jitter"?
 

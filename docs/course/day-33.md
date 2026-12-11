@@ -1,6 +1,8 @@
 # Day 33 · Recovery points
 
-Today a payment survives a crash half-way: each step records a recovery point, so a retried request resumes where the first one stopped instead of starting over.
+Today a payment survives a crash half-way. Each step records a recovery
+point, so a retried request resumes where the first one stopped, instead of
+starting over.
 
 | | Session | What you do |
 |---|---|---|
@@ -34,11 +36,11 @@ pins `AuthRequest.Acquirer` to the saved bank.
 
 ### Pinning the bank before the RPC leaves
 
-Look at the race between a crash and a bank call: if `payd` recorded the
-acquirer only *after* `Authorize` returned `ErrOutcomeUnknown`, a `SIGKILL`
-or container OOM while waiting for `a1`'s TCP socket would leave `Acquirer`
-empty in the idempotency row. A retry after the pod restarts wouldn't know
-which bank might have charged the card.
+Look at the race between a crash and a bank call. Suppose `payd` recorded
+the acquirer only *after* `Authorize` returned `ErrOutcomeUnknown`. Then a
+`SIGKILL` or container OOM while waiting for `a1`'s TCP socket would leave
+`Acquirer` empty in the idempotency row. A retry after the pod restarts
+wouldn't know which bank might have charged the card.
 
 Instead, `acquirer.Router.Authorize` invokes `payment.ReportAcquirer(ctx, req.PaymentID, b.Name)`
 *right before* calling `b.Client.Authorize`. That checkpoints
@@ -51,12 +53,13 @@ If `a1` returns `ErrAcquirerUnavailable` (nothing happened at `a1`) and
 `a2`. If `a2` *also* returns `ErrAcquirerUnavailable`, no bank charged.
 
 `Service.Create` resets the checkpoint back to `created` (clearing
-`acquirer`) **only when `req.Acquirer == ""` and `errors.Is(err, ErrAcquirerUnavailable)`**.
-Look closely at why that `req.Acquirer == ""` guard matters: if an earlier
-attempt already timed out on `a1` (so `req.Acquirer == "a1"` is pinned)
-and on retry `a1`'s circuit breaker happened to be open, `Router` returns
-`ErrAcquirerUnavailable` from `b1.Breaker.Allow()`. Clearing `req.Acquirer`
-there would let the *next* retry wander over to `a2` and double-charge.
+`acquirer`) **only when `req.Acquirer == ""` and `errors.Is(err,
+ErrAcquirerUnavailable)`**. Look closely at why that `req.Acquirer == ""`
+guard matters. Say an earlier attempt already timed out on `a1`, so
+`req.Acquirer == "a1"` is pinned. If `a1`'s circuit breaker happens to be
+open on the retry, `Router` returns `ErrAcquirerUnavailable` from
+`b1.Breaker.Allow()`. Clearing `req.Acquirer` there would let the *next*
+retry wander over to `a2` and double-charge.
 
 ### Why MemStore and PGStore clear acquirer on PointCreated
 
@@ -91,7 +94,7 @@ go test -race ./internal/payment ./internal/acquirer ./internal/httpapi
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Your service crashes after the bank authorised a charge but before the response was stored. What happens on the retry?
 

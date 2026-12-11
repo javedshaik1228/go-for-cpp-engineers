@@ -2,8 +2,8 @@
 
 The Go live-coding round is nearly always concurrency: a worker pool, a
 cache, a pipeline, a crawler, in 30 to 45 minutes with someone watching.
-Today you solve the four that come up most, each against a test file, the
-way you'd want to in the room: think aloud, test early, prove it with
+Today you solve the four that come up most, each against a test file. Do it
+the way you'd want to in the room: think aloud, test early, prove it with
 `-race`.
 
 | | Session | What you do |
@@ -12,10 +12,9 @@ way you'd want to in the room: think aloud, test early, prove it with
 | S2 | [Build](#s2-build) | Two problems against the clock |
 | S3 | [Finish and explain](#s3-finish-and-explain) | A third problem, then explain one solution out loud |
 
-**By the end of today** you've written a bounded parallel map, a TTL
-cache, a pub/sub broker or a crawler from an empty file under time
-pressure, each passing its tests with the race detector on and no
-goroutine left behind.
+**By the end of today** you've solved two or more of the four problems from
+an empty file, under time pressure. Each passes its tests with the race
+detector on, and leaves no goroutine behind.
 
 | C++ you'd reach for | Go you'll write today |
 |---|---|
@@ -56,9 +55,9 @@ also check four specific things:
 | **Owner goroutine** | One goroutine owns the state. Others talk to it by channel | Caches, schedulers, Raft (Day 50) |
 | **Lock around a map, never around I/O** | `mu.Lock(); read/modify; mu.Unlock()`, then do the slow thing | Every shared-state problem |
 
-Say which one you're using and why before you type: "Results must keep
-input order, so each goroutine writes its own index of a preallocated
-slice, and nothing needs a lock."
+Say which one you're using, and why, before you type. For example: "Results
+must keep input order. So each goroutine writes its own index of a
+preallocated slice, and nothing needs a lock."
 
 ### Leaks, the silent fail
 

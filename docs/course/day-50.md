@@ -12,9 +12,9 @@ a cluster chooses a leader, and why it never chooses two.
 | S2 | [Build](#s2-build) | Leader election on a simulated network |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** a three- or five-node `internal/raft` cluster
-elects one leader within half a second of fake time, elects another when
-it crashes, and refuses to elect anyone without a majority.
+**By the end of today** a three- or five-node `internal/raft` cluster elects
+one leader within half a second of fake time. It elects another when the
+leader crashes, and refuses to elect anyone without a majority.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -30,11 +30,11 @@ it crashes, and refuses to elect anyone without a majority.
 
 ### What consensus buys you
 
-A **replicated state machine**: every node starts in the same state and
-applies the same commands in the same order, so they all end in the same
-state. If the commands are "post this ledger entry", every replica's
-ledger is identical. The hard part is agreeing on the order while nodes
-crash and messages are lost, delayed or duplicated.
+A **replicated state machine**: every node starts in the same state, and
+applies the same commands in the same order. So they all end in the same
+state. If the commands are "post this ledger entry", every replica's ledger
+is identical. The hard part is agreeing on the order while nodes crash and
+messages are lost, delayed or duplicated.
 
 Raft (Ongaro and Ousterhout, 2014) splits the problem in three:
 
@@ -54,19 +54,19 @@ three for a majority), which is why clusters are 3 or 5.
 <div class="illo" data-illo="raft-election"></div>
 
 Time is divided into **terms**, numbered 1, 2, 3…, each starting with an
-election. A term number acts as a logical clock: every message carries
-the sender's term, and a node that sees a larger term than its own adopts
-it and becomes a follower at once. A stale leader learns it's stale from
-the first reply it gets.
+election. A term number acts as a logical clock. Every message carries the
+sender's term. A node that sees a larger term than its own adopts it, and
+becomes a follower at once. A stale leader learns it's stale from the first
+reply it gets.
 
 - A **follower** waits. Each heartbeat from the leader resets its
   election timer.
 - If the timer fires, it becomes a **candidate**: it increments its term,
   votes for itself and asks every other node for its vote.
-- A node grants **at most one vote per term**, to the first candidate
-  that asks (and whose log is at least as up to date as its own. That's
-  tomorrow's rule). With one vote per node per term, two candidates can't
-  both get a majority: **at most one leader per term**.
+- A node grants **at most one vote per term**, to the first candidate that
+  asks. (The candidate's log must also be at least as up to date as its own:
+  that's tomorrow's rule.) With one vote per node per term, two candidates
+  can't both get a majority: **at most one leader per term**.
 - A candidate with votes from a majority becomes **leader** and starts
   sending heartbeats.
 
@@ -101,12 +101,12 @@ for {
 }
 ```
 
-No locks inside the algorithm, and the code reads like the paper. Two
-rules keep it healthy: **sending never blocks** (the transport drops
-messages rather than wait, and Raft's retries cover the loss), and
-**receiving never blocks** (`Deliver` drops when the inbox is full). A
-partitioned peer can then never stall the loop. A small `Status`
-snapshot behind a mutex lets tests and metrics read the node's view.
+No locks inside the algorithm, and the code reads like the paper. Two rules
+keep it healthy. **Sending never blocks**: the transport drops messages
+rather than wait, and Raft's retries cover the loss. **Receiving never
+blocks**: `Deliver` drops when the inbox is full. A partitioned peer can
+then never stall the loop. A small `Status` snapshot behind a mutex lets
+tests and metrics read the node's view.
 
 !!! tip "One timer for both jobs"
     Followers and candidates need an election timeout. A leader needs a
@@ -128,13 +128,13 @@ course sync 50 .
 go test -run 'Election|Vote' ./internal/raft
 ```
 
-This syncs the tests for Days 50 to 52, all in `internal/raft`:
-`sim_test.go` is the simulated network and cluster the other tests use
-(read it: it's the harness Day 52 is about), and the tests are split by
-day into `election_test.go`, `replication_test.go` and
-`failure_test.go`. Tomorrow's tests call `Propose`, so give it a stub
-today that returns `ErrNotLeader` and the package compiles. If Day 49
-isn't finished, `course checkpoint 49 .` restores it.
+This syncs the tests for Days 50 to 52, all in `internal/raft`.
+`sim_test.go` is the simulated network and cluster that the other tests use.
+Read it: it's the harness Day 52 is about. The tests are split by day into
+`election_test.go`, `replication_test.go` and `failure_test.go`. Tomorrow's
+tests call `Propose`, so give it a stub today that returns `ErrNotLeader`
+and the package compiles. If Day 49 isn't finished, `course checkpoint 49 .`
+restores it.
 
 ### The API to implement
 
@@ -208,10 +208,10 @@ rules:
 - **Any message with a larger term** makes you a follower in that term,
   with no vote yet (save it). A message with a smaller term gets a reject
   reply carrying your term, so its sender steps down.
-- **`MsgVote`:** grant if you haven't voted this term or voted for this
-  candidate already, and the candidate's log is at least as up to date as
-  yours (last term larger, or equal with an index at least as large).
-  Save the vote before replying.
+- **`MsgVote`:** grant the vote if you haven't voted this term, or voted for
+  this candidate already. The candidate's log must also be at least as up to
+  date as yours. That means a larger last term, or an equal one with an
+  index at least as large. Save the vote before replying.
 - **`MsgVoteResp`:** a candidate that collects a majority, itself
   included, becomes leader.
 - **`MsgApp` in your term** makes you a follower of its sender and resets
@@ -231,7 +231,7 @@ go test -race -run 'Election|Vote' ./internal/raft
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How does Raft make sure there's never more than one leader at a time?
 
@@ -239,15 +239,15 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **Strictly, it guarantees at most one leader per term,** not per
        instant. An old leader can still believe it leads until it hears
        of a newer term.
-    2. **One vote per node per term,** saved to disk before replying, and
-       a majority needed to win: two majorities of the same cluster always
+    2. **One vote per node per term,** saved to disk before replying, and a
+       majority needed to win. Two majorities of the same cluster always
        share a node, and that node voted once.
     3. **Terms only grow.** Every message carries one. Seeing a larger term
        makes any node a follower immediately, so a deposed leader steps
        down at its first contact.
-    4. **The old leader can't do harm meanwhile:** it can't commit anything,
-       because committing needs a majority to accept its entries, and the
-       majority has moved to a higher term.
+    4. **The old leader can't do harm meanwhile:** it can't commit anything.
+       Committing needs a majority to accept its entries, and the majority
+       has moved to a higher term.
     5. **Randomized election timeouts** make split votes rare, so a new
        leader is usually chosen within one timeout.
 

@@ -53,7 +53,7 @@ model answer only after that.
        `SELECT ... FOR UPDATE` in a fixed order (by account ID), so two
        opposite transfers can't deadlock. Alternatively run at
        `SERIALIZABLE` and retry on SQLSTATE `40001`. Say which one you'd
-       pick and why (row locks are predictable. Serializable is simpler to
+       pick and why (row locks are predictable, while serializable is simpler to
        reason about but retries under contention).
     4. **"Exactly once" for the user.** Clients send an idempotency key.
        The key, a request fingerprint and the final response are stored in

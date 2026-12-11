@@ -1,6 +1,8 @@
 # Day 8 · Typed nil and embedding
 
-Today payments get their statuses and the rules for moving between them. On the way you meet the most famous Go trap, the nil pointer that isn't a nil interface, and embedding, which looks like inheritance and isn't.
+Today payments get their statuses and the rules for moving between them. On
+the way you meet the most famous Go trap: the nil pointer that isn't a nil
+interface. You also meet embedding, which looks like inheritance and isn't.
 
 | | Session | What you do |
 |---|---|---|
@@ -8,7 +10,9 @@ Today payments get their statuses and the rules for moving between them. On the 
 | S2 | [Build](#s2-build) | Payment statuses |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** payment statuses and their transitions are green, and you can explain why `err != nil` can be true when the pointer inside is nil.
+**By the end of today** payment statuses and their transitions are green.
+And you can explain why `err != nil` can be true when the pointer inside is
+nil.
 
 ---
 
@@ -235,7 +239,7 @@ go test -run 'Status|Terminal|Transition' ./internal/payment
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A function returns `error`, and inside it returns a nil `*MyError`. Why is the result not equal to nil?
 

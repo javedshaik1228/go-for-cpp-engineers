@@ -13,8 +13,8 @@ preferences.
 | S3 | [Finish and explain](#s3-finish-and-explain) | Present both out loud, then compare with the model answers |
 
 **By the end of today** you can give a crisp rate-limiter answer from
-memory and design a notification pipeline that sends each message once,
-in time, to the channels a user wants.
+memory. And you can design a notification pipeline that sends each message
+once, in time, to the channels a user wants.
 
 | You built in `payd` | Today it becomes |
 |---|---|
@@ -35,11 +35,15 @@ Practise this order until it takes ten minutes:
 
 1. **Clarify:** limit per what (user, API key, IP)? Which limits (100 per
    second, 10,000 per day)? Hard or soft? What happens to refused requests?
-2. **Algorithms, in one sentence each:** fixed window (simple, bursts at
-   window edges), sliding log (exact, memory per request), sliding window
-   counter (two counters, approximate, cheap), token bucket or GCRA
-   (bursts plus a sustained rate, one value per key). Pick token
-   bucket/GCRA and say why.
+2. **Algorithms, in one sentence each:**
+
+    - fixed window: simple, bursts at window edges
+    - sliding log: exact, memory per request
+    - sliding window counter: two counters, approximate, cheap
+    - token bucket or GCRA: bursts plus a sustained rate, one value per key.
+
+    Pick token bucket/GCRA and say why.
+
 3. **Where it runs:** a middleware in each service, or the API gateway.
 4. **Shared state:** Redis, with the read-compare-write in one Lua script
    for atomicity, Redis's clock, TTL on keys.
@@ -73,9 +77,9 @@ It sounds like a loop over a list. The hard parts:
   Quiet hours by time zone. Legal requirements (unsubscribe links, no SMS
   marketing without consent). Checked at send time, not at enqueue time,
   because preferences change.
-- **Fan-out.** "Notify every merchant of a maintenance window" is one
-  event to 100,000 messages: fan out through the queue in batches rather
-  than in the request that triggered it.
+- **Fan-out.** "Notify every merchant of a maintenance window" is one event
+  to 100,000 messages. Fan out through the queue in batches, not in the
+  request that triggered it.
 - **Templates and localisation**, versioned, rendered at send time.
 
 ---
@@ -178,10 +182,10 @@ Present the notification service in five minutes, out loud, then open the model 
     bought for isolation.
 
 ??? note "Model answer: the rate limiter"
-    See [Day 54's answer](day-54.md#s3-finish-and-explain): token bucket as
-    GCRA, one Redis Lua script per request using Redis's clock, keys with
-    TTL, a 50ms timeout with a local-share fallback, 429 with
-    `Retry-After`, sharding keys across Redis for scale.
+    See [Day 54's answer](day-54.md#s3-finish-and-explain). In short: a
+    token bucket as GCRA, and one Redis Lua script per request with Redis's
+    clock. Keys with TTL, and a 50ms timeout with a local-share fallback.
+    429 with `Retry-After`, and keys sharded across Redis for scale.
 
 ## Wrap-up
 

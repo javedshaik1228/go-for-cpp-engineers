@@ -12,9 +12,9 @@ day you add a machine.
 | S2 | [Build](#s2-build) | Sharding merchants across replicas |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `internal/shard` assigns each merchant to a
-replica with a consistent-hash ring that moves only about 1/N of the
-merchants when a replica joins, and you can sketch it on a whiteboard.
+**By the end of today** `internal/shard` assigns each merchant to a replica
+with a consistent-hash ring. The ring moves only about 1/N of the merchants
+when a replica joins. And you can sketch it on a whiteboard.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -68,12 +68,12 @@ data moves**, all at once, while every cache keyed by node goes cold.
 
 <div class="illo" data-illo="hash-ring"></div>
 
-**Consistent hashing** (Karger et al., 1997, and Amazon's Dynamo) puts
-nodes and keys on the same circle of hash values. A key belongs to the
-first node point clockwise from it. A new node lands at some points on
-the circle and takes over only the arcs just before them, about 1/N of
-the keys, all from its neighbours. Removing a node hands its arcs to the
-next points along.
+**Consistent hashing** (Karger et al., 1997, and Amazon's Dynamo) puts nodes
+and keys on the same circle of hash values. A key belongs to the first node
+point clockwise from it. A new node lands at some points on the circle, and
+takes over only the arcs just before them. That's about 1/N of the keys, all
+from its neighbours. Removing a node hands its arcs to the next points
+along.
 
 With one point per node, the arcs are wildly uneven: one node might own
 40% of the circle. So each node gets many points, **virtual nodes**
@@ -82,11 +82,11 @@ bigger machine can take more virtual nodes than a small one.
 
 Two details that bite in practice:
 
-- **The hash must be stable** across machines and restarts: Go's
-  `hash/maphash` is randomly seeded per process, which is what you want
-  for a hash table and wrong for placement. FNV is stable, but similar
-  inputs (`payd-1#0`, `payd-1#1`) give similar outputs, so add a mixing
-  step (a "finalizer" such as splitmix64's).
+- **The hash must be stable** across machines and restarts. Go's
+  `hash/maphash` has a random seed per process. That's what you want for a
+  hash table, and wrong for placement. FNV is stable, but similar inputs
+  (`payd-1#0`, `payd-1#1`) give similar outputs, so add a mixing step (a
+  "finalizer" such as splitmix64's).
 - **Replicas come from walking further:** the next N distinct nodes
   clockwise form the key's **preference list**, which Day 49's quorum
   writes to.
@@ -149,10 +149,11 @@ Write `internal/shard/ring.go`.
 - **Safe for concurrent use:** lookups take a read lock, `Add` and
   `Remove` a write lock.
 
-The tests check that two replicas building the ring in different orders
-agree on every key, that 20,000 merchants spread within 20% of even over
-five nodes, and that adding a node moves keys only to the new node, about
-a fifth of them.
+The tests check three things:
+
+- Two replicas that build the ring in different orders agree on every key.
+- 20,000 merchants spread within 20% of even over five nodes.
+- Adding a node moves keys only to the new node, about a fifth of them.
 
 ```sh
 go test -race -run 'Ring|Adding|Owners' ./internal/shard
@@ -164,7 +165,7 @@ go test -race -run 'Ring|Adding|Owners' ./internal/shard
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > You're sharding a cache across 10 servers by `hash(key) % 10`. What
 > happens when you add an 11th, and what would you do instead?

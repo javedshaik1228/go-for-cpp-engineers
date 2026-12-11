@@ -8,10 +8,10 @@ Today the REST API is complete: routes, hardened JSON, structured logs and metri
 | S2 | [Build](#s2-build) | Routes, JSON and cmd/payd |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, `go run ./cmd/payd`
-takes payments on port 8080 and serves metrics and pprof on loopback port
-9090, and you can explain why a new `http.Client` per request hurts, with
-numbers.
+**By the end of today** `go test -race ./...` is green. `go run ./cmd/payd`
+takes payments on port 8080, and serves metrics and pprof on loopback port
+9090. And you can explain, with numbers, why a new `http.Client` per request
+hurts.
 
 ---
 
@@ -31,12 +31,16 @@ numbers.
 
 ### JSON hardening
 
-`encoding/json` is lenient by default: unknown fields are ignored, keys
-match case-insensitively (`{"AMOUNT": 5}` fills `Amount`), a duplicate key
-keeps the last value, and `Decode` reads one value and ignores what
-follows. A typo like `"amout"` silently becomes "no amount". `decodeJSON`
-wraps the body in `http.MaxBytesReader` (64 KiB), calls
-`DisallowUnknownFields`, decodes, then insists the stream is over:
+`encoding/json` is lenient by default:
+
+- It ignores unknown fields.
+- Keys match case-insensitively (`{"AMOUNT": 5}` fills `Amount`).
+- A duplicate key keeps the last value.
+- `Decode` reads one value and ignores what follows.
+
+A typo like `"amout"` silently becomes "no amount". `decodeJSON` wraps the
+body in `http.MaxBytesReader` (64 KiB), calls `DisallowUnknownFields`,
+decodes, then insists the stream is over:
 
 ```go
 if err := dec.Decode(v); err != nil {
@@ -146,8 +150,8 @@ second cheap lookup. No match gives `""`, recorded as `"unmatched"`.
 
 The rule: data flows down a middleware chain, never back up. To pass
 something outward, carry it in the `ResponseWriter` wrapper, as
-`statusRecorder` does for the status, or have the outer layer put a mutable
-holder in the context for inner layers to fill.
+`statusRecorder` does for the status. Or the outer layer can put a mutable
+holder in the context, for inner layers to fill.
 
 !!! example "Try it: patterns, middleware and the empty r.Pattern"
     Go 1.22 routes, 405 with `Allow`, and the outer middleware asking the
@@ -371,7 +375,7 @@ git add -A && git commit -m "Day 22: payment service, REST API, rate limiter, cm
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A service builds a new `http.Client`, with its own `http.Transport`, for
 > every call to a partner API. Its p99 latency is high, and under load dials
@@ -381,7 +385,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 ??? note "Model answer"
     **What's being tested.** Whether you know where connection state lives
     in Go's HTTP client, what happens to a TCP connection after close, and
-    the client-side timeouts, and whether you prove a fix.
+    the client-side timeouts. And whether you prove a fix.
 
     **Senior-level outline.**
 
@@ -446,11 +450,13 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ## Wrap-up
 
-**Interview checklist items covered today:** the token-bucket rate limiter
-from the live-coding item (with Day 19's cache and loader), and pprof on a
-loopback admin listener, the first half of capturing and reading profiles
-(Day 41 reads them). Server timeouts, middleware and client pooling feed
-the microservices pillar. See the [interview checklist](../interview/index.md).
+**Interview checklist items covered today:**
+
+- the token-bucket rate limiter from the live-coding item, with Day 19's cache and loader
+- pprof on a loopback admin listener: the first half of capturing and reading profiles (Day 41 reads them).
+
+Server timeouts, middleware and client pooling feed the microservices
+pillar. See the [interview checklist](../interview/index.md).
 
 **Further reading** (all free and official):
 
@@ -471,6 +477,6 @@ the microservices pillar. See the [interview checklist](../interview/index.md).
 **New rows for the [C++ → Go reference](../reference/index.md):**
 Boost.Beast or Asio servers → `net/http`, one goroutine per connection.
 `SO_RCVTIMEO` → `SetReadDeadline`, an absolute instant. `std::function`
-handler decorators → `func(http.Handler) http.Handler`. Spdlog →
-`log/slog`. Prometheus-cpp → `client_golang`. Libcurl's connection cache →
+handler decorators → `func(http.Handler) http.Handler`. spdlog →
+`log/slog`. prometheus-cpp → `client_golang`. libcurl's connection cache →
 one shared `http.Transport`.

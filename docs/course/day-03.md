@@ -8,8 +8,8 @@ Today `money` learns to parse text, and you let the fuzzer try to break it. On t
 | S2 | [Build](#s2-build) | Parsing and fuzzing |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green in your repo, the
-fuzzer finds nothing in 30 seconds, and you can explain when Go code uses a
+**By the end of today** `go test -race ./...` is green in your repo, and the
+fuzzer finds nothing in 30 seconds. And you can explain when Go code uses a
 sentinel error, a typed error, or plain wrapping.
 
 ---
@@ -108,10 +108,10 @@ If the fuzzer finds a failure, it saves the input under
 case from then on. Fix the bug, keep the file. That's Go's built-in
 equivalent of a libFuzzer corpus with regression replay.
 
-**Stretch.** Add `func (a Amount) Split(n int) ([]Amount, error)`, which
+**Stretch.** Add `func (a Amount) Split(n int) ([]Amount, error)`. It
 divides an amount into `n` parts that differ by at most one minor unit and
-sum exactly to `a` (¥100 into 3 is 34, 33, 33). There are no course tests
-for it: write your own table-driven test first.
+sum exactly to `a`. ¥100 into 3 is 34, 33, 33. There are no course tests for
+it: write your own table-driven test first.
 
 ??? example "Today's tests"
 
@@ -200,7 +200,7 @@ git add -A && git commit -m "Day 1: money package"
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > You're designing the error handling for a payments library that other
 > teams will call. When do you use a sentinel error, a typed error, or plain

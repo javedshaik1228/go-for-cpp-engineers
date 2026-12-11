@@ -8,9 +8,9 @@ Today the merchant directory puts the cache to work, and you meet the lock mista
 | S2 | [Build](#s2-build) | The merchant directory |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, 100 concurrent misses
-cost one load, you've measured one lock against 32 shards on your own
-machine, and you can design a cache for a hot read path out loud, stampede
+**By the end of today** `go test -race ./...` is green, and 100 concurrent
+misses cost one load. You've measured one lock against 32 shards on your own
+machine. And you can design a cache for a hot read path out loud, stampede
 protection included.
 
 ---
@@ -26,10 +26,11 @@ callback touched the cache (`Len`, `Set`, a metric that reads it), it would
 deadlock on the non-reentrant mutex. Even when it doesn't, a slow callback
 (logging, a network call) stalls every other caller. So `Set` removes the
 victim under the lock, unlocks, and only then calls `onEvict`.
-`TestLRUEvictCallbackCanUseTheCache` calls `Len` from the callback: if `Set`
-still holds the lock, the callback deadlocks and the test fails after two
-seconds (it runs the evicting `Set` on another goroutine so it can time out). `Delete`
-doesn't call `onEvict`: the caller already knows what it removed.
+`TestLRUEvictCallbackCanUseTheCache` calls `Len` from the callback. If `Set`
+still holds the lock, the callback deadlocks, and the test fails after two
+seconds. (It runs the evicting `Set` on another goroutine, so it can time
+out.) `Delete` doesn't call `onEvict`: the caller already knows what it
+removed.
 
 The trade-off: the callback runs after the entry is gone, and possibly after
 a concurrent `Set` has re-added the same key. Document that.
@@ -65,10 +66,10 @@ from the first commit.
 
 ### Comparing secrets
 
-`Authenticate` hashes the presented API key with SHA-256, looks the merchant
-up by hash, and then compares hashes with `subtle.ConstantTimeCompare`,
-whose running time doesn't depend on where the first differing byte is.
-`==` and `bytes.Equal` can return early, which leaks how many leading bytes
+`Authenticate` hashes the presented API key with SHA-256, and finds the
+merchant by hash. Then it compares hashes with `subtle.ConstantTimeCompare`,
+whose running time doesn't depend on where the first differing byte is. `==`
+and `bytes.Equal` can return early, which leaks how many leading bytes
 matched to anyone who can time enough requests. The lookup already went by
 hash, so here the compare is belt and braces, but the rule stays simple: no
 code path compares secrets with `==`. A plain SHA-256 suits API keys because
@@ -131,12 +132,12 @@ for either: write the test first.
     a local **before** unlocking in `Get` (S2 has the story).
 
 ??? tip "Hint 3: the loader"
-    Return on a cache hit. On a miss, compute
-    `loadCtx := context.WithoutCancel(ctx)` and call
-    `l.group.DoChan(key, ...)` with a function that loads with `loadCtx` and
-    calls `l.cache.Set` on success. Then `select` on the returned channel and
-    `ctx.Done()`, and convert with `r.Val.(V)`. `Forget` deletes from the
-    cache and calls `l.group.Forget`.
+    Return on a cache hit. On a miss, compute `loadCtx :=
+    context.WithoutCancel(ctx)` and call `l.group.DoChan(key, ...)` with a
+    function that loads with `loadCtx` and calls `l.cache.Set` on success.
+    Then `select` on the returned channel and `ctx.Done()`, and convert with
+    `r.Val.(V)`. `Forget` removes the entry from the cache and calls
+    `l.group.Forget`.
 
 ??? tip "Hint 4: shards and API keys"
     Round up with `for n < shards { n <<= 1 }`, keep `mask = n - 1`, pick a
@@ -179,7 +180,7 @@ git add -A && git commit -m "Day 19: LRU cache, singleflight loader, merchant di
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Design a thread-safe LRU cache with TTL for a hot read path. How do you
 > stop a stampede on the source when a popular key expires?

@@ -1,13 +1,17 @@
 # Day 32 · Idempotency keys
 
 Retries at the client and network layer keep payments from failing on a
-blip, and create the opposite risk: charging a customer twice when the first
-request succeeded and only the response was lost. Today you close that gap
-from the outside in. Writes require an `Idempotency-Key` stored in Postgres
-alongside a request fingerprint, a lock for in-flight duplicates (`409`), a
-mismatch check (`422`), and durable recovery points that remember which
-payment ID and which bank an interrupted attempt reached. Then you put
-Redis in front of merchant lookups as a cache-aside L2 with TTL jitter.
+blip. They also create the opposite risk: charging a customer twice when the
+first request succeeded and only the response was lost. Today you close that
+gap from the outside in. Writes require an `Idempotency-Key`, stored in Postgres with:
+
+- a request fingerprint
+- a lock for in-flight duplicates (`409`)
+- a mismatch check (`422`)
+- durable recovery points that remember which payment ID and which bank an interrupted attempt reached.
+
+Then you put Redis in front of merchant lookups as a cache-aside L2 with TTL
+jitter.
 
 | | Session | What you do |
 |---|---|---|
@@ -39,11 +43,12 @@ response instead of a second payment.
 
 ??? info "What's happening"
     On Day 25 you gave `Acquirer.Authorize` an `IdempotencyKey` derived from
-    the request key. That stops the bank from charging twice *if* `payd` sends
-    the exact same `PaymentID` and key to the exact same bank. Without a
-    durable key table at `payd`'s edge, a client retry after a `504` or a
-    process crash runs `Service.Create` from scratch: a new `pay_` ID, a second
-    row in Postgres, and possibly a second bank `a2` if `a1`'s breaker tripped.
+    the request key. That stops the bank from charging twice *if* `payd`
+    sends the exact same `PaymentID` and key to the exact same bank. Without
+    a durable key table at `payd`'s edge, a client retry after a `504` or a
+    process crash runs `Service.Create` from scratch. That means a new
+    `pay_` ID, a second row in Postgres, and possibly a second bank, `a2`,
+    if `a1`'s breaker tripped.
 
     ```text
     POST /v1/payments (Idempotency-Key: k1)
@@ -64,9 +69,9 @@ response instead of a second payment.
 ### Fingerprinting and status codes
 
 `idempotency.Fingerprint(method, path, body)` hashes all three separated by
-null bytes (`0x00`) with SHA-256. Storing the body hash rather than the
-raw payload keeps card tokens and arbitrary request bodies out of the key
-table and compares in fixed space.
+null bytes (`0x00`) with SHA-256. Storing the body hash rather than the raw
+payload keeps card tokens and arbitrary request bodies out of the key table.
+And it compares in fixed space.
 
 | Outcome of `Acquire` | HTTP status | Why |
 |---|---|---|
@@ -259,7 +264,7 @@ go test -race ./migrations ./internal/idempotency ./internal/pgstore
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A client retries `POST /payments` after a timeout. How does an idempotency key make that safe?
 

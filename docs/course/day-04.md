@@ -1,11 +1,12 @@
 # Day 4 · Slices and append
 
-Over the next three days `payd` gets its core: package `ledger`, an in-memory double-entry
-ledger where every entry's postings sum to zero and an account's balance is
-the sum of its postings. Building it exercises the three data structures you
-use in every Go program (slices, maps and strings) and the iterator protocol
-added in Go 1.23. The C++ to unlearn: a slice is not a `std::vector`, and
-passing one around shares memory in ways a vector never does.
+Over the next three days `payd` gets its core: package `ledger`, an
+in-memory double-entry ledger. Every entry's postings sum to zero, and an
+account's balance is the sum of its postings. Building it exercises the
+three data structures you use in every Go program (slices, maps and strings)
+and the iterator protocol added in Go 1.23. The C++ to unlearn: a slice is
+not a `std::vector`, and passing one around shares memory in ways a vector
+never does.
 
 | | Session | What you do |
 |---|---|---|
@@ -381,7 +382,7 @@ go test -run 'AccountType|CreateAccount' ./internal/ledger
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A function receives a slice and appends to it. When does the caller see the new element, and when can the append corrupt the caller's data?
 
@@ -389,7 +390,9 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **The header is copied, the array is shared.** The callee gets its own pointer, length and capacity, pointing at the caller's array.
     2. **The caller never sees the new length**, because its header didn't change. Return the slice (`s = add(s, x)`) as `append` does.
     3. **With spare capacity, append writes into the shared array**, so it can overwrite elements another slice still uses. Without spare capacity it copies to a new array and the two stop sharing.
-    4. **The fix** is to return the result, or to cap the slice you hand out with a full slice expression `s[a:b:b]` so the callee's append must copy.
+    4. **The fix** is to return the result. Or cap the slice you hand out
+       with a full slice expression, `s[a:b:b]`, so the callee's append must
+       copy.
 
 ## Wrap-up
 

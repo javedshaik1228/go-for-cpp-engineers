@@ -2,8 +2,8 @@
 
 Two `payd` replicas each stamp events with `time.Now()`, and their clocks
 disagree. Today is about why you can't order events across machines by
-wall-clock time, what logical clocks give you instead, and the hybrid
-logical clock that CockroachDB orders its transactions with.
+wall-clock time, and what logical clocks give you instead. Then you build
+the hybrid logical clock that CockroachDB orders its transactions with.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,8 +12,8 @@ logical clock that CockroachDB orders its transactions with.
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
 **By the end of today** `internal/hlc` stamps events so that every effect
-is ordered after its cause, even when a replica's clock steps backwards,
-and you can explain why `time.Now()` can't do that.
+comes after its cause, even when a replica's clock steps backwards. And you
+can explain why `time.Now()` can't do that.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -29,28 +29,28 @@ and you can explain why `time.Now()` can't do that.
 
 ### Wall clocks lie
 
-Every server's clock drifts, and NTP corrects it, sometimes by stepping
-it backwards. Clocks across a fleet typically agree to within a few
-milliseconds, but nothing guarantees it: a VM paused for migration, a bad
+Every server's clock drifts, and NTP corrects it, sometimes by stepping it
+backwards. Clocks across a fleet typically agree to within a few
+milliseconds, but nothing guarantees it. A VM paused for migration, a bad
 NTP source or a leap-second smear can put one machine seconds off.
 
-Go helps inside one process: `time.Now()` returns a value with a wall
-reading **and** a monotonic reading, and `t2.Sub(t1)` uses the monotonic
-one, so a duration never goes negative when NTP steps the clock. That's
-`steady_clock` and `system_clock` in one value. But the monotonic part
-means nothing to another machine, and `t.UnixNano()`, which is what you'd
-send over the wire, is the wall part only.
+Go helps inside one process. `time.Now()` returns a value with a wall
+reading **and** a monotonic reading. `t2.Sub(t1)` uses the monotonic one, so
+a duration never goes negative when NTP steps the clock. That's
+`steady_clock` and `system_clock` in one value. But the monotonic part means
+nothing to another machine, and `t.UnixNano()`, which is what you'd send
+over the wire, is the wall part only.
 
 So "last write wins by timestamp" across replicas can lose the write that
-really came last, and "sort the events by time" can put an effect before
-its cause.
+really came last. And "sort the events by time" can put an effect before its
+cause.
 
 ### Happened-before and Lamport clocks
 
-Leslie Lamport's 1978 answer: forget real time, keep **causality**. Event
-A *happened before* B if they're on the same machine in that order, or A
-is a send and B its receive, or there's a chain of those between them.
-Two events with no such chain are **concurrent**: neither could have
+Leslie Lamport's 1978 answer: forget real time, keep **causality**. Event A
+*happened before* B in three cases. They're on the same machine in that
+order. Or A is a send and B its receive. Or there's a chain of those between
+them. Two events with no such chain are **concurrent**: neither could have
 influenced the other.
 
 A **Lamport clock** is a counter that respects this:
@@ -61,9 +61,8 @@ A **Lamport clock** is a counter that respects this:
 
 If A happened before B, then `L(A) < L(B)`. The reverse doesn't hold: a
 smaller number doesn't mean "before", it may mean "concurrent". **Vector
-clocks**, one counter per node, correct that and can detect concurrency
-(Dynamo used them to find conflicting writes), at the cost of a vector
-per value.
+clocks**, one counter per node, correct that and can detect concurrency.
+Dynamo used them to find conflicting writes. The cost is a vector per value.
 
 !!! example "Try it: three ways to stamp a message"
     Replica B's clock runs 300ms slow. Press **Run**, then make it fast
@@ -89,12 +88,12 @@ both: a timestamp is a wall reading plus a small logical counter.
   value came from the last timestamp or the message, bump the matching
   counter past it.
 
-The result never runs ahead of the largest physical clock in the system,
-and causality is preserved like Lamport. The price is a bound you must
-enforce: if one node's clock is an hour fast, every node that hears from
-it drags its timestamps an hour forward. So HLC implementations refuse a
-remote timestamp more than a **maximum offset** ahead of their own clock
-(CockroachDB's default is 500ms) and treat it as a broken node.
+The result never runs ahead of the largest physical clock in the system, and
+causality is preserved like Lamport. The price is a bound you must enforce.
+If one node's clock is an hour fast, every node that hears from it moves its
+timestamps an hour forward. So HLC implementations refuse a remote timestamp
+more than a **maximum offset** ahead of their own clock, and treat it as a
+broken node. CockroachDB's default offset is 500ms.
 
 !!! info "And Spanner?"
     Google's TrueTime returns an interval, `[earliest, latest]`, guaranteed
@@ -162,7 +161,7 @@ go test -race ./internal/hlc
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Two services log events with timestamps from their own clocks, and the
 > merged log sometimes shows a reply before its request. Why, and how

@@ -56,12 +56,12 @@ matters:
     locked, err := pgx.CollectRows(rows, scanLocked)
     ```
 
-Postgres has no `std::lock`. A transaction waits for each row lock in turn,
-and if two transactions wait for each other, the deadlock detector notices
-after `deadlock_timeout` (1s by default) and aborts one with `40P01`. The
-fix is the other classic one: a global lock order. `ORDER BY id` sorts
-before the locking step, so every `Post` locks its accounts in the same
-order and no cycle can form.
+Postgres has no `std::lock`. A transaction waits for each row lock in turn.
+If two transactions wait for each other, the deadlock detector notices after
+`deadlock_timeout` (1s by default), and aborts one with `40P01`. The fix is
+the other classic one: a global lock order. `ORDER BY id` sorts before the
+locking step, so every `Post` locks its accounts in the same order and no
+cycle can form.
 
 ### Lock order, and the collation trap
 
@@ -155,18 +155,18 @@ applies the rest. `Apply` takes an `fs.FS`, so tests hand it a
   `smallint` with `CHECK (type BETWEEN 1 AND 5)` holding the `AccountType`
   value, which freezes those constants. Append new types. Never reorder.
 - **`accounts.balance` is derived data**: a running total that `Post`
-  maintains under the row lock, so a balance read and an overdraft check are
-  one indexed row instead of a scan. The invariant is that it equals the sum
-  of the account's postings, and the conformance suite checks exactly that.
+  maintains under the row lock. So a balance read and an overdraft check are
+  one indexed row, not a scan. The invariant is that it equals the sum of
+  the account's postings, and the conformance suite checks exactly that.
 
 !!! info "Internals"
     `CREATE DATABASE ... TEMPLATE` copies the template database's files.
-    `testdb` creates and migrates one template per test binary, then clones
-    a fresh database for each test (about 10ms) and drops it with
+    `testdb` creates and migrates one template per test binary. Then it
+    clones a fresh database for each test (about 10ms), and drops it with
     `DROP DATABASE ... WITH (FORCE)`, which closes any connections a test
-    left open. A template can't be copied while anything is connected to
-    it, so `setup` closes its pool before the first clone, and `create`
-    issues the `CREATE DATABASE` statements one at a time.
+    left open. Postgres can't copy a template while anything is connected to
+    it. So `setup` closes its pool before the first clone, and `create`
+    sends the `CREATE DATABASE` statements one at a time.
 
 ### Times survive the round trip, almost
 
@@ -212,13 +212,13 @@ storetest.go:210: Balance(wallet) = USD -4.00, <nil>; want 0
 storetest.go:211: Balance(wallet) = USD -4.00 but its postings sum to USD 40.00
 ```
 
-All 50 read a balance that hadn't moved yet, all 50 passed the check, and
-the running total lost updates: the postings say the wallet is USD 40.00
-overdrawn, the balance column says it still holds USD 4.00.
+All 50 read a balance that hadn't moved yet, and all 50 passed the check.
+The running total lost updates. The postings say the wallet is USD 40.00
+overdrawn, and the balance column says it still holds USD 4.00.
 `OppositeOrderNoDeadlock` drifted the same way. The exact numbers change
-from run to run. The failure doesn't. An in-memory fake can't show you
-this, which is the case for running the contract against the real database.
-Put `FOR UPDATE` back.
+from run to run. The failure doesn't. An in-memory fake can't show you this,
+which is the case for running the contract against the real database. Put
+`FOR UPDATE` back.
 
 **See it by hand.** With the dev pod running, open two terminals, each with
 `podman exec -it payd-deps-postgres psql -U payd -d payd`, and set up a
@@ -259,7 +259,7 @@ After a reset, terminal 1 gets `UPDATE 1`, terminal 2 waits and then gets
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Two transfers run at once, A to B and B to A. How can they deadlock, and how do you prevent it?
 

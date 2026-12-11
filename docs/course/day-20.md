@@ -4,8 +4,8 @@ Today the cache stops stampeding its loader and stops fighting over one lock: `s
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | The Go memory model. Singleflight. Stampedes, and why the load is detached. Lock granularity and sharding. … |
-| S2 | [Build](#s2-build) | Singleflight and shards |
+| S1 | [Learn](#s1-learn) | The Go memory model. singleflight. Stampedes, and why the load is detached. Lock granularity and sharding. … |
+| S2 | [Build](#s2-build) | singleflight and shards |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
 **By the end of today** concurrent misses load once and the cache is sharded, and you can explain a cache stampede.
@@ -21,17 +21,21 @@ Today the cache stops stampeding its loader and stops fighting over one lock: `s
 - **DRF-SC.** A program without data races behaves as if it ran
   sequentially consistently. That's the same promise C++ makes to race-free
   programs.
-- **Synchronizes-before edges** come from channels (a send before the
-  matching receive completes. A close before a receive that sees it), locks
-  (the nth `Unlock` before the next `Lock`), `Once`, `WaitGroup`, atomics,
-  and the `go` statement (before the goroutine starts). A goroutine's exit
-  synchronizes with nothing.
-- **A racy program is not undefined behavior in the C++ sense.** A racy
-  read of a word-sized location sees some value that was actually written
-  there. But values bigger than a word can **tear**. A reader can get a
-  slice header's pointer from one write and its length from another, or an
-  interface's type from one and its data from another. The bounds check
-  uses the torn length, so the result is memory corruption or a crash.
+- **Synchronizes-before edges** come from:
+
+    - channels: a send before the matching receive completes, and a close before a receive that sees it
+    - locks: the nth `Unlock` before the next `Lock`
+    - `Once`, `WaitGroup` and atomics
+    - the `go` statement, before the goroutine starts.
+
+    A goroutine's exit synchronizes with nothing.
+
+- **A racy program is not undefined behavior in the C++ sense.** A racy read
+  of a word-sized location sees some value that was actually written there.
+  But values bigger than a word can **tear**. A reader can get a slice
+  header's pointer from one write and its length from another. Or an
+  interface's type from one write and its data from another. The bounds
+  check uses the torn length, so the result is memory corruption or a crash.
 
 The classic broken publication looks the same in both languages:
 
@@ -86,10 +90,10 @@ A popular key expires, a hundred requests miss at once, and a hundred
 identical queries hit the database at its worst moment. `singleflight`
 collapses concurrent misses for a key into one load.
 
-The subtle part is whose context that load runs under. If it used the first
-caller's `ctx` and that caller gave up (a client disconnect, a short
-deadline), the load would be cancelled and every other waiter would fail for
-someone else's impatience. `Loader` runs the load under
+The subtle part is whose context that load runs under. Say it used the first
+caller's `ctx`, and that caller gave up (a client disconnect, a short
+deadline). Then the load is cancelled, and every other waiter fails because
+of someone else's impatience. `Loader` runs the load under
 `context.WithoutCancel(ctx)`: values such as trace IDs survive, cancellation
 doesn't. Each caller then waits with its own `ctx` in a `select` on the
 `DoChan` channel. `TestLoaderCallerCancellation` pins this down. Since
@@ -98,10 +102,10 @@ for example with a timeout around the database call.
 
 Errors aren't cached, so the next miss retries. **Negative caching**
 (remembering "not found" briefly) protects the source from repeated lookups
-of keys that don't exist, such as a flood of invalid API keys, at the cost
-of a delay before a newly created key works. `payd` doesn't do it, and
-Day 22's rate limiter covers the flood. TTL jitter, so that keys loaded
-together don't expire together, is Day 32.
+of keys that don't exist, such as a flood of invalid API keys. The cost is a
+delay before a newly created key works. `payd` doesn't do it, and Day 22's
+rate limiter covers the flood. TTL jitter, so that keys loaded together
+don't expire together, is Day 32.
 
 !!! info "Internals"
     A panic inside a `DoChan` load can't be recovered. singleflight
@@ -110,11 +114,11 @@ together don't expire together, is Day 32.
     every waiting caller instead.
 
 !!! tip "Production note"
-    `Invalidate` races with a load already in flight: a load that read the
+    `Invalidate` races with a load already in flight. A load that read the
     old merchant before a key rotation can still `Set` it after the
-    `Delete`, and the old key then works until the TTL runs out. A
-    generation counter checked before `Set` closes the window. `payd`
-    accepts it because the TTL bounds it. Say so when you're asked.
+    `Delete`. Then the old key works until the TTL runs out. A generation
+    counter checked before `Set` closes the window. `payd` accepts it
+    because the TTL bounds it. Say so when you're asked.
 
 ### Lock granularity and sharding
 
@@ -135,11 +139,11 @@ same mutex and writes the same list. Sharding costs about 13 ns at one CPU
 (an extra hash and an indirection) and is about 3.5x faster at 8.
 
 What sharding gives up: capacity and LRU order are per shard. A hot shard
-evicts while a cold one has room, and the victim is the least recent entry
+evicts while a cold one has room. And the victim is the least recent entry
 in its shard, not in the whole cache. For a cache, approximate LRU is
-usually fine. The shard count is a power of two so the index is a mask, and
-the hash is `hash/maphash` with a random per-process seed, so nobody can
-craft keys that all land in one shard.
+usually fine. The shard count is a power of two, so the index is a mask. The
+hash is `hash/maphash` with a random per-process seed, so nobody can craft
+keys that all land in one shard.
 
 ### False sharing
 
@@ -199,7 +203,7 @@ differ. Look at how each column changes as `-cpu` grows.
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What is a cache stampede, and how does singleflight prevent it?
 

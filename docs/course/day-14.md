@@ -1,6 +1,8 @@
 # Day 14 · G, M and P
 
-Today you define the risk checker's types, and look underneath goroutines at the scheduler: the G, M and P that replace your thread pools, and what happens when a goroutine blocks.
+Today you define the risk checker's types. And you look underneath
+goroutines at the scheduler: the G, M and P that replace your thread pools,
+and what happens when a goroutine blocks.
 
 | | Session | What you do |
 |---|---|---|
@@ -8,7 +10,8 @@ Today you define the risk checker's types, and look underneath goroutines at the
 | S2 | [Build](#s2-build) | Risk types |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** the risk types are defined and green, and you can draw G, M and P and say what each one is.
+**By the end of today** the risk types are defined and green. And you can
+draw G, M and P, and say what each one is.
 
 ---
 
@@ -79,16 +82,16 @@ runnable goroutines. `GOMAXPROCS` is the number of Ps.
 | A blocking system call: file I/O, most cgo calls | Blocked in the kernel with the G | Handed to another M if the call lingers | The call returning. Then the G needs a P again |
 | A network read with no data | Runs other Gs | Stays with the M | The netpoller (epoll, kqueue, IOCP) |
 
-**Parking in user space.** For channels, mutexes and timers the runtime
-takes the G off its M (`gopark`), records who can wake it, and the M runs
-the next G from its P. No system call and no kernel context switch.
+**Parking in user space.** For channels, mutexes and timers, the runtime
+takes the G off its M (`gopark`) and records who can wake it. The M then
+runs the next G from its P. No system call and no kernel context switch.
 
-**A blocking system call.** Reading a regular file, `fsync`, or calling
-into C: the M has to enter the kernel and stays there with its G. On the
-way in, the runtime marks the P "in syscall" but leaves it attached, betting
-that the call is short. If it is, the M just carries on. If the call
-lingers, sysmon (below) retakes the P and hands it to another M, waking an
-idle thread or starting a new one, so the other goroutines on that P keep
+**A blocking system call.** Reading a regular file, `fsync`, or calling into
+C: the M has to enter the kernel and stays there with its G. On the way in,
+the runtime marks the P "in syscall" but leaves it attached, betting that
+the call is short. If it is, the M just carries on. If the call lasts,
+sysmon (below) takes the P back and gives it to another M, waking an idle
+thread or starting a new one. So the other goroutines on that P keep
 running. When the call returns, the G needs a P again. The M tries to get
 one, and if none is free it puts the G on the global run queue and goes
 idle.
@@ -99,13 +102,13 @@ threads (`runtime/debug.SetMaxThreads`). Past it the program crashes.
 
 **A network read with no data.** The runtime puts every socket in
 non-blocking mode. When `conn.Read` would block (`EAGAIN`), the G parks on
-the **netpoller**, the runtime's wrapper around epoll on Linux, kqueue on
-macOS and the BSDs, and IOCP on Windows. The M goes back to running other
-Gs, and no thread waits on that socket. An M looking for work polls the
-netpoller without blocking, an M with nothing at all to do may block in it,
-and sysmon polls it if nobody has for 10 ms. When data arrives, the G
-becomes runnable, lands on a run queue, and its `Read` retries and returns
-the bytes.
+the **netpoller**. That's the runtime's wrapper around epoll on Linux,
+kqueue on macOS and the BSDs, and IOCP on Windows. The M goes back to
+running other Gs, and no thread waits on that socket. An M that looks for
+work polls the netpoller without blocking. An M with nothing to do may block
+in it. Sysmon polls it if nobody has for 10 ms. When data arrives, the G
+becomes runnable and goes on a run queue. Then its `Read` retries and
+returns the bytes.
 
 === "C++"
 
@@ -151,7 +154,7 @@ the bytes.
     Regular files aren't pollable on Linux (epoll rejects them), so
     `os.File.Read` on a disk file is a real blocking syscall that ties up an
     M. Pipes and sockets go through the netpoller. A cgo call also holds its
-    M for the whole call, which is why a C library that blocks can make a Go
+    M for the whole call. That's why a C library that blocks can make a Go
     program's thread count climb.
 
 ### Preemption and sysmon
@@ -171,10 +174,12 @@ never reached a preemption point. It could starve the other goroutines on
 its P and hold up every stop-the-world GC phase until it finished.
 
 **sysmon** is a runtime thread that runs without a P, waking every 20 µs to
-10 ms (it backs off when there's nothing to do). It retakes Ps from Ms stuck
-in system calls, preempts Gs that have run for more than 10 ms, polls the
-network if nobody has for 10 ms, and starts a GC if none has run for two
-minutes.
+10 ms (it backs off when there's nothing to do). It does four jobs:
+
+- It takes Ps back from Ms stuck in system calls.
+- It preempts Gs that have run for more than 10 ms.
+- It polls the network if nobody has for 10 ms.
+- It starts a GC if none has run for two minutes.
 
 ---
 
@@ -206,14 +211,16 @@ go test -run Static ./internal/risk
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What are G, M and P in the Go scheduler, and why is there a P at all?
 
 ??? note "Model answer"
     1. **G** is a goroutine, **M** an OS thread, **P** a scheduling context. There are `GOMAXPROCS` Ps and an M needs a P to run Go code.
     2. **Each P has a local run queue**, so most scheduling needs no global lock. Idle Ps steal half of another P's queue.
-    3. **P exists so blocked threads don't hold the scheduler:** when an M blocks in a syscall, its P is handed to another M, and Go code keeps running on `GOMAXPROCS` threads.
+    3. **P exists so blocked threads don't hold the scheduler:** when an M
+       blocks in a syscall, the runtime gives its P to another M. Go code
+       keeps running on `GOMAXPROCS` threads.
     4. **Preemption:** since Go 1.14 a long-running goroutine is interrupted asynchronously, so one tight loop can't starve the rest.
 
 ## Wrap-up

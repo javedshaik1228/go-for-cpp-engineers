@@ -8,11 +8,12 @@ Today payments move into Postgres too, with transactions that retry when Postgre
 | S2 | [Build](#s2-build) | Payments, retries and wiring payd |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green with the conformance
-suite running against both the in-memory stores and Postgres, 50 concurrent
-debits of 100 against a balance of 1,000 leave exactly 10 paid, `payd` keeps its
-balances across a restart, and you can explain row locks, version columns
-and serializable retries out loud, with when to pick each.
+**By the end of today**:
+
+- `go test -race ./...` is green, with the conformance suite running against both the in-memory stores and Postgres.
+- 50 concurrent debits of 100 against a balance of 1,000 leave exactly 10 paid.
+- `payd` keeps its balances across a restart.
+- You can explain row locks, version columns and serializable retries out loud, and when to pick each.
 
 ---
 
@@ -36,18 +37,19 @@ means `ErrEntryExists`.
 `40001` (`serialization_failure`) and `40P01` (`deadlock_detected`) mean the
 server rolled the transaction back: nothing happened, and running it again
 is safe and likely to work. `InTx` wraps `pgx.BeginTxFunc` in a loop of up
-to five attempts with full jitter, a random wait of up to 2, 4, 8 and then
-16 ms, so colliding transactions spread out instead of colliding again. The
-conflict can surface at any statement or at `COMMIT`, and `Retryable` finds
-the code through wrapping with `errors.AsType[*pgconn.PgError]` (Day 1).
+to five attempts, with full jitter. Each wait is random, up to 2, 4, 8 and
+then 16 ms. So colliding transactions spread out instead of colliding again.
+The conflict can surface at any statement or at `COMMIT`, and `Retryable`
+finds the code through wrapping with `errors.AsType[*pgconn.PgError]` (Day
+1).
 
-`InTx` re-runs the whole function from `BEGIN`, so the function must have no
+`InTx` re-runs the whole function from `BEGIN`. So the function must have no
 effects outside the transaction: no HTTP calls, no channel sends, no
 appending to a caller's slice without resetting it.
-`TestSerializationFailureIsRetryable` shows the abort deterministically by
-interleaving two transactions by hand, and `TestInTxRetriesFromTheStart`
-checks that the second attempt reads the committed value, so the counter
-ends at 2 and the function ran twice.
+`TestSerializationFailureIsRetryable` shows the abort deterministically, by
+interleaving two transactions by hand. `TestInTxRetriesFromTheStart` checks
+that the second attempt reads the committed value: the counter ends at 2,
+and the function ran twice.
 
 !!! warning "C++ instinct"
     Retry the transaction, not the statement. Everything the transaction
@@ -71,12 +73,12 @@ postings in entry order for their `seq` values. `History` passes a nil
 ### The gap left for Day 35
 
 The ledger post and the payment `Update` are separate writes. Two concurrent
-captures of one payment with different idempotency keys both read version 3,
-both post a capture entry, and only then does one `Update` fail with
+captures of one payment, with different idempotency keys, both read version
+3 and both post a capture entry. Only then does one `Update` fail with
 `ErrConflict` (HTTP 409). The payment row is right. The ledger has two
 captures. Version columns stop lost updates on one row, not inconsistency
-between two writes. Day 35 puts the state change, the postings and an
-outbox row in one transaction. Until then, say so when someone asks.
+between two writes. Day 35 puts the state change, the postings and an outbox
+row in one transaction. Until then, say so when someone asks.
 
 ---
 
@@ -90,11 +92,12 @@ You synced the tests for this stretch on [Day 28](day-28.md#s2-build). If Day 30
 
 ### Payments, retries and wiring payd {#s5-payments-retries-and-wiring-payd}
 
-Replace the stub with `internal/pgstore/payments.go`: `Create` with
-`ON CONFLICT DO NOTHING` and `Version` set to 1, `Get` with `merchant_id`
-in the `WHERE` clause (the query itself can't return another merchant's
-row), `Update` as the version compare-and-swap, and a scan function that
-parses the status name back with `ParseStatus`.
+Replace the stub with `internal/pgstore/payments.go`:
+
+- `Create` with `ON CONFLICT DO NOTHING` and `Version` set to 1
+- `Get` with `merchant_id` in the `WHERE` clause, so the query itself can't return another merchant's row
+- `Update` as the version compare-and-swap
+- a scan function that parses the status name back with `ParseStatus`.
 
 ```sh
 go test -race ./...
@@ -178,9 +181,10 @@ ROLLBACK;  -- DDL is transactional: the index is back
 ```
 
 Without it, the plan has to read other accounts' postings and filter them
-out, often a backward scan of the primary key on `seq` with a `Filter:`
-line. On a big table and a quiet account, that reads most of the table to
-find 20 rows. `payd`'s writes to `postings` wait until you roll back.
+out. That's often a backward scan of the primary key on `seq`, with a
+`Filter:` line. On a big table and a quiet account, that reads most of the
+table to find 20 rows. `payd`'s writes to `postings` wait until you roll
+back.
 
 **Stretch.** Write a variant of `Post` that drops `FOR UPDATE` and runs at
 `SERIALIZABLE` through `InTx` instead, and run the conformance suite
@@ -347,7 +351,7 @@ git add -A && git commit -m "Day 28: Postgres stores, migrations, conformance su
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Two payout requests for the same merchant arrive at the same moment. Each
 > checks the balance and debits it, and the account ends up overdrawn. Why,
@@ -355,8 +359,8 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ??? note "Model answer"
     **What's being tested.** Whether you can name a check-then-act race in a
-    database, know the tools Postgres gives you and their costs, and prove a
-    fix with a test rather than asserting it.
+    database, and know the tools Postgres gives you and their costs. And
+    whether you prove a fix with a test, rather than asserting it.
 
     **Senior-level outline.**
 
@@ -435,11 +439,12 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ## Wrap-up
 
-**Interview checklist items covered today:** connection pools and
-context-aware queries (`database/sql` pool settings and their pgxpool
-equivalents, what exhaustion looks like), plus the isolation levels, row
-locking and indexes from the "Databases and caching" pillar. See the
-[interview checklist](../interview/index.md).
+**Interview checklist items covered today:**
+
+- connection pools and context-aware queries: `database/sql` pool settings and their pgxpool equivalents, and what exhaustion looks like
+- the isolation levels, row locking and indexes from the "Databases and caching" pillar.
+
+See the [interview checklist](../interview/index.md).
 
 **Further reading** (all free and official):
 

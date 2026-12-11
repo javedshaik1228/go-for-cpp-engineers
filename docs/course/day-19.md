@@ -2,15 +2,19 @@
 
 From Day 22 on, every API request starts by authenticating a merchant, and
 you don't want each one to reach the database. Today you build the cache
-layer: a generic LRU with a per-entry TTL, a sharded variant for read-heavy
-concurrency, and a loader that turns a stampede of misses into one load. The
-merchant directory, with API-key authentication, sits on top. Along the way
-you meet Go's mutexes, atomics without `memory_order`, and the memory model
-underneath both.
+layer. It has three parts:
+
+- a generic LRU with a per-entry TTL
+- a sharded variant for read-heavy concurrency
+- a loader that turns a stampede of misses into one load.
+
+The merchant directory, with API-key authentication, sits on top. Along the
+way you meet Go's mutexes, atomics without `memory_order`, and the memory
+model underneath both.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | sync.Mutex does less than std::mutex. RWMutex. Once, OnceFunc and OnceValue. Sync/atomic has one memory order. … |
+| S1 | [Learn](#s1-learn) | sync.Mutex does less than std::mutex. RWMutex. Once, OnceFunc and OnceValue. sync/atomic has one memory order. … |
 | S2 | [Build](#s2-build) | An LRU with TTL |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -58,10 +62,10 @@ func (c *Counts) Inc(k string) { // pointer receiver: never copy a mutex
   reports copies, including value receivers.
 - **Not strictly FIFO.** In normal mode a woken waiter competes with
   goroutines that have just arrived, and those usually win because they're
-  already on a CPU. If a waiter has waited more than 1 ms, the mutex switches
-  to **starvation mode** and hands ownership directly to the waiter at the
-  front of the queue, in FIFO order. You get throughput in the common case
-  and bounded waits under contention.
+  already on a CPU. If a waiter has waited more than 1 ms, the mutex
+  switches to **starvation mode**. Then it gives ownership directly to the
+  waiter at the front of the queue, in FIFO order. You get throughput in the
+  common case and bounded waits under contention.
 - **`TryLock` exists** (Go 1.18), and its own docs say correct uses are
   rare. Reaching for it usually means the locking design needs another look.
 
@@ -204,7 +208,7 @@ are never read again. A capacity-bounded LRU already does.
 ### defer Unlock, or not
 
 Since Go 1.14 most defers are open-coded, close to the cost of a direct
-call, so `defer mu.Unlock()` is the default: it runs on every return path
+call. So `defer mu.Unlock()` is the default: it runs on every return path
 and on panic. `LRU.Get` and `Set` unlock explicitly because code has to run
 after the unlock (`onEvict`) and the paths diverge. When you do that, keep
 the function short enough that every path is visible at a glance.
@@ -345,7 +349,7 @@ go test -race -run LRU ./internal/cache
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > When would you use a `sync.Mutex`, a `sync.RWMutex`, and `sync/atomic`?
 

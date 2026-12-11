@@ -197,7 +197,7 @@ Tokyo · 2 listings on TokyoDev and Japan Dev.
 - **Roles and stack.** *Senior Backend Engineer, Microservices (Go)*:
   OAuth2/OIDC, gRPC, Kubernetes and distributed databases, with services on
   Google Cloud. It asks for five or more years of B2B development, hands-on
-  Go, Kubernetes, CI/CD and professional English. GRPC, Istio/Envoy and
+  Go, Kubernetes, CI/CD and professional English. gRPC, Istio/Envoy and
   OAuth2/OIDC/SCIM/SAML are desirable. JPY 10–12M ([Cybozu
   careers](https://cybozu.co.jp/recruit/entry/career/senior-backend-engineer-microservices-go.html)).
   Cybozu recruits globally into English-language development teams ([Cybozu

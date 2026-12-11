@@ -44,20 +44,20 @@ become claimable immediately.
 
 ### Never wake the relay before `COMMIT`
 
-`Service.commit` calls `s.Notify()` *after* `s.runTx(...)` returns `nil`, never
-inside the transaction callback. Under Postgres MVCC, an uncommitted `INSERT
-INTO outbox` is invisible to the relay's connection until `COMMIT` finishes.
-If you signal the relay inside `fn`, it wakes up a microsecond early, sees zero
-rows, and goes back to sleep until the next poll tick (100ms wasted latency on
-every single payment).
+`Service.commit` calls `s.Notify()` *after* `s.runTx(...)` returns `nil`,
+never inside the transaction callback. Under Postgres MVCC, an uncommitted
+`INSERT INTO outbox` is invisible to the relay's connection until `COMMIT`
+finishes. If you signal the relay inside `fn`, it wakes a microsecond early
+and sees zero rows. Then it sleeps until the next poll tick: 100ms of wasted
+latency on every payment.
 
 ### `testing/synctest` for `AckTimeout` without waiting 30s
 
 `broker_test.go` tests `AckTimeout` (5s) redelivery using Go's stdlib
 `testing/synctest`. `synctest.Run` creates an isolated bubble with virtual
-time. Calling `synctest.Wait()` blocks until every goroutine in the bubble is
-durably idle, then advances the synthetic clock straight past `5s` in under a
-millisecond instead of making `go test -race` sleep for five real seconds.
+time. `synctest.Wait()` blocks until every goroutine in the bubble is
+durably idle. Then the fake clock jumps straight past `5s` in under a
+millisecond, instead of `go test -race` sleeping for five real seconds.
 
 ---
 
@@ -86,7 +86,7 @@ go test -race -v ./internal/broker ./internal/outbox
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How do several relay instances drain one outbox table without publishing the same row twice at the same time?
 

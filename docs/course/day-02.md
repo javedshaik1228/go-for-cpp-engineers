@@ -136,13 +136,17 @@ checks from S2. `go test -run 'Amount|Add|Sub|Neg|Overflow|Mismatch' ./internal/
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > When do you give a type value receivers, and when pointer receivers?
 
 ??? note "Model answer"
-    1. **Value receivers** suit small, immutable values like `Amount`: the method works on a copy, so the caller's value can't change, and the type can be compared with `==`.
-    2. **Pointer receivers** are for methods that change the value, for large structs, and for types that hold a mutex or other state that must not be copied.
+    1. **Value receivers** suit small, immutable values like `Amount`. The
+       method works on a copy, so the caller's value can't change, and `==`
+       can compare the type.
+    2. **Pointer receivers** are for methods that change the value, and for
+       large structs. They're also for types that hold a mutex, or other
+       state that must not be copied.
     3. **Pick one per type.** Mixing them makes the method sets differ between `T` and `*T`, which bites when the type has to satisfy an interface (Day 7).
     4. **The C++ angle.** A value receiver behaves like a `const` member called on a copy. There is no `const`, so immutability comes from the receiver kind and unexported fields.
 

@@ -1,10 +1,10 @@
 # Day 44 · Consistency models and read-your-writes
 
 Part 6 starts here: from now on `payd` runs as several replicas, and every
-question about it gets harder. Today is about what a reader is promised
-when there's more than one copy of the data: the consistency models
-interviewers name, what CAP and PACELC really say, and a read replica that
-still shows each client its own writes.
+question about it gets harder. Today is about what a reader is promised when
+there's more than one copy of the data. It covers the consistency models
+interviewers name, and what CAP and PACELC really say. Then you build a read
+replica that still shows each client its own writes.
 
 | | Session | What you do |
 |---|---|---|
@@ -13,7 +13,7 @@ still shows each client its own writes.
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
 **By the end of today** `internal/replica` routes each read to the replica
-only when it's fresh enough for that reader, and you can place any
+only when it's fresh enough for that reader. And you can place any
 database's guarantees on the spectrum from linearizable to eventual.
 
 | C++ you know | Go you'll use today |
@@ -45,9 +45,9 @@ nanoseconds:
 | **Eventual** | If writes stop, replicas converge. Until then, anything. | DNS, Dynamo-style stores with R + W ≤ N |
 
 Linearizable is `seq_cst` on a single object. Eventual is `relaxed`.
-Strength costs latency: a linearizable read must either go to the leader
-or prove that no newer write exists, which takes a round trip to a
-majority. That cost is the whole reason weaker models exist.
+Strength costs latency. A linearizable read must either go to the leader or
+prove that no newer write exists. That takes a round trip to a majority.
+That cost is the whole reason weaker models exist.
 
 !!! warning "Serializable is not linearizable"
     Serializable is about **transactions**: the result equals some serial
@@ -72,10 +72,10 @@ CAP says nothing about the 99.9% of the time when there's no partition.
 **E**lse, choose **L**atency or **C**onsistency. A synchronous replica
 costs latency on every write even on a perfect network.
 
-Where `payd` sits: the ledger must never let two replicas both approve
-the last 100 of a balance, so it's CP and lives on a single Postgres
-primary. The merchant cache is AP: a stale merchant name for a minute
-harms nobody. Real systems pick per piece of data, not per system.
+Where `payd` sits: the ledger must never let two replicas both approve the
+last 100 of a balance. So it's CP, and lives on a single Postgres primary.
+The merchant cache is AP: a stale merchant name for a minute harms nobody.
+Real systems pick per piece of data, not per system.
 
 ### Session guarantees with a token
 
@@ -166,8 +166,8 @@ Write `internal/replica/replica.go`. The rules the tests check:
   can't edit the log through it (Day 4's aliasing, again).
 - **The replica applies in order.** Changes at or below `Applied` are
   skipped, so replaying a batch is harmless. A change that skips an LSN
-  stops the batch with an error wrapping `ErrGap`, keeping what came
-  before it: a hole in the log would never be filled.
+  stops the batch with an error wrapping `ErrGap`, and keeps what came
+  before it. Nothing would ever fill a hole in the log.
 - **The router** reads from the replica when `Replica.Applied() >= after`,
   and from the primary otherwise. It's safe to check and then read
   without a lock held across both, because the replica only moves
@@ -187,7 +187,7 @@ go test -race ./internal/replica
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A user updates their profile and the page reloads showing the old
 > value. The service reads from replicas. What's happening, and what are
@@ -197,9 +197,9 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **Replication lag.** The write went to the primary. The reload read a
        replica that hadn't applied it yet. Asynchronous replication makes
        that window normal, usually milliseconds, sometimes seconds.
-    2. **Read-your-writes with a token:** return the write's LSN, send it
-       with later reads, and serve them from a replica only once it has
-       applied that LSN. Cheap, and only this user pays.
+    2. **Read-your-writes with a token:** return the write's LSN, and send
+       it with later reads. Serve those reads from a replica only once it
+       has applied that LSN. Cheap, and only this user pays.
     3. **Simpler variants:** read from the primary for a few seconds after
        a user writes (sticky by time), or pin the user's session to the
        primary. Both cost more primary load and are approximate.

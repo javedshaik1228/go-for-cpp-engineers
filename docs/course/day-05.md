@@ -8,7 +8,8 @@ Today the ledger posts entries, kept in maps keyed by account. Go maps and strin
 | S2 | [Build](#s2-build) | Posting |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** posting validates and applies balanced entries, and you know what a missing key reads as and why map order is random.
+**By the end of today** posting checks and applies balanced entries. And you
+know what a missing key reads as, and why map order is random.
 
 ---
 
@@ -134,10 +135,10 @@ You synced the tests for this stretch on [Day 4](day-04.md#s2-build). If Day 4 i
 
 ### Posting {#s4-posting}
 
-`Post` in three phases: validate, compute, apply. Validate the shape and the
-per-currency sums, then compute every touched account's new balance
-without changing anything, and only then assign the ID and timestamp and
-apply. Copy the postings on the way in and on the way out.
+`Post` in three phases: check, compute, apply. Check the shape and the
+per-currency sums. Then compute every touched account's new balance without
+changing anything. Only then assign the ID and timestamp, and apply. Copy
+the postings on the way in and on the way out.
 
 ```sh
 go test -run 'Post' ./internal/ledger
@@ -154,7 +155,7 @@ something after S5.
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What happens when you read a missing key from a Go map, write to a nil map, or range over a map twice?
 

@@ -1,10 +1,10 @@
 # Day 13 · Goroutines
 
-Over the next three days `payd` stops being single-threaded. The ledger's `MemStore` gets the
-lock it has been missing, proven by a test that fails under `-race` without
-it, and a new `risk` package asks several fraud checkers at once and
-combines their answers. Underneath sits the part of the runtime that
-replaces your thread pools and event loops: the scheduler.
+Over the next three days `payd` stops being single-threaded. The ledger's
+`MemStore` gets the lock it has been missing, with a test that fails under
+`-race` without it. And a new `risk` package asks several fraud checkers at
+once, and combines their answers. Underneath sits the part of the runtime
+that replaces your thread pools and event loops: the scheduler.
 
 | | Session | What you do |
 |---|---|---|
@@ -91,13 +91,13 @@ runs concurrently by writing `go`.
 
 ### Growable stacks
 
-A goroutine starts with a 2 KiB stack (the runtime minimum. It may start new
-goroutines at the average size it has observed). Every function prologue
-compares the stack pointer with a guard. When the next frame doesn't fit,
-`runtime.morestack` allocates a new contiguous stack, typically twice the
-size, copies the old one over and fixes up the pointers into it. The GC
-shrinks stacks that are mostly unused. The limit is 1 GB on 64-bit
-platforms.
+A goroutine starts with a 2 KiB stack (the runtime minimum, though it may
+start new goroutines at the average size it has observed). Every function
+prologue compares the stack pointer with a guard. When the next frame
+doesn't fit, `runtime.morestack` allocates a new contiguous stack, typically
+twice the size. It copies the old one over, and updates the pointers into
+it. The GC shrinks stacks that are mostly unused. The limit is 1 GB on
+64-bit platforms.
 
 Copying works because the runtime knows where every pointer into a stack
 lives, and escape analysis (Day 10) keeps heap objects from pointing into
@@ -107,16 +107,16 @@ thousand of them is routine.
 ### The race detector
 
 `-race` rebuilds your code with every memory access instrumented and links
-ThreadSanitizer's runtime, the same engine as Clang's
-`-fsanitize=thread`. It tracks happens-before with vector clocks and
-reports two accesses to one location, at least one a write, with no
-ordering between them. It finds races only on paths that actually run, so
-it's only as good as your tests' concurrency. The Go docs put the cost at
-5–10x memory and 2–20x execution time for a typical program: run it in tests
-and CI, not in production builds.
+ThreadSanitizer's runtime, the same engine as Clang's `-fsanitize=thread`.
+It tracks happens-before with vector clocks and reports two accesses to one
+location, at least one a write, with no ordering between them. It finds
+races only on paths that actually run, so it's only as good as your tests'
+concurrency. The Go docs put the cost at 5–10x memory and 2–20x execution
+time for a typical program. Run it in tests and CI, not in production
+builds.
 
 Without the mutex, today's ledger test produces reports like this one
-(trimmed. Your paths and line numbers will differ):
+(trimmed: your paths and line numbers will differ):
 
 ```text
 ==================
@@ -250,8 +250,8 @@ Read the first report: which goroutines, which line, read or write. Then add
 a `sync.RWMutex` to `MemStore`. `Account`, `Balance` and `History` take
 `RLock`. `CreateAccount` and `Post` take `Lock`. Each lock is followed by a
 `defer` of its unlock. `Post` must hold the write lock across validation
-*and* application, or two entries can both validate against the same old
-balance. The duplicate-ID check belongs under the lock too. Generate the
+*and* application, or two entries can both pass the check against the same
+old balance. The duplicate-ID check belongs under the lock too. Generate the
 entry ID **before** locking: it's the slowest step and touches no shared
 state.
 
@@ -268,7 +268,7 @@ race. Day 19 covers when an `RWMutex` actually beats a plain `Mutex`.
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What is a data race, and how does Go's race detector find one?
 

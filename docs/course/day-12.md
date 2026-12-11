@@ -8,10 +8,10 @@ Today you prove the improvement with statistics and read a CPU and memory profil
 | S2 | [Build](#s2-build) | Compare and profile |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green including the
-allocation budget, `bench/benchstat.txt` shows the improvement with
-p-values, and you can read `-gcflags=-m` output and a heap profile and say
-why each allocation happens.
+**By the end of today** `go test -race ./...` is green, allocation budget
+included. `bench/benchstat.txt` shows the improvement with p-values. And you
+can read `-gcflags=-m` output and a heap profile, and say why each
+allocation happens.
 
 ---
 
@@ -48,10 +48,9 @@ func deferArgs() {
 ```
 
 Since Go 1.14, the compiler open-codes the common case (a few defers, none
-in a loop) as inline calls at each return, which makes `defer` nearly free.
-A `defer` inside a loop is different: every iteration adds one, and they
-all wait for the function to return. Move the loop body into its own
-function.
+in a loop) as inline calls at each return. That makes `defer` nearly free. A
+`defer` inside a loop is different: every iteration adds one, and they all
+wait for the function to return. Move the loop body into its own function.
 
 ### `panic` and `recover`
 
@@ -116,13 +115,13 @@ Go 1.24 added `weak.Pointer[T]` and `runtime.AddCleanup`:
 
 `weak.Pointer` is for caches and canonicalization maps: `Value` returns nil
 once the object is collected. There are no reference counts, so nothing to
-break cycles for. A cleanup runs on a separate goroutine at some point
-after the object becomes unreachable, in no particular order, and possibly
-never if the program exits first. Its argument must not be or reference the
-object itself, or the object can never become unreachable (the runtime
-panics if you pass the same pointer). It replaces `runtime.SetFinalizer`
-for most uses. It is not RAII. Deterministic cleanup in Go is
-`defer f.Close()`. A cleanup only catches the case where someone forgot.
+break cycles for. A cleanup runs on a separate goroutine, at some point
+after the object becomes unreachable, in no particular order. It may never
+run if the program exits first. Its argument must not be or refer to the
+object itself, or the object can never become unreachable. The runtime
+panics if you pass the same pointer. It replaces `runtime.SetFinalizer` for
+most uses. It is not RAII. Deterministic cleanup in Go is `defer f.Close()`.
+A cleanup only catches the case where someone forgot.
 
 ### Memory that doesn't come back
 
@@ -191,12 +190,11 @@ Click into `Post` and see which of those you could still delete, and which
 aren't worth it. Finish with `go test -race ./...`.
 
 **Stretch.** Pick one. (a) Try a `sync.Pool` for the returned postings
-slice and explain, with a benchmark, why it can't work here: ownership
-passes to the caller, so nothing ever comes back to `Put`. (b) Run the
-benchmark with `GODEBUG=gctrace=1` and count the `gc` lines with
-`grep -c '^gc '`, then repeat with `GOGC=off` and with
-`GOGC=off GOMEMLIMIT=64MiB`. Explain each count and what happens to
-ns/op.
+slice. Explain, with a benchmark, why it can't work here: ownership passes
+to the caller, so nothing ever comes back to `Put`. (b) Run the benchmark
+with `GODEBUG=gctrace=1` and count the `gc` lines with `grep -c '^gc '`,
+then repeat with `GOGC=off` and with `GOGC=off GOMEMLIMIT=64MiB`. Explain
+each count and what happens to ns/op.
 
 ??? example "Today's tests"
 
@@ -244,12 +242,13 @@ ns/op.
     account's history, and return it.
 
 ??? tip "Hint 4: the budget still fails"
-    Run `go build -gcflags=-m ./internal/ledger 2>&1 | grep memstore.go`
-    and look for `moved to heap` (did `buf` or `sumsBuf` escape, say
-    through a closure or a field?), for an interface conversion on the
-    success path (a `fmt` call or a debug log that runs every time), and
-    for a map you missed. Then take a fresh heap profile: it never lies
-    about what was allocated.
+    Run `go build -gcflags=-m ./internal/ledger 2>&1 | grep memstore.go` and look for three things:
+
+    - `moved to heap`: did `buf` or `sumsBuf` escape, say through a closure or a field?
+    - an interface conversion on the success path: a `fmt` call or a debug log that runs every time
+    - a map you missed.
+
+    Then take a fresh heap profile: it never lies about what was allocated.
 
 ??? success "Reference solution"
 
@@ -286,7 +285,7 @@ git add internal bench && git commit -m "Day 10: cut Post allocations from 8 to 
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A Go service's memory keeps growing and p99 latency spikes every few
 > minutes. Walk me through how you'd diagnose it, in order.
@@ -362,11 +361,12 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ## Wrap-up
 
-**Interview checklist items started today:** escape analysis and GC pacing
-(reading `-gcflags=-m`, `GOGC` and `GOMEMLIMIT`), and capturing and reading
-pprof profiles (heap and CPU, `-sample_index`, the flame graph, and the
-`-base` diff from the drill). See the
-[interview checklist](../interview/index.md).
+**Interview checklist items started today:**
+
+- escape analysis and GC pacing: reading `-gcflags=-m`, `GOGC` and `GOMEMLIMIT`
+- capturing and reading pprof profiles: heap and CPU, `-sample_index`, the flame graph, and the `-base` diff from the drill.
+
+See the [interview checklist](../interview/index.md).
 
 **Further reading** (all free and official):
 

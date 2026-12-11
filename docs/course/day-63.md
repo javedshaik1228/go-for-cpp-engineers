@@ -12,8 +12,8 @@ loop asks you to walk through something you've built. You've built
 | S3 | [Finish and explain](#s3-finish-and-explain) | The five-minute `payd` walkthrough, recorded |
 
 **By the end of today** you can debug a hang, a leak and a wrong result
-methodically while narrating, and you can present `payd`, replicas and
-all, in five minutes, with a story ready for each deep dive.
+methodically, out loud. And you can present `payd`, replicas and all, in
+five minutes, with a story ready for each follow-up question.
 
 | C++ tool you know | Go tool for the same job |
 |---|---|
@@ -180,8 +180,9 @@ whiteboard sketch. Play it back, then compare with the model answer.
 ## Wrap-up
 
 **The course is complete.** You've written Go from its syntax to its
-runtime, built a payments service from money types to a replicated,
-observable system, and practised every round a Go backend loop contains.
+runtime. You've built a payments service from money types to a replicated,
+observable system. And you've practised every round a Go backend loop
+contains.
 
 Keep it sharp:
 

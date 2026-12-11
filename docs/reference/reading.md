@@ -112,7 +112,7 @@ Days [13](../course/day-13.md), [16](../course/day-16.md) and
   [Go blog: testing time](https://go.dev/blog/testing-time).
 - Runtime source:
   [`proc.go`](https://github.com/golang/go/blob/go1.26.11/src/runtime/proc.go)
-  (the scheduler. The header comment explains G, M and P),
+  (the scheduler, whose header comment explains G, M and P),
   [`runtime2.go`](https://github.com/golang/go/blob/go1.26.11/src/runtime/runtime2.go)
   (the structs, including `iface` and `eface`) and
   [`chan.go`](https://github.com/golang/go/blob/go1.26.11/src/runtime/chan.go)

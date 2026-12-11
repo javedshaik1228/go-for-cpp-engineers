@@ -1,15 +1,15 @@
 # Day 1 · Packages, zero values and errors
 
-Over the next three days you set up `payd` and write its first package, `money`: amounts as
-integer minor units, arithmetic that refuses to overflow silently, and a
-parser that a fuzzer can't break. Along the way you meet the three things a
-C++ engineer has to unlearn first: headers, uninitialized state and
-exceptions.
+Over the next three days you set up `payd` and write its first package,
+`money`. It has amounts as integer minor units, arithmetic that refuses to
+overflow silently, and a parser that a fuzzer can't break. Along the way you
+meet the three things a C++ engineer has to unlearn first: headers,
+uninitialized state and exceptions.
 
 !!! tip "Never written Go before?"
     Today's code uses most of Go's everyday syntax at once. Spend an hour on
-    [Day 0](day-00.md) first: it teaches how to read a declaration, how to
-    write functions, types and methods, and everything else this page
+    [Day 0](day-00.md) first. It teaches how to read a declaration, how to
+    write functions, types and methods, and the rest of what this page
     assumes. The list under **New Go syntax on this page** below opens each
     lesson without leaving this page.
 
@@ -19,7 +19,8 @@ exceptions.
 | S2 | [Build](#s2-build) | Currencies and errors |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** the currency lookup and the error types are green, and you can say why Go has no constructors and no exceptions.
+**By the end of today** the currency lookup and the error types are green.
+And you can say why Go has no constructors and no exceptions.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -130,8 +131,8 @@ equivalent of headers you don't install.
 
 Go never hands you uninitialized memory. A declared variable, a new struct
 field, a fresh map entry or slice element all start at the type's **zero
-value**: `0`, `""`, `false`, `nil` for pointers, slices, maps, channels,
-functions and interfaces, and field-by-field zero for structs.
+value**. That's `0`, `""` or `false`, and `nil` for pointers, slices, maps,
+channels, functions and interfaces. Structs are zero field by field.
 
 === "C++"
 
@@ -158,8 +159,8 @@ functions and interfaces, and field-by-field zero for structs.
     ```
 
 There are no constructors. The convention is a `NewX` function when
-construction needs work or validation, and **making the zero value useful**
-whenever you can: `var b strings.Builder` and `var mu sync.Mutex` are ready to
+construction needs work or validation. Whenever you can, **make the zero
+value useful**: `var b strings.Builder` and `var mu sync.Mutex` are ready to
 use as declared. Today's `Amount{}` and `Currency{}` are deliberately valid
 "nothing" values with `IsZero` methods.
 
@@ -309,7 +310,7 @@ early feedback: return zero values and a `nil` error.
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Why does Go return errors as values instead of throwing exceptions, and what does that cost you?
 

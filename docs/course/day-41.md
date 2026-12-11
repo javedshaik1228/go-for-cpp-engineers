@@ -1,11 +1,11 @@
 # Day 41 · Containers and memory limits
 
-Yesterday `payd` gained leased webhook delivery and ordered shutdown. Today
-you pack the service into a minimal non-root container image that respects
-Linux cgroup CPU and memory limits, gate runtime fault injection safely behind a
-`chaos` build tag, run a load generator against three profiling and flight
-recorder incident labs, and assemble everything into the five-minute
-architecture walkthrough.
+Yesterday `payd` gained leased webhook delivery and ordered shutdown. Today you do four things:
+
+1. Pack the service into a minimal non-root container image that respects Linux cgroup CPU and memory limits.
+2. Put runtime fault injection safely behind a `chaos` build tag.
+3. Run a load generator against three profiling and flight recorder incident labs.
+4. Put everything together into the five-minute architecture walkthrough.
 
 | | Session | What you do |
 |---|---|---|
@@ -58,11 +58,11 @@ the collector about the memory one.
 ### `GOMEMLIMIT` is a soft target, not a hard cap
 
 `debug.SetMemoryLimit` tells the garbage collector to trigger cycles earlier
-to keep total Go runtime memory under budget. It will not rescue a true memory
-leak (every object still reachable stays pinned), and the runtime throttles GC
-CPU fraction internally so an impossible limit cannot thrash at 100% GC with
-zero forward progress. Always keep heap limits aligned with live-set sizing in
-Kubernetes (`requests` / `limits`).
+to keep total Go runtime memory under budget. It will not rescue a true
+memory leak: every object still reachable stays pinned. And the runtime
+limits the GC's CPU fraction internally, so an impossible limit can't thrash
+at 100% GC with zero forward progress. Always keep heap limits aligned with
+live-set sizing in Kubernetes (`requests` / `limits`).
 
 ### Missing cgroup files and `"max"` containers
 
@@ -169,7 +169,7 @@ go test -tags=chaos -race ./internal/chaos ./cmd/payd
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What goes wrong when a Go service runs in a container with a CPU limit and a memory limit, and what do you set?
 

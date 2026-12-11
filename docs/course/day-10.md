@@ -1,12 +1,12 @@
 # Day 10 · Stack or heap
 
-No new features today. You measure `Post`, find out where each of its
-allocations comes from, and cut them from 8 to 3 per call, with a test that
-keeps them there. Along the way you learn how Go decides between stack and
-heap, how its garbage collector paces itself, and the Go versions of
-destructors, weak pointers and exceptions. The C++ to unlearn: you don't
-choose stack or heap in Go. The compiler does, and your job is to check its
-decision.
+No new features today. You measure `Post` and find out where each of its
+allocations comes from. Then you cut them from 8 to 3 per call, with a test
+that keeps them there. Along the way you learn how Go decides between stack
+and heap, and how its garbage collector paces itself. You also meet the Go
+versions of destructors, weak pointers and exceptions. The C++ to unlearn:
+you don't choose stack or heap in Go. The compiler does, and your job is to
+check its decision.
 
 | | Session | What you do |
 |---|---|---|
@@ -37,17 +37,17 @@ decision.
 <div class="illo" data-illo="escape"></div>
 
 You don't choose the stack or the heap: the compiler does. A value stays in
-its function's frame unless it might outlive it, in which case it's allocated
-on the heap and the garbage collector frees it later. Ask with `-gcflags=-m`.
+its function's frame unless it might outlive the function. If it might, Go
+allocates it on the heap, and the garbage collector frees it later. Ask with
+`-gcflags=-m`.
 
 ??? info "What's happening"
-    In C++ you choose: a local lives on the stack, `new` puts it on the heap,
-    and using a local's address after the function returns is undefined
-    behavior. In Go, `&x`,
-    `new(T)` and `make` don't decide anything. At compile time, **escape
-    analysis** proves whether a value can outlive its stack frame. If it can't,
-    the value stays on the stack, whatever syntax created it. If it might, the
-    compiler moves it to the heap.
+    In C++ you choose. A local lives on the stack, and `new` puts it on the
+    heap. Using a local's address after the function returns is undefined
+    behavior. In Go, `&x`, `new(T)` and `make` don't decide anything. At
+    compile time, **escape analysis** proves whether a value can outlive its
+    stack frame. If it can't, the value stays on the stack, whatever syntax
+    created it. If it might, the compiler moves it to the heap.
 
     === "C++"
 
@@ -142,13 +142,14 @@ who adds a `fmt.Sprintf` to the hot path finds out from CI, not from
 production.
 
 !!! info "Internals"
-    A heap allocation goes through `runtime.mallocgc`: round the size up to
-    a size class, take a slot from the current P's cache (`mcache`, like
-    tcmalloc's per-thread caches), zero it, and sometimes pay for a mark
-    assist. Then the GC marks the object in every cycle it survives and
-    sweeps it once it's dead. A stack allocation is part of the frame: no
-    call, and it's gone when the function returns. That's why cutting allocations often helps
-    more than micro-optimizing code.
+    A heap allocation goes through `runtime.mallocgc`. It rounds the size up
+    to a size class, and takes a slot from the current P's cache (`mcache`,
+    like tcmalloc's per-thread caches). Then it zeroes the slot, and
+    sometimes pays for a mark assist. Then the GC marks the object in every
+    cycle it survives and sweeps it once it's dead. A stack allocation is
+    part of the frame: no call, and it's gone when the function returns.
+    That's why cutting allocations often helps more than micro-optimizing
+    code.
 
 !!! example "Try it: count allocations"
     `testing.AllocsPerRun` on a few lines that look free and some that
@@ -175,7 +176,7 @@ mkdir -p bench
 ```
 
 If Day 9 isn't green, catch up with `course checkpoint 09 .`
-(commit first. It overwrites your files).
+(commit first: it overwrites your files).
 
 Seeing the budget test fail first matters: it proves the test measures
 something before you rely on it to guard your change.
@@ -296,15 +297,24 @@ current directory. Don't commit them.
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How does the Go compiler decide whether a variable lives on the stack or the heap, and how do you find out?
 
 ??? note "Model answer"
     1. **Escape analysis.** The compiler keeps a value on the stack when it can prove the value doesn't outlive the function. Otherwise it moves to the heap.
-    2. **Common reasons to escape:** returning a pointer to a local, storing it in an interface or a long-lived structure, capturing it in a closure that outlives the call, or a size unknown at compile time.
-    3. **Find out** with `go build -gcflags=-m`, and measure with benchmarks run with `-benchmem` or `testing.AllocsPerRun`.
-    4. **Why it matters:** heap allocations cost GC work. Stack ones are nearly free. You can't choose directly, only write code the compiler can prove safe.
+    2. **Common reasons to escape:**
+
+        - returning a pointer to a local
+        - storing it in an interface or a long-lived structure
+        - capturing it in a closure that outlives the call
+        - a size unknown at compile time.
+
+    3. **Find out** with `go build -gcflags=-m`, and measure with benchmarks
+       run with `-benchmem` or `testing.AllocsPerRun`.
+    4. **Why it matters:** heap allocations cost GC work. Stack ones are
+       nearly free. You can't choose directly, only write code the compiler
+       can prove safe.
 
 ## Wrap-up
 

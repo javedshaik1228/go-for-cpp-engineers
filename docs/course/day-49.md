@@ -1,9 +1,9 @@
 # Day 49 · Replication and quorums
 
-Each shard needs copies on more than one node, or a node's failure loses
-its merchants. Today is the Dynamo approach: no leader, each key written
-to N replicas, a write acknowledged by W of them and a read answered by R.
-Pick R and W well and reads see the latest write with replicas down.
+Each shard needs copies on more than one node, or a node's failure loses its
+merchants. Today is the Dynamo approach. There's no leader, and each key
+goes to N replicas. W of them acknowledge a write, and R answer a read. Pick
+R and W well and reads see the latest write with replicas down.
 
 | | Session | What you do |
 |---|---|---|
@@ -11,9 +11,9 @@ Pick R and W well and reads see the latest write with replicas down.
 | S2 | [Build](#s2-build) | A replicated key-value store with read repair |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
-**By the end of today** `internal/quorum` writes to and reads from a
-quorum of replicas in parallel, resolves versions with Day 45's hybrid
-clock, and repairs stale replicas as it reads.
+**By the end of today** `internal/quorum` writes to and reads from a quorum
+of replicas in parallel. It resolves versions with Day 45's hybrid clock,
+and repairs stale replicas as it reads.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -127,15 +127,15 @@ Write `internal/quorum/quorum.go`.
   newer version: a late, older write never replaces a newer one.
 - **`New`** refuses W or R outside 1 to N. `Strong` reports R + W > N.
 - **`Put`** stamps the value with `clock.Now()`, writes every replica in
-  parallel, waits for all of them, and fails with an error wrapping
-  `ErrNoQuorum` (and the replicas' errors, with `errors.Join`) when fewer
-  than W succeeded. Each goroutine writes only its own slice element, so
+  parallel, and waits for all of them. When fewer than W succeeded, it fails
+  with an error wrapping `ErrNoQuorum` and the replicas' errors (with
+  `errors.Join`). Each goroutine writes only its own slice element, so
   there's nothing to lock.
-- **`Get`** asks every replica in parallel, needs R answers (a replica
-  with no value still answers), returns the newest version, and writes
-  that version back to every replica that answered with something older
-  or nothing. Then it calls `clock.Update` with the version it read, so
-  this node's next write is newer still.
+- **`Get`** asks every replica in parallel, and needs R answers. (A replica
+  with no value still answers.) It returns the newest version, and writes it
+  back to every replica that answered with something older or nothing. Then
+  it calls `clock.Update` with the version it read, so this node's next
+  write is newer still.
 
 Waiting for every replica keeps the code simple and leaks no goroutines.
 A production store returns as soon as W or R have answered and lets the
@@ -152,7 +152,7 @@ go test -race ./...   # the whole milestone
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Design a key-value store that stays available when a server dies. How
 > is data placed, replicated and kept consistent?

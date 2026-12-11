@@ -35,9 +35,9 @@ Memory and the garbage collector, goroutines and the scheduler, context, and loc
 | [**15**](day-15.md) | Channels and select | Channels. Select. Two recent changes that remove classic bugs. Channel gotchas. … | Fan-out (milestone) |
 | [**16**](day-16.md) | Context and deadlines | Context is a cancellation tree. Every blocking step needs a way out. Timers since Go 1.23. Fail open or fail closed | Deadlines and policy |
 | [**17**](day-17.md) | errgroup and hedging | errgroup. Three shapes of concurrent work. Why the engine uses errgroup only as a limiter. Hedged requests | Bounded concurrency and hedging |
-| [**18**](day-18.md) | Leaks and worker pools | Goroutine leaks. Finding leaks. Testing/synctest. Shutting down a pool without "send on closed channel" | A worker pool (milestone) |
-| [**19**](day-19.md) | Mutexes and atomics | sync.Mutex does less than std::mutex. RWMutex. Once, OnceFunc and OnceValue. Sync/atomic has one memory order. … | An LRU with TTL |
-| [**20**](day-20.md) | singleflight and sharding | The Go memory model. Singleflight. Stampedes, and why the load is detached. Lock granularity and sharding. … | Singleflight and shards |
+| [**18**](day-18.md) | Leaks and worker pools | Goroutine leaks. Finding leaks. testing/synctest. Shutting down a pool without "send on closed channel" | A worker pool (milestone) |
+| [**19**](day-19.md) | Mutexes and atomics | sync.Mutex does less than std::mutex. RWMutex. Once, OnceFunc and OnceValue. sync/atomic has one memory order. … | An LRU with TTL |
+| [**20**](day-20.md) | singleflight and sharding | The Go memory model. singleflight. Stampedes, and why the load is detached. Lock granularity and sharding. … | singleflight and shards |
 | [**21**](day-21.md) | Locks in practice | Never call user code under your lock. The race the detector caught. Comparing secrets | The merchant directory (milestone) |
 
 ## Part 3 · Services
@@ -46,10 +46,10 @@ An HTTP API, gRPC to simulated banks, retries, circuit breakers and tracing.
 
 | Day | Topic | You learn | You build |
 |---|---|---|---|
-| [**22**](day-22.md) | TCP, io and the HTTP server | TCP and deadlines. Io.Reader and io.Writer compose. The net/http server. Server timeouts: zero means forever | The payment service |
+| [**22**](day-22.md) | TCP, io and the HTTP server | TCP and deadlines. io.Reader and io.Writer compose. The net/http server. Server timeouts: zero means forever | The payment service |
 | [**23**](day-23.md) | Routing and middleware | Routing with Go 1.22 patterns. Middleware is a function. The rate limiter that drifted. API keys and merchant isolation. … | Rate limiter and middleware |
 | [**24**](day-24.md) | JSON, clients and metrics | JSON hardening. Logs and metrics. The route label, and why r.Pattern is empty. The client side: one Client, one pool. … | Routes, JSON and cmd/payd (milestone) |
-| [**25**](day-25.md) | gRPC and circuit breakers | Protobuf and buf. GRPC clients, servers and embedding. Deadlines and status codes. Circuit breakers. … | Circuit breaker and error vocabulary |
+| [**25**](day-25.md) | gRPC and circuit breakers | Protobuf and buf. gRPC clients, servers and embedding. Deadlines and status codes. Circuit breakers. … | Circuit breaker and error vocabulary |
 | [**26**](day-26.md) | Retries and interceptors | Interceptors. Retries, backoff and full jitter. Why Authorize is never hedged. Copying outgoing gRPC metadata | Acquirer client and router |
 | [**27**](day-27.md) | Tracing and testing gRPC | OpenTelemetry in Go. Testing gRPC without ports, and shutting servers down | gRPC risk checker, tracing and simulators (milestone) |
 
@@ -81,7 +81,7 @@ Signed webhooks, ordered shutdown, containers, and incident labs.
 | [**40**](day-40.md) | Ordered shutdown | Ordered graceful shutdown. Don't let hard shutdown burn a retry attempt. `Context.WithoutCancel` and database shutdown ordering. Why `app.App.Serve` waits on `Broker.WaitDrained` before `Consumer.Close` | `internal/app` ordered shutdown (milestone) |
 | [**41**](day-41.md) | Containers and memory limits | Container CPU and memory limits. `GOMEMLIMIT` is a soft target, not a hard cap. Missing cgroup files and `"max"` containers. Untyped float constants vs runtime conversion | Cgroup memlimit, chaos tags, and flight recorder |
 | [**42**](day-42.md) | Fault injection and incident labs | Fault injection behind a build tag. Continuous flight recording vs always-on tracing. Checking which files actually compiled | Load generator and three incident labs |
-| [**43**](day-43.md) | Shipping payd | Distroless non-root containers and network separation | Containerfile and Kubernetes manifests (milestone) |
+| [**43**](day-43.md) | Shipping payd | distroless non-root containers and network separation | Containerfile and Kubernetes manifests (milestone) |
 
 ## Part 6 · Distributed systems
 
@@ -128,8 +128,8 @@ page. The build sessions need a real Go toolchain, in
 1. Read [Day 0](day-00.md) if Go syntax is new to you. The **syntax lookup**
    in the header searches it from any page.
 2. Work through [Setup](../setup.md): either open the course in GitHub
-   Codespaces (nothing to install) or install Go 1.26.11, golangci-lint and
-   Podman locally, and create your `payd` workspace with one command.
+   Codespaces (nothing to install), or install Go 1.26.11, golangci-lint and
+   Podman locally. Then create your `payd` workspace with one command.
 3. Read [how to read this course](../conventions.md) once.
 4. Skim the [capstone overview](../capstone/index.md) so you know where the
    course is heading.

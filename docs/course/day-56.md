@@ -12,8 +12,8 @@ and Consul's Serf do it.
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
 **By the end of today** every replica in a simulated cluster learns about
-every other within a second or two, marks a crashed one suspect and then
-dead on all nodes, and welcomes it back when it restarts.
+every other within a second or two. All nodes mark a crashed one suspect and
+then dead, and take it back when it restarts.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -29,11 +29,11 @@ dead on all nodes, and welcomes it back when it restarts.
 
 ### Slow or dead? You can't tell
 
-In an asynchronous network a message can be delayed for any length of
-time, so silence from a node means "dead, or slow, or the network between
-us is broken", and no amount of waiting tells you which. (Its formal
-cousin is the FLP result: no deterministic consensus algorithm can
-guarantee progress if even one process may fail silently.)
+In an asynchronous network, a message can take any length of time. So
+silence from a node means "dead, or slow, or the network between us is
+broken". No amount of waiting tells you which. (Its formal cousin is the FLP
+result: no deterministic consensus algorithm can guarantee progress if even
+one process may fail silently.)
 
 So a **failure detector** is a guess with a tunable trade-off: a short
 timeout notices crashes fast and accuses slow nodes falsely. A long one
@@ -62,21 +62,21 @@ Having every node ping every other is N² messages. **Gossip** scales:
 - A member whose counter hasn't grown for a while becomes suspect, then
   dead. Dead members stop being gossiped.
 
-News spreads like an epidemic: the informed set roughly doubles each
-round, so everyone knows within O(log N) rounds, and no single lost
-message matters because the same news comes by many paths. Note what's
-**not** compared across nodes: wall clocks. Each node judges silence by
-its own clock. Only counters travel.
+News spreads like an epidemic. The informed set roughly doubles each round,
+so everyone knows within O(log N) rounds. No single lost message matters,
+because the same news comes by many paths. Note what's **not** compared
+across nodes: wall clocks. Each node judges silence by its own clock. Only
+counters travel.
 
-**SWIM** (used by Consul and memberlist) refines this: a node probes one
-random member directly and, if it gets no answer, asks a few others to
-probe it too, so one bad link doesn't make a node look dead.
+**SWIM** (used by Consul and memberlist) refines this. A node probes one
+random member directly. If it gets no answer, it asks a few others to probe
+the member too, so one bad link doesn't make a node look dead.
 
 ### Restarts and incarnations
 
 A restarted node starts its heartbeat at zero. Its peers remember it at,
-say, 950, see 1, 2, 3… and ignore them as old news: the node is alive and
-stays dead in everyone's table. So each run of a node gets an
+say, 950. They see 1, 2, 3… and ignore them as old news. So the node is
+alive, and stays dead in everyone's table. So each run of a node gets an
 **incarnation** number, the time it started, and beats compare by
 incarnation first, then heartbeat. Cassandra calls it the generation.
 
@@ -151,9 +151,9 @@ it from outside.
 
 - **`New`** puts the node in its own table with incarnation
   `time.Now().UnixNano()`.
-- **Merging:** for each member in the gossip (except yourself: nobody
-  knows better than you that you're alive), add it if unknown, or if its
-  beat is newer, take it, set `Seen` to now and mark it alive.
+- **Merging:** for each member in the gossip, add it if unknown. If its beat
+  is newer, take the beat, set `Seen` to now and mark it alive. Skip
+  yourself: nobody knows better than you that you're alive.
 - **Each tick:** bump your heartbeat. Mark members suspect or dead by how
   long since `Seen`. Build a digest of every non-dead member. Pick
   `Fanout` targets at random from the non-dead members plus the seeds and
@@ -177,18 +177,18 @@ go test -race ./internal/membership
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How does a cluster of a hundred servers know which of them are alive,
 > without a central coordinator?
 
 ??? note "Model answer"
-    1. **Heartbeat counters spread by gossip:** each server bumps its own
-       counter every interval and sends its whole table to a couple of
-       random peers, who keep the larger counter for each member.
+    1. **Heartbeat counters spread by gossip:** each server increments its
+       own counter every interval, and sends its whole table to a couple of
+       random peers. They keep the larger counter for each member.
     2. **It scales and survives loss:** news reaches everyone in O(log N)
-       rounds, each server sends a constant number of messages per round,
-       and any single message can be lost.
+       rounds, and each server sends a constant number of messages per
+       round. Any single message can be lost.
     3. **Detection is a timeout on each server's own clock:** a counter
        that stops growing makes its member suspect, then dead. No clocks
        are compared across servers.

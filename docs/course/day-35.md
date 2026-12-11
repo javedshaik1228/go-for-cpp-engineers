@@ -2,11 +2,11 @@
 
 Yesterday you stopped duplicate client requests at the edge with idempotency
 keys. Today you close two consistency gaps inside `payd`. First, the Day 28
-gap: ledger postings and payment status updates lived in separate queries, so
-two concurrent captures could both write ledger entries before the second
-update failed with `ErrConflict`. Second, emitting payment events: writing to
-Postgres and publishing to a broker as two separate network calls is a dual
-write, where a crash in between silently loses the event. Putting `payments`,
+gap. Ledger postings and payment status updates lived in separate queries.
+So two concurrent captures could both write ledger entries before the second
+update failed with `ErrConflict`. Second, emitting payment events. Writing
+to Postgres and publishing to a broker as two separate network calls is a
+dual write: a crash in between silently loses the event. Putting `payments`,
 `ledger`, and `outbox` into one Postgres transaction solves both together.
 
 | | Session | What you do |
@@ -15,7 +15,9 @@ write, where a crash in between silently loses the event. Putting `payments`,
 | S2 | [Build](#s2-build) | Outbox, webhooks schema, and shared tx |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** events are written to an outbox in the same transaction as the change they describe, and you can explain the dual-write problem.
+**By the end of today** `payd` writes events to an outbox in the same
+transaction as the change they describe. And you can explain the dual-write
+problem.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -63,9 +65,9 @@ The transactional outbox writes the event into a table in the same
 transaction as the data. A relay publishes it after the commit, at least once.
 
 ??? info "What's happening"
-    Instead of talking to Postgres and the broker separately, write the event to
-    an `outbox` table inside the **same** SQL transaction as the payment update and
-    ledger posting:
+    Don't talk to Postgres and the broker separately. Write the event to an
+    `outbox` table inside the **same** SQL transaction as the payment update
+    and ledger posting:
 
     ```text
     BEGIN
@@ -119,7 +121,7 @@ owns its own `SELECT ... FOR UPDATE SKIP LOCKED` transaction per poll cycle.
 
 Notice where `s.Acquirer.Capture` runs: **before** `s.commit`. Holding a
 Postgres transaction open across a bank gRPC call pins a pool connection and
-row locks for hundreds of milliseconds (or until a timeout) and throttles
+row locks for hundreds of milliseconds, or until a timeout. That limits
 throughput to `MaxConns / rpcLatency`. Keep external RPCs outside DB
 transactions and let optimistic versioning (`Payment.Version`) plus bank
 idempotency keys reconcile races.
@@ -273,7 +275,7 @@ go test -race ./migrations ./internal/outbox ./internal/webhook ./internal/payme
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Why can't a service write to its database and then publish to Kafka, and what does the transactional outbox do instead?
 

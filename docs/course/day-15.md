@@ -9,8 +9,8 @@ Today the risk engine asks every checker at once and combines their answers in o
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
 **By the end of today** `go test -race ./...` is green while 40 goroutines
-hammer the ledger, the risk engine runs every checker at the same time, and
-you can draw G, M and P on a whiteboard and say what happens when a
+hammer the ledger, and the risk engine runs every checker at the same time.
+And you can draw G, M and P on a whiteboard, and say what happens when a
 goroutine blocks.
 
 ---
@@ -38,8 +38,8 @@ goroutine blocks.
 <div class="illo" data-illo="chan"></div>
 
 A channel is a conveyor with a fixed number of slots and two waiting lines.
-A send blocks when the belt is full, a receive when it is empty, and an
-unbuffered channel has no belt at all: sender and receiver meet.
+A send blocks when the belt is full, and a receive blocks when it's empty.
+An unbuffered channel has no belt at all: sender and receiver meet.
 
 ??? info "What's happening"
     A channel is a typed, synchronized FIFO. In `runtime/chan.go` it's a ring
@@ -201,7 +201,7 @@ You synced the tests for this stretch on [Day 13](day-13.md#s2-build). If Day 14
 Write `internal/risk/engine.go`. Start one goroutine per checker with
 `wg.Go`. Each one sends an indexed result on a channel buffered to
 `len(e.Checkers)`. A closer goroutine waits for the group and closes the
-channel, and a `range` loop puts each signal at its index, tracks the highest
+channel. A `range` loop puts each signal at its index, tracks the highest
 score, and collects errors wrapped with the checker's name. Then the full
 suite:
 
@@ -297,15 +297,15 @@ git add -A && git commit -m "Day 13: race-free ledger, risk fan-out"
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What does the Go scheduler do when a goroutine makes a blocking system
-> call, and what does it do when a goroutine reads from a network socket
+> call? And what does it do when a goroutine reads from a network socket
 > that has no data?
 
 ??? note "Model answer"
     **What's being tested.** Whether you know the runtime under goroutines
-    well enough to predict thread counts and latency, and whether you can
+    well enough to predict thread counts and latency. And whether you can
     tell the two kinds of blocking apart.
 
     **Senior-level outline.**
@@ -388,6 +388,6 @@ it). See the [interview checklist](../interview/index.md).
 
 **New rows for the [C++ → Go reference](../reference/index.md):**
 `std::thread` and `std::async` → goroutines. C++20 coroutines → goroutines
-with growable stacks. Epoll and Boost.Asio → the netpoller with
+with growable stacks. epoll and Boost.Asio → the netpoller with
 blocking-style goroutines. TSan → `-race`. `std::latch` and thread join →
 `sync.WaitGroup`.

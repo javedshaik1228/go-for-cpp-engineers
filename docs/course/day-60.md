@@ -12,8 +12,8 @@ partitioning and backpressure.
 | S2 | [Design](#s2-design) | A job queue with delayed and recurring jobs |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Present it out loud, then compare with the model answer |
 
-**By the end of today** you can design a job system that never loses a
-job, runs each one at least once with idempotent handlers, fires cron
+**By the end of today** you can design a job system that never loses a job.
+It runs each job at least once, with idempotent handlers. It fires cron
 schedules exactly when due across replicas, and isolates a noisy tenant.
 
 | You built in `payd` | Today it becomes |
@@ -80,17 +80,15 @@ over, and per-job state lives in a separate store.
 ### Schedules and cron at scale
 
 Recurring jobs need a **scheduler** that turns schedule entries into job
-rows when they're due. Run it on every replica and each fires every
-schedule N times. So either one scheduler leads (Day 46's lease) or each
-firing is made unique: insert the job with an ID derived from the
-schedule and the due time (`nightly-settlement@2026-12-11T00:00Z`) under a
-unique constraint, and duplicates disappear. The second is simpler and
-survives a leader pause.
+rows when they're due. Run it on every replica and each fires every schedule
+N times. So either one scheduler leads (Day 46's lease), or you make each
+firing unique. Insert the job with an ID derived from the schedule and the
+due time (`nightly-settlement@2026-12-11T00:00Z`), under a unique
+constraint. Then duplicates disappear. The second is simpler and survives a
+leader pause.
 
 Two more scheduler questions interviewers like: **missed runs** (the
-scheduler was down at 02:00. Run once on recovery, or all missed ones, or
-none? It's per schedule) and **time zones and DST** (store schedules with
-a zone. A 02:30 job on a DST-skipping night needs a rule).
+scheduler was down at 02:00: run once on recovery, or all missed ones, or none? It's per schedule) and **time zones and DST** (store schedules with a zone, and a 02:30 job on a DST-skipping night needs a rule).
 
 ---
 
@@ -141,7 +139,7 @@ Finish your design, present it in five minutes out loud, then open the model ans
     **Requirements.** Enqueue now/at/cron. Durable once acknowledged.
     At-least-once execution with idempotent effects. Retries with
     exponential backoff, dead letter after N attempts. Per-tenant
-    fairness. Job status API. P99 pickup delay under 1s for ready jobs.
+    fairness. Job status API. p99 pickup delay under 1s for ready jobs.
 
     **Numbers.** 50M/day ≈ 600/s average, a few thousand per second at
     peak. Job rows ~1 KB: 50 GB/day of state if kept. Keep finished jobs
@@ -149,8 +147,7 @@ Finish your design, present it in five minutes out loud, then open the model ans
 
     **Architecture.**
 
-    1. **API service** writes jobs to Postgres (`jobs` table, partitioned
-       by day. A `(tenant, idempotency_key)` unique index so a retried
+    1. **API service** writes jobs to Postgres (`jobs` table, partitioned by day, with a `(tenant, idempotency_key)` unique index so a retried
        enqueue doesn't create a duplicate job).
     2. **Workers** claim jobs with `FOR UPDATE SKIP LOCKED` and a lease,
        heartbeat for long jobs, and finish with

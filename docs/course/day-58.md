@@ -12,10 +12,10 @@ traffic in three months. What changes?
 | S2 | [Design](#s2-design) | `payd` at ten times the traffic, on paper, against the clock |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Present it out loud in five minutes, then compare with the model answer |
 
-**By the end of today** you've run a design round end to end with a
-system you can defend in depth, and you have a shape to reuse for any
-prompt: requirements, numbers, API, data, architecture, deep dives,
-failures, trade-offs.
+**By the end of today** you've run a design round end to end, with a system
+you can defend in depth. And you have a shape to reuse for any prompt:
+requirements, numbers, API, data, architecture, deep dives, failures,
+trade-offs.
 
 | What a C++ systems interview asks | What a backend design round asks |
 |---|---|
@@ -38,16 +38,16 @@ companies has four parts:
   are in, which are out, and what are the numbers?
 - **A design that works.** Boxes that each have a job, data that lives
   somewhere, a request you can trace end to end.
-- **Depth where it matters.** Two or three deep dives into the parts that
-  are actually hard for this problem (for payments: money correctness and
-  idempotency), not a tour of every box.
+- **Depth where it matters.** Two or three detailed looks at the parts that
+  are actually hard for this problem, not a tour of every box. For payments,
+  those are money correctness and idempotency.
 - **Trade-offs and failure.** What did you give up, and what happens when
   each component fails? Seniors volunteer this before being asked.
 
 A strong candidate also **drives**: states a plan, keeps time, and checks
-in ("I'll go deeper on the ledger unless you'd rather see the webhook
-path"). Silence while drawing, or waiting to be led, scores lower than a
-simpler design talked through well.
+in. For example: "I'll go deeper on the ledger, unless you'd rather see the
+webhook path." Silence while drawing, or waiting to be led, scores lower
+than a simpler design talked through well.
 
 ### The 45-minute shape
 
@@ -85,11 +85,11 @@ perhaps 100 at peak: one Postgres handles that. Ten times more is where
 today's question starts to bite.
 
 !!! tip "Say the arithmetic out loud"
-    "Ten million payments a day is about 120 a second on average. With a
-    10x sale-day peak that's 1,200 a second, and each payment is about 6
-    writes (payment row, ledger entries, outbox, idempotency key), so 7,000
-    writes a second. That's near one primary's ceiling, so writes are the
-    first thing to scale." That paragraph is worth more than any box.
+    "Ten million payments a day is about 120 a second on average. With a 10x
+    sale-day peak that's 1,200 a second. Each payment is about 6 writes
+    (payment row, ledger entries, outbox, idempotency key), so 7,000 writes
+    a second. That's near one primary's ceiling, so writes are the first
+    thing to scale." That paragraph is worth more than any box.
 
 ---
 
@@ -101,12 +101,11 @@ shape above.
 ### The prompt {#s2-the-prompt}
 
 > `payd` handles about 1 million card payments a day for a few hundred
-> merchants, peaking at 150 payments a second, on two `payd` replicas and
-> one Postgres primary with a replica. A large marketplace signs next
-> quarter and will bring ten times the volume, with peaks of 1,500
-> payments a second during sales. Most of it is one merchant.
->
-> Design `payd` for that load. Keep the API the same.
+> merchants, peaking at 150 payments a second. It runs on two `payd`
+> replicas and one Postgres primary with a replica. A large marketplace
+> signs next quarter and will bring ten times the volume, with peaks of
+> 1,500 payments a second during sales. Most of it is one merchant. Design
+> `payd` for that load. Keep the API the same.
 
 Work through it in order:
 
@@ -143,7 +142,7 @@ Finish your design until every box has a job. Then present it out loud, as you w
 ??? note "Model answer"
     <div class="illo" data-illo="payd-10x"></div>
 
-    **Requirements.** Same API. P99 under 400ms excluding the bank.
+    **Requirements.** Same API. p99 under 400ms excluding the bank.
     99.95% availability. The ledger is strongly consistent (no double
     spend, no negative merchant balance). Webhooks at least once, within a
     minute. Out of scope: new payment methods, multi-region active-active.

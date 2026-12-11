@@ -1,10 +1,10 @@
 # Day 52 · Raft, part 3: failures and deterministic testing
 
-A consensus algorithm is only as good as the tests that try to break it,
-and the bugs live in the rare interleavings: a partition at the wrong
-moment, a crash between two writes. Today you make your Raft survive
-partitions and crashes, and see how `synctest` turns a distributed system
-into one you can test deterministically, thousands of faults a second.
+A consensus algorithm is only as good as the tests that try to break it. The
+bugs live in the rare interleavings: a partition at the wrong moment, a
+crash between two writes. Today you make your Raft survive partitions and
+crashes. And you see how `synctest` turns a distributed system into one you
+can test deterministically, at thousands of faults a second.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,9 +12,9 @@ into one you can test deterministically, thousands of faults a second.
 | S2 | [Build](#s2-build) | Partitions and crashes under `synctest` |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
-**By the end of today** your Raft passes a partitioned leader, a whole
-cluster crashing and restarting, and five seeds of thirty random faults
-each, without two nodes ever applying different commands at the same
+**By the end of today** your Raft passes three tests. They are a partitioned
+leader, a whole cluster that crashes and restarts, and five seeds of thirty
+random faults each. Two nodes never apply different commands at the same
 position.
 
 | C++ you know | Go you'll use today |
@@ -52,11 +52,14 @@ to followers that fall too far behind.
 
 Testing a distributed system on a real network gives you flaky tests: the
 interesting interleavings are rare, and when one fails you can't replay
-it. The industry answer is **deterministic simulation**, made famous by
-FoundationDB and TigerBeetle: run every node in one process, replace the
-network, disk and clock with simulated ones, drive everything from one
-random seed, and inject faults far more often than reality would. A
-failing seed reproduces exactly.
+it. The industry answer is **deterministic simulation**, made famous by FoundationDB and TigerBeetle:
+
+1. Run every node in one process.
+2. Replace the network, disk and clock with simulated ones.
+3. Drive everything from one random seed.
+4. Inject faults far more often than reality would.
+
+A failing seed reproduces exactly.
 
 Go 1.25's `testing/synctest` gives you most of that for free:
 
@@ -117,9 +120,9 @@ tests and fixing what they find. What they check:
   restarts from its `MemStorage`. Terms must not go backwards, and each
   node replays its log from index 1. If yours fails, find the state
   change you made without calling `Storage.Save`.
-- **`TestRandomFaultsNeverSplitTheLog`:** five seeds, thirty rounds each
-  of random partitions, crashes, restarts and proposals, checking state
-  machine safety after every round, then healing everything and checking
+- **`TestRandomFaultsNeverSplitTheLog`:** five seeds, thirty rounds each, of
+  random partitions, crashes, restarts and proposals. It checks state
+  machine safety after every round. Then it heals everything, and checks
   that the cluster converges.
 
 Then the whole milestone under the race detector. If it reports a race
@@ -143,7 +146,7 @@ go test -race ./...   # the whole milestone
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Walk me through what happens in a five-node Raft cluster when the
 > leader is partitioned away with one follower, and then the partition
@@ -176,8 +179,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        the command committed.
 
     **Follow-ups to expect.** "What if the partition was one node alone,
-    and it comes back with a huge term?" (it disrupts the healthy leader.
-    Pre-vote prevents that). "How do you read linearizably?" (ReadIndex or
+    and it comes back with a huge term?" (it disrupts the healthy leader, and pre-vote prevents that). "How do you read linearizably?" (ReadIndex or
     leader leases).
 
 ## Wrap-up

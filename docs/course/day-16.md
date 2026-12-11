@@ -165,10 +165,10 @@ for _, item := range batch {
 }
 ```
 
-Network calls that take a context abort the I/O when it ends (the HTTP
-client, for example, closes or resets the connection), so a goroutine parked
-on the netpoller (Day 13) wakes up with an error instead of waiting for
-bytes that will never come.
+Network calls that take a context abort the I/O when it ends. The HTTP
+client, for example, closes or resets the connection. So a goroutine parked
+on the netpoller (Day 13) wakes with an error, instead of waiting for bytes
+that will never come.
 
 !!! example "Try it: a cancellation tree with a cause"
     A child deadline, then cancelling the root with
@@ -275,7 +275,7 @@ Rules the tests check:
 - `MaxInFlight: 3` with 10 checks of 100ms each: peak concurrency is
   exactly 3, and the whole evaluation takes exactly 400ms.
 - `Hedged`: a primary that answers before `after` is the only call made. A
-  slow primary gets a backup at `after`, the answer arrives at `after` plus
+  slow primary gets a backup at `after`. The answer arrives at `after` plus
   the backup's latency (exactly 80ms in the test), and the primary sees its
   context cancelled. A failing primary starts the backup immediately. If
   every replica fails, `Check` returns an error. The `Signal.Checker` it
@@ -293,13 +293,13 @@ Rules the tests check:
 ### Deadlines and policy {#s3-deadlines-and-policy}
 
 Rewrite `Evaluate`. Derive `ctx` with `context.WithCancel(parent)`, or
-`context.WithTimeout(parent, e.Timeout)` when a timeout is set, and
-`defer cancel()`. Keep the results channel buffered to `n`. Replace the
-`range` loop with one that receives at most `n` results and selects on
-`ctx.Done()`. After it, `parent.Err() != nil` means the caller gave up:
-return an error. Otherwise build `Missing` from the slots that never
-arrived and apply the policy in one `switch`. Plain `go func()` launches are
-fine for now. Nobody waits for them.
+`context.WithTimeout(parent, e.Timeout)` when a timeout is set, and `defer
+cancel()`. Keep the results channel buffered to `n`. Replace the `range`
+loop with one that receives at most `n` results and selects on `ctx.Done()`.
+After it, `parent.Err() != nil` means the caller gave up: return an error.
+Otherwise build `Missing` from the slots that never arrived and apply the
+policy in one `switch`. Plain `go func()` calls are fine for now. Nobody
+waits for them.
 
 The test file also needs `Hedged`, so stub it to return `replicas[0]`.
 
@@ -313,7 +313,7 @@ go test -race -run 'TestEvaluate(Decision|Deadline|FailingChecker|CallerCancella
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What does cancelling a parent `context.Context` do, and what must every function that takes a `ctx` do?
 

@@ -30,18 +30,19 @@ Today you cut the ledger's allocations, now that you can see them. To know which
 
 <div class="illo" data-illo="gc-mark"></div>
 
-The collector paints. Starting from the roots it marks every reachable object,
-grey while it still has to look inside and black once it has, while your
-program keeps running. What's still white at the end is garbage.
+The collector paints. Starting from the roots, it marks every reachable
+object while your program keeps running. An object is grey while the
+collector must still look inside it, and black after. What's still white at
+the end is garbage.
 
 ??? info "What's happening"
     Go's collector is concurrent, non-moving, tri-color mark-sweep. The mark
     phase runs alongside your goroutines. A **write barrier**, active only
-    while marking, records pointer writes so the GC doesn't miss a live object.
-    Two short stop-the-world pauses bracket the mark phase, and sweeping is
-    done lazily afterwards. Because objects never move, pointers stay valid
-    (for cgo and `unsafe` too), and there's no compaction: fragmentation is
-    contained by the allocator's size classes, the same idea as tcmalloc.
+    while marking, records pointer writes so the GC doesn't miss a live
+    object. Two short stop-the-world pauses bracket the mark phase, and
+    sweeping is done lazily afterwards. Objects never move, so pointers stay
+    valid, for cgo and `unsafe` too. There's no compaction. The allocator's
+    size classes contain fragmentation instead, the same idea as tcmalloc.
 
     Go 1.26 made the **Green Tea** collector the default. It batches marking
     work by memory page instead of chasing pointers one object at a time, which
@@ -105,9 +106,9 @@ allocate less on the hot path.
 ### `sync.Pool`
 
 A `sync.Pool` caches reusable objects. Each P (Day 13) has its own local
-cache, so `Get` and `Put` are cheap. Pools are cleared across GC cycles
-through a victim cache: an object survives one cycle in the victim area and
-is dropped in the next, so a pool never pins memory forever.
+cache, so `Get` and `Put` are cheap. GC cycles clear pools through a victim
+cache. An object survives one cycle in the victim area and goes in the next,
+so a pool never pins memory forever.
 
 ```go
 var bufPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
@@ -148,10 +149,10 @@ the postings `Post` returns, there's nothing to `Put`.
   allocation for its result.
 
 The flip side: **inlining moves the decision**. Escape analysis runs after
-inlining, so a small constructor that returns a pointer (`NewMemStore`
-reports `can inline`) is analyzed inside each caller, where the value may
-not escape at all. Don't contort APIs to avoid returning pointers until
-`-m` and a profile say it matters.
+inlining. So it analyzes a small constructor that returns a pointer
+(`NewMemStore` reports `can inline`) inside each caller, where the value may
+not escape at all. Don't contort APIs to avoid returning pointers until `-m`
+and a profile say it matters.
 
 !!! warning "C++ instinct"
     In C++ an allocation is visible: `new`, `make_unique`, a container
@@ -184,7 +185,7 @@ The plan, all inside `memstore.go`:
 2. **Compute balances during validation.** One pass checks each posting,
    adds it to its currency's sum and to its account's pending balance, and
    reports overflow. `Post` no longer calls `Totals` (keep `Totals`
-   exported. Its tests still run).
+   exported: its tests still run).
 3. **Make one copy, not two.** Allocate the result slice once, set
    `EntryID` on each copied posting, and append the same `Posting` value to
    the account's history. The history stores values, so the returned slice
@@ -221,7 +222,7 @@ between `-m` (where memory would go) and the profile (what happened).
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What do `GOGC` and `GOMEMLIMIT` control, and when would you set each?
 

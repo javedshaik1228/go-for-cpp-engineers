@@ -1,12 +1,12 @@
 # Day 28 · Postgres in your workspace
 
 Until today `payd` forgets everything when it stops. Today the ledger and
-the payments move into Postgres, behind the interfaces they've had since
-Day 7. A shared conformance suite runs one contract against the in-memory
-stores and the Postgres ones, including the test a payments ledger lives or
-dies by: fifty debits racing for one balance. Along the way you meet pgx and
-its pool, isolation levels, row locks and version columns, migrations,
-composite indexes and `EXPLAIN`, and throwaway databases on Podman.
+the payments move into Postgres, behind the interfaces they've had since Day
+7. A shared conformance suite runs one contract against the in-memory stores
+and the Postgres ones. It includes the test a payments ledger lives or dies
+by: fifty debits racing for one balance. Along the way you meet pgx and its
+pool, isolation levels, row locks and version columns, migrations, composite
+indexes and `EXPLAIN`, and throwaway databases on Podman.
 
 | | Session | What you do |
 |---|---|---|
@@ -235,11 +235,11 @@ of two places. With neither, they skip with
 so plain `go test ./...` stays fast and needs nothing running. (`make deps-up`
 is the course repo's shortcut for option A.) `-short` skips them too.
 
-**Option A: the dev pod.** `deploy/dev-deps.yaml` is a Pod that
-`podman kube play` runs: `postgres:18.7-alpine` on `127.0.0.1:55432`, user,
-password and database all `payd`. The port binds to loopback only, on a
-number that won't clash with a Postgres you already run, and the
-credentials are for local development only.
+**Option A: the dev pod.** `deploy/dev-deps.yaml` is a Pod that `podman kube
+play` runs: `postgres:18.7-alpine` on `127.0.0.1:55432`, user, password and
+database all `payd`. The port binds to loopback only, on a number that won't
+clash with a Postgres you already run. The credentials are for local
+development only.
 
 ```sh
 podman kube play --replace deploy/dev-deps.yaml
@@ -249,12 +249,12 @@ go test -race ./...
 podman kube down deploy/dev-deps.yaml   # when you're done: the data goes with the pod
 ```
 
-The `-h 127.0.0.1` matters, here and in the YAML's readiness probe. On
-first start the image's entrypoint runs a temporary server that listens
-only on the Unix socket while it creates the user and database, then
-restarts it with TCP. A socket check reports ready during that window. The
-first version of this file checked the socket, reported ready too early,
-and `payd` failed to connect. `podman kube play` itself returns once the
+The `-h 127.0.0.1` matters, here and in the YAML's readiness probe. On first
+start, the image's entrypoint runs a temporary server that listens only on
+the Unix socket while it creates the user and database. Then it restarts the
+server with TCP. A socket check reports ready during that window. The first
+version of this file checked the socket, reported ready too early, and
+`payd` failed to connect. `podman kube play` itself returns once the
 container has started, so the `until` loop does the waiting.
 
 **Option B: testcontainers on Podman.** Build with `-tags=integration` and
@@ -307,14 +307,16 @@ lints `container.go` too, because `.golangci.yml` sets
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How would you size a database connection pool for a Go service, and what happens when it's too small or too large?
 
 ??? note "Model answer"
     1. **Too small:** requests queue for a connection and latency climbs, even though the database is idle.
     2. **Too large:** across many replicas the database runs out of connections or thrashes. Each Postgres connection is a process.
-    3. **Size from the database outward:** total connections the database can serve divided by replicas, then check with pool metrics (acquire wait time, idle and in-use counts).
+    3. **Size from the database outward:** total connections the database
+       can serve, divided by replicas. Then check with pool metrics: acquire
+       wait time, idle and in-use counts.
     4. **Always release:** close rows and commit or roll back transactions, or the pool leaks until it's empty.
 
 ## Wrap-up

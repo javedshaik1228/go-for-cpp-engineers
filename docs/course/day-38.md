@@ -1,9 +1,9 @@
 # Day 38 · Leases and signed webhooks
 
 Yesterday your payment events landed cleanly in `webhook_deliveries` via the
-transactional outbox and partitioned broker. Today you push them out across the
-wire to merchants without letting one slow merchant endpoint stall the whole
-fleet, and without tearing half a delivery or HTTP request in two when `payd`
+transactional outbox and partitioned broker. Today you send them over the
+wire to merchants. One slow merchant endpoint must not stall the whole
+fleet. And a delivery or HTTP request must not tear in two when `payd`
 receives `SIGTERM`.
 
 | | Session | What you do |
@@ -206,14 +206,15 @@ Rules the tests check:
   dead-letter after `MaxAttempts`, then deliver after `Replay`. With `Workers =
   4` and `MaxPerMerchant = 2`, 6 blocked deliveries for `m_slow` do not stop 2
   deliveries for `m_fast` from finishing.
-- **`app` ordered shutdown.** Shutting down during an active payment request
-  records steps in exact order (`readiness_false` -> `http_shutdown` ->
-  `grpc_graceful_stop` -> `drain_workers` -> `admin_shutdown` ->
-  `close_resources`), completes the HTTP response (`201`), delivers both
-  `payment.authorized` and `payment.captured` webhooks with valid HMAC
-  signatures, marks them `delivered`, and closes all resources with zero
-  leaked goroutines (`goleak`). Under a short `ShutdownTimeout`, a hung
-  webhook target is canceled cleanly at deadline.
+- **`app` ordered shutdown.** A shutdown during an active payment request:
+
+    - records steps in exact order: `readiness_false` -> `http_shutdown` -> `grpc_graceful_stop` -> `drain_workers` -> `admin_shutdown` -> `close_resources`
+    - completes the HTTP response (`201`)
+    - delivers both `payment.authorized` and `payment.captured` webhooks with valid HMAC signatures, and marks them `delivered`
+    - closes all resources with zero leaked goroutines (`goleak`).
+
+  Under a short `ShutdownTimeout`, a hung webhook target is canceled cleanly
+  at deadline.
 
 ### Leases, HMAC signing, and dispatcher {#s3-leases-hmac-signing-and-dispatcher}
 
@@ -231,13 +232,15 @@ go test -race -v ./internal/webhook ./internal/obs
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > How does a receiver verify that a webhook came from you and isn't a replay?
 
 ??? note "Model answer"
     1. **Sign the body** with HMAC-SHA256 using a secret shared with the merchant, and send the signature in a header.
-    2. **Include a timestamp in what you sign,** and have the receiver reject requests older than a few minutes, so a captured request can't be replayed later.
+    2. **Include a timestamp in what you sign,** and have the receiver
+       reject requests older than a few minutes. Then nobody can replay a
+       captured request later.
     3. **Compare signatures in constant time** (`hmac.Equal`), or the comparison leaks timing.
     4. **Support secret rotation** by allowing two valid secrets for a while.
 

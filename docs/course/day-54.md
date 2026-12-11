@@ -11,9 +11,9 @@ replica, and you decide what happens when Redis is the thing that's down.
 | S2 | [Build](#s2-build) | A Redis token bucket shared by replicas |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** every replica spends from one bucket per merchant
-in Redis, in one round trip, and falls back to its own share of the limit
-when Redis can't answer in time.
+**By the end of today** every replica spends from one bucket per merchant in
+Redis, in one round trip. When Redis can't answer in time, each replica uses
+its own share of the limit.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -54,10 +54,10 @@ read, compared and written. Done as separate `GET` and `SET` calls, two
 replicas read the same value and both spend the last token: the classic
 read-modify-write race, now across machines.
 
-Redis runs a **Lua script atomically**: no other command runs while it
-does. So the whole of GCRA goes into a script, and each request is one
-`EVALSHA` round trip (go-redis's `Script.Run` sends the script's hash,
-and the script itself only if Redis doesn't have it cached yet).
+Redis runs a **Lua script atomically**: no other command runs while it does.
+So the whole of GCRA goes into a script, and each request is one `EVALSHA`
+round trip. go-redis's `Script.Run` sends the script's hash, and sends the
+script itself only if Redis doesn't have it cached yet.
 
 ```lua
 local t = redis.call('TIME')
@@ -99,10 +99,9 @@ Then the real design question: Redis is down, or slow. Options:
   rate ÷ replicas. The total stays near the limit, and nothing depends on
   Redis being up. That's `payd`'s choice.
 
-Whichever you choose, put a **tight timeout** on the Redis call (50ms
-here): a rate limiter that waits a second for Redis has made every
-request a second slower. And count the fallbacks: a rising count is the
-early warning.
+Whichever you choose, put a **tight timeout** on the Redis call: 50ms here.
+A rate limiter that waits a second for Redis makes every request a second
+slower. And count the fallbacks: a rising count is the early warning.
 
 ---
 
@@ -154,12 +153,12 @@ Write `internal/ratelimit/redis.go`, then loosen the API's limiter type.
   `Config.Limiter` and `RateLimit`. `*ratelimit.Limiter` already satisfies
   it, so every existing test still compiles.
 
-The Redis tests need a Redis: start the dev pod from
-[Day 28](day-28.md#get-a-database) and export
-`TEST_REDIS_URL=redis://127.0.0.1:56379/15`. Without one they skip, and
-the `Distributed` tests still run against a fake. One test fires 160
-requests from four "replicas" at once at a burst of 50 and expects
-exactly 50 through: it fails if the script isn't one atomic operation.
+The Redis tests need a Redis: start the dev pod from [Day
+28](day-28.md#get-a-database) and export
+`TEST_REDIS_URL=redis://127.0.0.1:56379/15`. Without one they skip, and the
+`Distributed` tests still run against a fake. One test fires 160 requests
+from four "replicas" at once, at a burst of 50, and expects exactly 50
+through. It fails if the script isn't one atomic operation.
 
 ```sh
 go test -race ./internal/ratelimit ./internal/httpapi
@@ -171,7 +170,7 @@ go test -race ./internal/ratelimit ./internal/httpapi
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Design a rate limiter for an API that runs on twenty servers. Each
 > customer may make 100 requests a second.

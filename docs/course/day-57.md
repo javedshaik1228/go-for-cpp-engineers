@@ -1,9 +1,9 @@
 # Day 57 · SLOs, error budgets and tracing across hops
 
-With replicas, Redis, Raft and sagas, `payd` has more ways to fail than
-any one person can watch. The last day of Part 6 is about deciding what
-"working" means in numbers, alerting only when that's at risk, and
-following one request across every hop it makes.
+With replicas, Redis, Raft and sagas, `payd` has more ways to fail than any
+one person can watch. The last day of Part 6 is about deciding what
+"working" means in numbers, and alerting only when that's at risk. It also
+covers following one request across every hop it makes.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,9 +12,9 @@ following one request across every hop it makes.
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
 **By the end of today** `internal/slo` computes error budgets and burn
-rates and fires the SRE workbook's multiwindow alerts, the same rules run
-in Prometheus from `deploy/prometheus/slo-rules.yaml`, and you can define
-an SLO for a service in an interview without hand-waving.
+rates, and fires the SRE workbook's multiwindow alerts. The same rules run
+in Prometheus from `deploy/prometheus/slo-rules.yaml`. And you can define an
+SLO for a service in an interview without hand-waving.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -30,9 +30,9 @@ an SLO for a service in an interview without hand-waving.
 
 ### SLIs, SLOs and error budgets
 
-- An **SLI** (indicator) is a measurement of what users experience, as a
-  ratio of good events to all events: the share of API requests that
-  didn't fail with a 5xx. The share answered within 300ms.
+- An **SLI** (indicator) measures what users experience, as a ratio of good
+  events to all events. An example is the share of API requests that didn't
+  fail with a 5xx. The share answered within 300ms.
 - An **SLO** (objective) is a target for an SLI over a window: 99.9% of
   requests succeed, over 30 days.
 - An **SLA** is a contract with penalties, set looser than the SLO so you
@@ -45,10 +45,10 @@ and take risks. When it's spent, slow down and spend the time on
 reliability. And 100% is never the target: it's unachievable, and every
 extra nine costs ten times more than the last.
 
-Choose SLIs as close to the user as you can measure: at the load
-balancer, not inside the handler, because a request shed with a 503 or
-lost in a crash never reaches your handler's metrics. In `payd`, shed
-requests count against the budget: from the client's side, they failed.
+Measure SLIs as close to the user as you can: at the load balancer, not
+inside the handler. A request shed with a 503, or lost in a crash, never
+reaches your handler's metrics. In `payd`, shed requests count against the
+budget: from the client's side, they failed.
 
 ### Burn rates and alerts that mean something
 
@@ -68,11 +68,11 @@ The SRE workbook's recommendation, **multiwindow, multi-burn-rate**:
 | Page | 6 | 6 hours | 30 minutes | 5% |
 | Ticket | 1 | 3 days | 6 hours | 10% |
 
-An alert fires only when **both** windows burn above the threshold: the
-long window says the problem is big enough to matter, the short one says
-it's still happening, so the alert clears minutes after a fix instead of
-an hour later. A 10% error spike pages within about ten minutes. A slow
-0.2% leak opens a ticket and lets everyone sleep.
+An alert fires only when **both** windows burn above the threshold. The long
+window says the problem is big enough to matter. The short one says it's
+still happening, so the alert clears minutes after a fix instead of an hour
+later. A 10% error spike pages within about ten minutes. A slow 0.2% leak
+opens a ticket and lets everyone sleep.
 
 ### Tracing across hops
 
@@ -88,8 +88,8 @@ service doesn't say where the time went. **Distributed tracing** does:
   calls and extract it from incoming ones (`payd`'s `internal/obs` has
   done this since Day 27).
 - **Asynchronous hops need it too.** An event that goes through the outbox
-  and the broker loses the trace unless the `traceparent` is stored with
-  the message and restored by the consumer, as a span link.
+  and the broker loses the trace, unless you store the `traceparent` with
+  the message. The consumer then restores it, as a span link.
 - **Sampling:** tracing every request is expensive. Head sampling decides
   at the start (1% of traces). Tail sampling keeps every slow or failed
   trace, deciding at the end, in a collector.
@@ -152,10 +152,10 @@ yesterday.
 - **`Firing`** returns each alert whose long **and** short windows both
   burn above its threshold.
 
-The tests drive weeks of fake time in a `synctest` bubble: a bad deploy
-at a burn rate of 100 must page after exactly 9 minutes and clear 10
-minutes after it's rolled back, and a day of 0.2% errors must open the
-ticket without paging.
+The tests drive weeks of fake time in a `synctest` bubble. A bad deploy at a
+burn rate of 100 must page after exactly 9 minutes, and clear 10 minutes
+after the rollback. A day of 0.2% errors must open the ticket without
+paging.
 
 Then read `deploy/prometheus/slo-rules.yaml`: recording rules for the
 error ratio over 5m, 30m, 1h, 6h and 3d from `payd_http_requests_total`,
@@ -173,7 +173,7 @@ go test -race ./...   # the whole milestone
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Define an SLO for a payments API, and tell me how you'd alert on it.
 
@@ -205,15 +205,16 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
     **Follow-ups to expect.** "Why not alert on error rate > 1%?" (pages on
     harmless blips, misses slow burns). "How do you handle a dependency's
-    outage?" (it still spends your budget. That's the argument for
-    redundancy or for a looser SLO).
+    outage?" (it still spends your budget, which argues for redundancy or for a looser SLO).
 
 ## Wrap-up
 
-**Part 6 is done.** `payd` now runs as replicas that share a clock order,
-elect leaders, spread merchants over a ring, replicate with quorums and
-Raft, roll back across services, share a rate limit, shed load, find each
-other by gossip and measure themselves against an SLO.
+**Part 6 is done.** `payd` now runs as replicas that:
+
+- share a clock order, and elect leaders
+- spread merchants over a ring, and replicate with quorums and Raft
+- roll back across services, share a rate limit, and shed load
+- find each other by gossip, and measure themselves against an SLO.
 
 Part 7 turns all of it into interview practice: system design rounds,
 live coding, a take-home and the walkthrough.

@@ -8,10 +8,12 @@ Today the consumer side: a consumer group reads the partitions, and an idempoten
 | S2 | [Build](#s2-build) | Idempotent webhook enqueuer and Postgres verification |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, concurrent captures on
-one payment write at most one ledger entry and one outbox row, an error on any
-step rolls back all three stores, and committed payment events flow through the
-outbox relay and partitioned broker into deduplicated `webhook_deliveries`.
+**By the end of today**:
+
+- `go test -race ./...` is green.
+- Concurrent captures on one payment write at most one ledger entry and one outbox row.
+- An error on any step rolls back all three stores.
+- Committed payment events flow through the outbox relay and partitioned broker into deduplicated `webhook_deliveries`.
 
 ---
 
@@ -29,9 +31,9 @@ outbox relay and partitioned broker into deduplicated `webhook_deliveries`.
   topic's partitions (`pid % len(members) == idx`). Joining or closing
   rebalances partitions across surviving members. Groups `"webhooks"` and
   `"audit"` track independent cursors over the same topic.
-- **At most one in-flight per partition**: holding at most one unacked
-  delivery per partition prevents head-of-line out-of-order commits when a
-  delivery is nacked or times out.
+- **At most one in-flight per partition**: hold at most one unacked delivery
+  per partition. That prevents out-of-order commits when a delivery is
+  nacked or times out.
 - **At-least-once redelivery**: `Delivery.Nack()`, `Consumer.Close()` before
   `Ack()`, or exceeding `AckTimeout` rewinds the partition cursor so another
   member picks the message up with `Attempt` incremented.
@@ -199,17 +201,17 @@ git add -A && git commit -m "Day 35: transactional outbox, partitioned broker, a
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Why not publish the `payment.captured` event directly to Kafka right after
 > `tx.Commit()` returns `nil`, instead of maintaining an `outbox` table and
 > relay?
 
 ??? note "Model answer"
-    **What's being tested.** Whether you understand failure windows in a dual
-    write, at-least-once guarantees, and how the transactional outbox trades a
-    small asynchronous hop for durable consistency without two-phase commit
-    (2PC).
+    **What's being tested.** Whether you understand failure windows in a
+    dual write, and at-least-once guarantees. And how the transactional
+    outbox trades a small asynchronous hop for durable consistency, without
+    two-phase commit (2PC).
 
     **Senior-level outline.**
 

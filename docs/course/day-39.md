@@ -10,7 +10,9 @@ against a simulated receiver.
 | S2 | [Build](#s2-build) | `sim webhook-sink` and smoke test |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** webhooks reach the simulated sink, retry with backoff and land in a dead-letter queue when they give up, and you can explain bulkheads.
+**By the end of today** webhooks reach the simulated sink, retry with
+backoff, and land in a dead-letter queue when they give up. And you can
+explain bulkheads.
 
 ---
 
@@ -31,8 +33,8 @@ capped at `MaxPerMerchant` (default `2`) in front of `Workers` (`8`):
     └─► m_fast #1, #2  ──► workpool workers finish in milliseconds, call Notify() when slots free
 ```
 
-Yielding overflow leases immediately without bumping `attempts` avoids burning
-retry budget when a merchant simply has a burst of events, and frees pool
+Yield overflow leases at once, without incrementing `attempts`. That saves
+retry budget when a merchant just has a burst of events, and frees pool
 threads for other tenants.
 
 ### Exponential backoff with full jitter, then DLQ
@@ -48,14 +50,14 @@ When delivery returns non-2xx or hits a transport error:
 
 ### Gotcha while writing the tests: `httptest.Server.Close` waits for hung handlers
 
-In `TestShutdownHardDeadlineStopsHungDispatcher`, a naive mock server handler
-wrote `<-r.Context().Done()`. When `App.Serve` hit its 40ms deadline and
-canceled the client, `defer srv.Close()` deadlocked because Go's
-`httptest.Server.Close` waits on active handler goroutines (`wg.Wait()`) before
-closing idle HTTP/1.1 handlers whose TCP FIN hasn't woken `ServeHTTP`. Selecting
-on a test-owned `stopSrv` channel closed *before* `srv.Close()` lets `srv.Close()`
-return while still proving `App.Serve` exited at 40ms without waiting for the
-endpoint.
+In `TestShutdownHardDeadlineStopsHungDispatcher`, a naive mock server
+handler wrote `<-r.Context().Done()`. When `App.Serve` hit its 40ms deadline
+and canceled the client, `defer srv.Close()` deadlocked. Go's
+`httptest.Server.Close` waits on active handler goroutines (`wg.Wait()`)
+before it closes idle HTTP/1.1 handlers. And their TCP FIN hadn't woken
+`ServeHTTP`. Selecting on a test-owned `stopSrv` channel closed *before*
+`srv.Close()` lets `srv.Close()` return while still proving `App.Serve`
+exited at 40ms without waiting for the endpoint.
 
 ---
 
@@ -91,7 +93,7 @@ curl -s http://127.0.0.1:9900/events
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > One merchant's webhook endpoint is slow. How do you stop it from delaying every other merchant's webhooks?
 

@@ -1,9 +1,8 @@
 # Day 0 · Go from zero
 
-Day 1 jumps straight into real code, so this page teaches every piece of Go
-syntax the course uses, in an order where nothing is used before it's
-explained. Read it top to bottom once (about an hour), then keep it as a
-phrasebook.
+Day 1 jumps straight into real code. So this page teaches every piece of Go
+syntax the course uses, and explains each one before using it. Read it top
+to bottom once (about an hour), then keep it as a phrasebook.
 
 Each section has a short snippet, what it means, the C++ you already know,
 and links to the official docs on go.dev. You don't have to come back here
@@ -1295,6 +1294,6 @@ func BenchmarkAdd(b *testing.B) { // go test -bench=.
 
 That's every piece of syntax the course uses. Day 1 puts it to work in your
 own `payd` repo: modules, zero values and errors as values. When something
-looks unfamiliar there, the **New Go syntax on this page** list at the top
-of the day, and the **Syntax** button on each code block, bring you back to
-the right section here.
+looks unfamiliar there, two things bring you back to the right section here.
+One is the **New Go syntax on this page** list at the top of the day. The
+other is the **Syntax** button on each code block.

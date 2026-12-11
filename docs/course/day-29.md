@@ -1,6 +1,8 @@
 # Day 29 · Isolation and optimistic locking
 
-Today the in-memory ledger learns overdraft rules and version numbers, and the store's behaviour is pinned down as a contract that Postgres will have to pass too.
+Today the in-memory ledger learns overdraft rules and version numbers. And a
+contract pins down the store's behaviour, which Postgres will have to pass
+too.
 
 | | Session | What you do |
 |---|---|---|
@@ -32,10 +34,10 @@ optimistically, validate at the end, start over on conflict.
 
 ### Optimistic or pessimistic
 
-A payment's state changes around a bank call that can take seconds.
-Holding a row lock (and a pooled connection) across it would be wasteful,
-so payments use a version column instead: read without locking, write only
-if nobody else has.
+A payment's state changes around a bank call that can take seconds. Holding
+a row lock (and a pooled connection) across it wastes both. So payments use
+a version column instead: read without locking, and write only if nobody
+else has.
 
 === "C++"
 
@@ -71,9 +73,9 @@ if nobody else has.
 
 <div class="illo" data-illo="lost-update"></div>
 
-Two transactions that read, validate and then write an absolute value can both
-pass the check: one update is lost. Lock the row before reading, or write
-conditionally.
+Two transactions that read, check and then write an absolute value can both
+pass the check. Then one update is lost. Lock the row before reading, or
+write conditionally.
 
 ??? info "What's happening"
     Here is a read-check-write under `READ COMMITTED` with no lock. Two payouts
@@ -99,12 +101,12 @@ conditionally.
 
 !!! info "Internals"
     Why does T2's `FOR UPDATE` see 40 when its statement started before T1
-    committed? Under `READ COMMITTED`, when `UPDATE`, `DELETE` or
-    `SELECT ... FOR UPDATE` waits for a row another transaction is changing
-    and that transaction commits, Postgres re-evaluates the `WHERE` clause
-    against the new row version and carries on with it. Under
-    `REPEATABLE READ` and `SERIALIZABLE` the same situation is a `40001`
-    instead, because the new version isn't in the transaction's snapshot.
+    committed? Under `READ COMMITTED`, an `UPDATE`, `DELETE` or `SELECT ...
+    FOR UPDATE` can wait for a row that another transaction is changing.
+    When that transaction commits, Postgres re-evaluates the `WHERE` clause
+    against the new row version, and carries on with it. Under `REPEATABLE
+    READ` and `SERIALIZABLE` the same situation is a `40001` instead,
+    because the new version isn't in the transaction's snapshot.
 
 ### A contract written as tests
 
@@ -223,16 +225,16 @@ Rules the tests check:
   returned posting with the entry ID. A duplicate entry ID fails with
   `ErrEntryExists` and changes nothing. One posting, a zero posting, an
   unbalanced entry, an unknown account and a currency mismatch each fail
-  with their sentinel and leave balances and history untouched. `History`
-  is newest first, honors the limit, is empty for an idle account and
-  fails with `ErrAccountNotFound` for an unknown one.
+  with their sentinel. Each leaves balances and history untouched. `History`
+  is newest first, honors the limit, is empty for an idle account and fails
+  with `ErrAccountNotFound` for an unknown one.
 - **`NoOverdraft`.** A liability wallet at 100 (stored as -100) can spend 60,
   is refused the next 60 with `ErrInsufficientFunds`, and can spend exactly
   what's left. An asset can't go below zero. A deposit into an already
   overdrawn account is allowed.
 - **`ConcurrentDebitsNeverOverdraw`.** 50 concurrent debits of 100 against a
-  balance of 1000: exactly 10 succeed and 40 fail with
-  `ErrInsufficientFunds`, the balance ends at 0, and it equals the sum of
+  balance of 1000. Exactly 10 succeed and 40 fail with
+  `ErrInsufficientFunds`. The balance ends at 0, and it equals the sum of
   the account's history.
 - **`OppositeOrderNoDeadlock`.** 16 goroutines, 10 entries each, half
   `a→b` and half `b→a`: no errors, both balances back at 0.
@@ -253,11 +255,15 @@ Rules the tests check:
   Eight concurrent `Up` calls apply each migration once in total. A run
   whose second file fails leaves neither its first table nor
   `schema_migrations`. `1_init.sql` is rejected before any database access.
-- **`httpapi`.** After a ¥10,000 payment (¥9,700 owed after the 3% fee) a
-  ¥9,000 payout is 201 with a `po_` ID, ¥701 more is 422
-  `insufficient-funds`, a merchant with no balance gets 422 (not 500), the
-  balance reads ¥700, and a zero payout is 400. Twenty concurrent ¥1,000
-  payouts against ¥9,700: 9 paid, 11 refused.
+- **`httpapi`.** After a ¥10,000 payment (¥9,700 owed after the 3% fee):
+
+    - a ¥9,000 payout is 201 with a `po_` ID
+    - ¥701 more is 422 `insufficient-funds`
+    - a merchant with no balance gets 422, not 500
+    - the balance reads ¥700
+    - a zero payout is 400.
+
+  Twenty concurrent ¥1,000 payouts against ¥9,700: 9 paid, 11 refused.
 
 ### Overdrafts, versions and payouts in memory {#s3-overdrafts-versions-and-payouts-in-memory}
 
@@ -280,9 +286,9 @@ a credit-normal account (a liability such as a merchant's payable):
 | 0 | +1 | true: a payout from an empty balance |
 | +50 | +30 | false: overdrawn, but moving back towards zero |
 
-Payouts set `NoOverdraft` on the merchant's payable. Refunds don't: by the
-time `payd` posts a refund, the money has gone back to the customer, and a
-merchant pushed negative is recovered from future captures.
+Payouts set `NoOverdraft` on the merchant's payable. Refunds don't. By the
+time `payd` posts a refund, the money has gone back to the customer. A
+merchant pushed negative pays it back from future captures.
 
 ```sh
 go test -race ./internal/ledger ./internal/payment ./internal/httpapi
@@ -291,7 +297,7 @@ go test -race ./internal/ledger ./internal/payment ./internal/httpapi
 The in-memory `ConcurrentDebitsNeverOverdraw` passes as soon as the check
 sits inside `Post`'s critical section. Check the balance with `Balance`
 first and `Post` afterwards, and the race detector stays quiet while the
-counts come out wrong: a check-then-act race with no data race in it.
+counts come out wrong. It's a check-then-act race with no data race in it.
 
 ---
 
@@ -299,7 +305,7 @@ counts come out wrong: a check-then-act race with no data race in it.
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > What is a lost update, and how do optimistic and pessimistic locking prevent it?
 

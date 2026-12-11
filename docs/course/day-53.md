@@ -2,9 +2,9 @@
 
 A refund touches three systems: `payd`'s ledger, the bank, and the
 merchant's webhook. None of them can share a transaction with the others.
-Today is about the two ways to make a multi-service operation hang
-together, why payment systems almost always choose the second, and a saga
-runner for `payd`'s refunds that survives crashes.
+Today is about the two ways to make a multi-service operation hang together,
+and why payment systems almost always choose the second. Then you build a
+saga runner for `payd`'s refunds that survives crashes.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,9 +12,9 @@ runner for `payd`'s refunds that survives crashes.
 | S2 | [Build](#s2-build) | A refund saga with compensations |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `internal/saga` runs a refund's steps in order,
-undoes the completed ones in reverse when a step fails, and resumes from
-its log after a crash without refunding twice.
+**By the end of today** `internal/saga` runs a refund's steps in order, and
+undoes the completed ones in reverse when a step fails. It resumes from its
+log after a crash, without refunding twice.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -40,14 +40,14 @@ It's atomic, and it has two costs that rule it out between services:
 
 - **Locks are held across the network round trips**, so throughput drops
   and a slow participant slows everyone.
-- **It blocks if the coordinator dies** after the participants prepared:
-  they've promised to obey and can't decide alone, so their locks stay
-  held until the coordinator returns.
+- **It blocks if the coordinator dies** after the participants prepared.
+  They've promised to obey and can't decide alone, so their locks stay held
+  until the coordinator returns.
 
 And the bank's API doesn't speak XA anyway. 2PC lives on **inside** one
-system: databases use it between their own shards (Spanner pairs it with
-Paxos so the coordinator can't simply vanish), and Kafka transactions use
-a variant.
+system. Databases use it between their own shards: Spanner pairs it with
+Paxos, so the coordinator can't simply vanish. Kafka transactions use a
+variant.
 
 ### Sagas and compensations
 
@@ -84,15 +84,15 @@ Things to say about it in an interview:
 
 ### Crashes, retries and keys
 
-The orchestrator itself can die. So it records progress in a **saga
-log**, ideally in the same database transaction as its own first step,
-and a restarted process resumes each unfinished saga from its log.
+The orchestrator itself can die. So it records progress in a **saga log**,
+ideally in the same database transaction as its own first step. A restarted
+process resumes each unfinished saga from its log.
 
 That has a consequence: a step can run **twice**. It finished, then the
-process died before recording it. Every step therefore gets an
-**idempotency key** derived from the saga and step (`rf_1/bank`), the same
-on every run, and passes it to the downstream call (Day 32's idempotency
-keys, now on the calling side). The bank refunds once per key.
+process died before recording it. So every step gets an **idempotency key**
+derived from the saga and step (`rf_1/bank`), the same on every run. It
+passes the key to the downstream call: Day 32's idempotency keys, now on the
+calling side. The bank refunds once per key.
 
 Two more rules:
 
@@ -172,10 +172,10 @@ fresh one:
 - **Compensated:** return an error wrapping `ErrCompensated` with the
   saved reason, every time `Run` is called again.
 
-The test fakes count each effect by key. The crash test cancels the
-context inside the bank step right after the bank "refunds", then runs
-the saga again: the bank step runs twice with the same key, and the
-refund happens once.
+The test fakes count each effect by key. The crash test cancels the context
+inside the bank step, right after the bank "refunds". Then it runs the saga
+again. The bank step runs twice with the same key, and the refund happens
+once.
 
 ```sh
 go test -race ./internal/saga
@@ -187,7 +187,7 @@ go test -race ./internal/saga
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > An order service, a payment service and an inventory service must
 > either all succeed or all be undone. Two-phase commit or a saga, and

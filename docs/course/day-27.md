@@ -8,11 +8,12 @@ Today the risk checker moves behind gRPC, and requests get traces across service
 | S2 | [Build](#s2-build) | gRPC risk checker, tracing and simulators |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green, `payd` talks to two
-hedged `sim risk` processes and two failover `sim acquirer` processes over
-gRPC with W3C trace propagation, killing bank `a1` trips its breaker after
-five failures and routes payments to `a2`, and you can defend the asymmetry
-between hedging reads and retrying writes out loud.
+**By the end of today**:
+
+- `go test -race ./...` is green.
+- `payd` talks over gRPC, with W3C trace propagation, to two hedged `sim risk` processes and two failover `sim acquirer` processes.
+- Killing bank `a1` trips its breaker after five failures, and routes payments to `a2`.
+- You can defend, out loud, the asymmetry between hedging reads and retrying writes.
 
 ---
 
@@ -95,9 +96,9 @@ curl -s 127.0.0.1:7292/stats
 ```
 
 The first payment clears on `a1`. Once `a1`'s failure rate is 1, payments
-fail over to `a2`, `payd` logs `a1`'s breaker opening on the fifth failure,
-and the sixth payment skips `a1` completely (`a1` stops at 7 calls and 1
-charge. `a2` serves all 6 failover payments):
+fail over to `a2`, and `payd` logs `a1`'s breaker opening on the fifth
+failure. The sixth payment skips `a1` completely. `a1` stops at 7 calls and
+1 charge, and `a2` serves all 6 failover payments:
 
 ```text
 {"time":"2026-11-29T14:39:59.084090338+05:30","level":"WARN","msg":"acquirer breaker","bank":"a1","from":"closed","to":"open"}
@@ -227,7 +228,7 @@ git add -A && git commit -m "Day 25: gRPC risk and acquirer services, breakers, 
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Your service calls two external dependencies: a fraud risk scorer and a
 > payment acquirer that authorizes cards. Why is it safe to hedge the risk
@@ -299,11 +300,12 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ## Wrap-up
 
-**Interview checklist items covered today:** the 5-minute scatter-gather
-walkthrough (bounded fan-out, hedging only on idempotent reads, circuit
-breaker on atomics, keyed retries with jitter) and OpenTelemetry trace
-propagation across services. See the
-[interview checklist](../interview/index.md).
+**Interview checklist items covered today:**
+
+- the 5-minute scatter-gather walkthrough: bounded fan-out, hedging only on idempotent reads, a circuit breaker on atomics, keyed retries with jitter
+- OpenTelemetry trace propagation across services.
+
+See the [interview checklist](../interview/index.md).
 
 **Further reading** (all free and official):
 
@@ -321,5 +323,5 @@ propagation across services. See the
 `protoc` + `grpc::Service` → `buf` + `go tool protoc-gen-go` / `protoc-gen-go-grpc`
 with embedded `Unimplemented*Server`. `grpc::Channel` → `*grpc.ClientConn` from
 `grpc.NewClient`. `ClientContext::set_deadline` → `context.WithTimeout` (sent
-as `grpc-timeout`). GRPC interceptors → `UnaryClientInterceptor` /
+as `grpc-timeout`). gRPC interceptors → `UnaryClientInterceptor` /
 `UnaryServerInterceptor`.

@@ -9,8 +9,8 @@ Today the ledger gains a history you can range over, built with Go's iterators, 
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
 **By the end of today** `go test -race ./...` is green with the ledger
-tests, you have benchmark numbers for `Post`, and you can draw a slice
-header and say exactly when `append` shares memory with the caller.
+tests, and you have benchmark numbers for `Post`. And you can draw a slice
+header, and say exactly when `append` shares memory with the caller.
 
 ---
 
@@ -284,15 +284,15 @@ git add -A && git commit -m "Day 4: in-memory ledger"
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A function receives a slice from you and appends to it. What can happen
 > to your data? How do you design APIs so it can't bite?
 
 ??? note "Model answer"
     **What's being tested.** Whether you know the slice header (pointer,
-    length, capacity) well enough to predict sharing, and whether you think
-    about ownership at API boundaries rather than relying on luck.
+    length, capacity) well enough to predict sharing. And whether you think
+    about ownership at API boundaries, rather than relying on luck.
 
     **Senior-level outline.**
 

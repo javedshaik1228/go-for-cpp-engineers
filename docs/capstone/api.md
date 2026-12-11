@@ -8,8 +8,7 @@ on writes. Days 35–40 add the webhooks.
 
 - JSON in and out. Unknown fields in a request are rejected, bodies are
   capped at 64 KiB.
-- Amounts are **integers in minor units** (`10000` JPY is ¥10,000. `1050` USD
-  is $10.50) with an ISO 4217 `currency`. Never floats.
+- Amounts are **integers in minor units** (`10000` JPY is ¥10,000, and `1050` USD is $10.50) with an ISO 4217 `currency`. Never floats.
 - IDs are prefixed, time-ordered UUIDv7 strings: `pay_…`, `ref_…`, `evt_…`.
 - Timestamps are RFC 3339 in UTC.
 

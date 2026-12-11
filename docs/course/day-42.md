@@ -28,12 +28,12 @@ chaos hook and route at compile time.
 ### Continuous flight recording vs always-on tracing
 
 Full execution traces (`go tool trace`) show exact goroutine wakeups, GC
-pauses, network waits, and scheduler runqueues, but keeping `trace.Start`
-writing to disk continuously in production adds I/O bloat and megabytes per
-second of trace noise. Introduced in Go 1.25, `runtime/trace.FlightRecorder`
-keeps an in-memory circular buffer bounded by `MinAge` and `MaxBytes`. When
-latency crosses a threshold, calling `WriteTo` snapshots just the last few
-seconds leading up to the anomaly.
+pauses, network waits, and scheduler runqueues. But `trace.Start` writing to
+disk continuously in production adds I/O load and megabytes per second of
+trace noise. Introduced in Go 1.25, `runtime/trace.FlightRecorder` keeps an
+in-memory circular buffer bounded by `MinAge` and `MaxBytes`. When latency
+crosses a threshold, calling `WriteTo` snapshots just the last few seconds
+leading up to the anomaly.
 
 ---
 
@@ -116,7 +116,7 @@ go run ./cmd/load -workers 8 -duration 5s
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > A service's p99 latency spikes for a few seconds every few minutes. How would you find out why?
 

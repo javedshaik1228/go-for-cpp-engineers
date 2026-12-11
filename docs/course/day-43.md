@@ -4,15 +4,16 @@ Today `payd` ships: a small, non-root container image and Kubernetes manifests w
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Distroless non-root containers and network separation |
+| S1 | [Learn](#s1-learn) | distroless non-root containers and network separation |
 | S2 | [Build](#s2-build) | Containerfile and Kubernetes manifests |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` and `go test -tags=chaos -race
-./...` are green, default builds omit all fault injection code, `payd` reads
-cgroup v2 `memory.max` to configure `debug.SetMemoryLimit`, and you can
-diagnose goroutine leaks, allocation spikes, and rare tail latency using
-`pprof` and `runtime/trace.FlightRecorder`.
+**By the end of today**:
+
+- `go test -race ./...` and `go test -tags=chaos -race ./...` are green.
+- Default builds omit all fault injection code.
+- `payd` reads cgroup v2 `memory.max` to configure `debug.SetMemoryLimit`.
+- You can diagnose goroutine leaks, allocation spikes and rare tail latency with `pprof` and `runtime/trace.FlightRecorder`.
 
 ---
 
@@ -188,7 +189,7 @@ git add -A && git commit -m "Day 41: memlimit, chaos build tags, load tool, Flig
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Walk me through `payd` from scratch in five minutes: requirements,
 > concurrency and consistency guarantees, failure handling, events, and
@@ -212,7 +213,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        `context`, hedged replicas with 50ms stagger, partial failure fails open
        below `FailClosedAt` and closed at or above).
     4. **1:45 Acquirer routing.** Explicit gRPC error taxonomy (`Unavailable`
-       fails over to next bank. Timeout / `Unknown` / `Internal` retries the
+       fails over to next bank, and timeout / `Unknown` / `Internal` retries the
        *same* bank with the *same* key), atomic CAS state machine circuit
        breakers, full jitter backoff. Authorize is never hedged.
     5. **2:30 Data correctness.** Edge `idempotency_keys` (`409` in-flight,
@@ -227,7 +228,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        jitter + DLQ).
     7. **4:15 Operations.** Ordered `SIGTERM` shutdown (readiness flip -> HTTP
        shutdown -> gRPC graceful stop -> relay/broker/dispatcher drain -> pools
-       last). Distroless non-root static binary, Go 1.25+ cgroup `GOMAXPROCS`
+       last). distroless non-root static binary, Go 1.25+ cgroup `GOMAXPROCS`
        + 90% `GOMEMLIMIT`, `pprof` + `FlightRecorder`, `chaos` behind build tags.
 
     **Follow-ups to expect.** Keep one concrete story ready from your own

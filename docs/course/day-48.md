@@ -1,9 +1,9 @@
 # Day 48 · Rebalancing and hot keys
 
 Yesterday's ring says which replica should own a merchant. When a replica
-joins, some merchants change owners, and their data has to get there
-while `payd` keeps taking payments for them. Today you move a shard
-without downtime and without losing a write, and look at the other way
+joins, some merchants change owners, and their data has to get there while
+`payd` keeps taking payments for them. Today you move a shard without
+downtime and without losing a write. Then you look at the other way
 partitioning goes wrong: one merchant hot enough to swamp its node.
 
 | | Session | What you do |
@@ -12,9 +12,9 @@ partitioning goes wrong: one merchant hot enough to swamp its node.
 | S2 | [Build](#s2-build) | Moving a shard while it serves traffic |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `shard.Move` hands a shard to a new node in three
-phases while writers keep writing, with the race detector watching, and
-you can explain what makes the copy safe.
+**By the end of today** `shard.Move` gives a shard to a new node in three
+phases while writers keep writing, with the race detector watching. And you
+can explain what makes the copy safe.
 
 | C++ you know | Go you'll use today |
 |---|---|
@@ -68,9 +68,9 @@ it:
   **tombstone** (a "deleted" marker with a version) instead of removing.
   Today's store has no deletes.
 
-Production systems replace put-if-absent with **version comparison**:
-each value carries a version (Day 45's HLC timestamp, or a database LSN),
-and the copy writes only if its version is newer.
+Production systems replace put-if-absent with **version comparison**. Each
+value carries a version: Day 45's HLC timestamp, or a database LSN. The copy
+writes only if its version is newer.
 
 ### Hot keys
 
@@ -86,9 +86,9 @@ says. Options, cheapest first:
   split this way is a classic: sum the parts to read it.
 - **Give the hot key its own node,** moving it like any shard.
 
-You can't fix a hot key you can't see: count requests per key (a
-count-min sketch keeps approximate counts for millions of keys in a few
-kilobytes) and alert on any key above a share of traffic.
+You can't fix a hot key you can't see. Count requests per key, and alert on
+any key above a share of traffic. A count-min sketch keeps approximate
+counts for millions of keys in a few kilobytes.
 
 ---
 
@@ -152,7 +152,7 @@ go test -race -count=5 -run Move ./internal/shard
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > You need to move a table to a new database with no downtime. Walk me
 > through it.

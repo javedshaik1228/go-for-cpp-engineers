@@ -1,10 +1,9 @@
 # Day 62 · Take-home: a small service from an empty folder
 
-Many startups replace a live round with a take-home: a small service,
-two to four hours, judged on what a reviewer sees in ten minutes of
-reading. Today you do one in three sessions, from `go mod init` to a
-README, and then compare it against a reference and a reviewer's
-checklist.
+Many startups replace a live round with a take-home: a small service, two to
+four hours. Reviewers judge it on what they see in ten minutes of reading.
+Today you do one in three sessions, from `go mod init` to a README, and then
+compare it against a reference and a reviewer's checklist.
 
 | | Session | What you do |
 |---|---|---|
@@ -12,9 +11,9 @@ checklist.
 | S2 | [Build](#s2-build) | The domain logic, correct under concurrency and expiry |
 | S3 | [Finish and explain](#s3-finish-and-explain) | HTTP, shutdown, README. Then the reviewer's checklist and the reference |
 
-**By the end of today** you have a small, reviewable Go service that
-never oversells under 200 concurrent requests, with tests, a README
-explaining its trade-offs, and graceful shutdown, written in about an
+**By the end of today** you have a small, reviewable Go service that never
+oversells under 200 concurrent requests. It has tests, a README that
+explains its trade-offs, and graceful shutdown, and you wrote it in about an
 hour.
 
 | A take-home reviewer looks for | Where you've done it before |
@@ -33,9 +32,10 @@ hour.
 ### The brief {#s1-the-brief}
 
 > **Stock reservations.** Shoppers reserve items while they pay. Build an
-> HTTP service that holds stock for a reservation for ten minutes, then
-> either sells it (confirm), releases it (cancel), or releases it on its
-> own when the time runs out. It must never sell more than the stock.
+> HTTP service that holds stock for a reservation for ten minutes. Then it
+> either sells the stock (confirm) or releases it (cancel). When the time
+> runs out, it releases the stock on its own. It must never sell more than
+> the stock.
 >
 > - `GET /items/{sku}` returns stock, reserved and available counts.
 > - `POST /reservations` with `{"sku": "tee", "quantity": 2}` returns 201
@@ -49,10 +49,10 @@ hour.
 Read the [take-home playbook](../interview/take-home.md) section
 "Before you write code" (five minutes). Then:
 
-1. **Write the README's Assumptions section first**, before any code: what
-   "never oversell" means with expiry, whether confirming twice is an
-   error, what an idempotency key covers, what's out of scope. Two minutes
-   of writing here saves the reviewer guessing.
+1. **Write the README's Assumptions section first**, before any code. Say
+   what "never oversell" means with expiry, and whether confirming twice is
+   an error. Say what an idempotency key covers, and what's out of scope.
+   Two minutes of writing here saves the reviewer guessing.
 2. **Skeleton:** `go mod init`, a `reserve` package with `New(stock
    map[string]int, ttl time.Duration) *Service` and
    `func (s *Service) Handler() http.Handler`, and `cmd/reserve/main.go`.
@@ -84,10 +84,10 @@ atomically. Decide how before you type:
   without a background job having to run first. Compute it, or mark holds
   expired whenever you look at them.
 - **Atomicity:** one mutex around stock and reservations makes
-  check-then-hold a single step. Say in the README why that's fine here
-  (all in memory, operations are microseconds) and what you'd do with a
-  database (`SELECT … FOR UPDATE` on the item row, or a conditional
-  `UPDATE items SET reserved = reserved + $n WHERE stock - reserved >= $n`).
+  check-then-hold a single step. Say in the README why that's fine here: all
+  in memory, and operations take microseconds. Then say what you'd do with a
+  database: `SELECT … FOR UPDATE` on the item row, or a conditional `UPDATE
+  items SET reserved = reserved + $n WHERE stock - reserved >= $n`.
 - **Confirm** turns a hold into a sale: it leaves stock for good.
   **Cancel** releases it. Expired ones release themselves.
 - **Idempotency:** store key → reservation ID. A retry returns the same
@@ -154,12 +154,12 @@ Answer out loud, as in the follow-up call most take-homes end with:
        reserved >= $n`, in the same transaction as inserting the
        reservation. Zero rows updated means out of stock. No application
        lock can do this across instances.
-    3. **Expiry needs care:** with a `reserved` counter, expired holds must
-       be subtracted by something: a sweeper with `FOR UPDATE SKIP LOCKED`
-       (one instance's work at a time, any instance can run it), plus
-       treating expired-but-unswept holds as free in the availability
-       check by computing from the reservations table, or accepting a
-       sweep interval of lag. Say which.
+    3. **Expiry needs care:** with a `reserved` counter, something must
+       subtract expired holds. Use a sweeper with `FOR UPDATE SKIP LOCKED`:
+       one instance's work at a time, and any instance can run it. Then
+       either treat expired-but-unswept holds as free in the availability
+       check, by computing from the reservations table, or accept a sweep
+       interval of lag. Say which. Say which.
     4. **Idempotency keys** become a table with a unique constraint,
        written in the same transaction.
     5. **Hot items:** one row per SKU is a contention point on a sale day.

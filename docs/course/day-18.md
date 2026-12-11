@@ -4,14 +4,14 @@ Today you build a generic worker pool that can't leak goroutines, and test timin
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Goroutine leaks. Finding leaks. Testing/synctest. Shutting down a pool without "send on closed channel" |
+| S1 | [Learn](#s1-learn) | Goroutine leaks. Finding leaks. testing/synctest. Shutting down a pool without "send on closed channel" |
 | S2 | [Build](#s2-build) | A worker pool |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
-**By the end of today** `go test -race ./...` is green with goleak guarding
-the `risk` and `workpool` packages, deadlines are tested to the millisecond
-in fake time that runs in microseconds, and you can write a leak-free
-bounded worker pool from memory.
+**By the end of today** `go test -race ./...` is green, with goleak guarding
+the `risk` and `workpool` packages. Tests check deadlines to the
+millisecond, in fake time that runs in microseconds. And you can write a
+leak-free bounded worker pool from memory.
 
 ---
 
@@ -38,11 +38,11 @@ Return early from a fan-out without telling the workers, and every one still
 sending stays in memory forever.
 
 ??? info "What's happening"
-    A goroutine that blocks forever is never collected: not on a channel nobody
-    will touch again, a lock nobody will release, or a read with no deadline.
-    Its stack stays, and so does everything the stack references. Under load, a
-    leak per request is a memory leak with a slow fuse, and a goroutine count
-    that only goes up.
+    The GC never collects a goroutine that blocks forever. That's true on a
+    channel nobody will touch again, a lock nobody will release, or a read
+    with no deadline. Its stack stays, and so does everything the stack
+    references. Under load, a leak per request is a memory leak with a slow
+    fuse, and a goroutine count that only goes up.
 
     The Go 1.26 release notes introduce the new leak profile with the classic
     case. Here's a `payd`-shaped version: fan out, gather on an unbuffered
@@ -159,8 +159,8 @@ locking a `sync.Mutex`, network I/O and system calls, because something
 outside the bubble could unblock them. Blocking on a channel created outside
 the bubble doesn't count either, and touching a bubble's channel from
 outside panics. `Test` also waits for every goroutine in the bubble to exit,
-and fails if they deadlock, so a goroutine leaked inside a bubble fails the
-test even without goleak.
+and fails if they deadlock. So a goroutine leaked inside a bubble fails the
+test, even without goleak.
 
 !!! warning "C++ instinct"
     In C++ you'd inject a clock interface everywhere to test timeouts. Go code
@@ -189,17 +189,18 @@ send, the send panics. Today's pool closes in three steps:
    flight, and every later `Submit` sees `done` closed.
 3. **Close `jobs`**, and unlock. The workers drain the queue and exit.
 
-Swap steps 1 and 2 and `Close` waits behind any `Submit` that's blocked on a
-full queue while holding its read lock, forever if the workers are stuck
-too. The `RWMutex` is there for its shape, not for speed: many `Submit`
-calls may send at once (shared), and `Close` needs all of them out
+Swap steps 1 and 2, and `Close` waits behind any `Submit` that's blocked on
+a full queue while it holds its read lock. If the workers are stuck too, it
+waits forever. The `RWMutex` is there for its shape, not for speed: many
+`Submit` calls may send at once (shared), and `Close` needs all of them out
 (exclusive).
 
 !!! info "Internals"
-    A pending `Lock` on an `RWMutex` blocks new `RLock` calls, so a stream of
-    new `Submit` calls can't starve `Close`. They queue behind it. Correctness
-    comes from the order: `done` is closed before the write lock is taken, so
-    any `Submit` that gets the read lock afterwards sees it and never sends.
+    A pending `Lock` on an `RWMutex` blocks new `RLock` calls, so a stream
+    of new `Submit` calls can't starve `Close`. They queue behind it.
+    Correctness comes from the order. `Close` closes `done` before it takes
+    the write lock. So any `Submit` that gets the read lock afterwards sees
+    it, and never sends.
 
 ---
 
@@ -225,12 +226,13 @@ go mod tidy
 golangci-lint run
 ```
 
-**Stretch.** Derive the engine's context with `context.WithTimeoutCause`
-and read `context.Cause(ctx)` after the collector loop, so `Decision.Reason`
-can say "deadline" when the engine's own timeout cut checks short, and the
-error can say "caller cancelled" when the parent ended first. Or add a
-per-checker timeout, so one slow vendor can't spend the whole budget.
-There are no course tests for either: write a synctest test first.
+**Stretch.** Derive the engine's context with `context.WithTimeoutCause`,
+and read `context.Cause(ctx)` after the collector loop. Then
+`Decision.Reason` can say "deadline" when the engine's own timeout cut
+checks short. And the error can say "caller cancelled" when the parent ended
+first. Or add a per-checker timeout, so one slow vendor can't spend the
+whole budget. There are no course tests for either: write a synctest test
+first.
 
 ??? example "Today's tests"
 
@@ -267,7 +269,7 @@ There are no course tests for either: write a synctest test first.
 ??? tip "Hint 2: why the launcher is its own goroutine"
     With a limit set, `g.Go` blocks until a slot frees up. Start from
     `Evaluate`'s goroutine and, with 10 checks and a limit of 3, it sits in
-    `g.Go` instead of collecting results or watching the deadline. Launch
+    `g.Go` instead of collecting results or watching the deadline. Start
     from `go func() { for i, c := range e.Checkers { ... } }()`, return from
     it as soon as `ctx.Err() != nil`, and have each task return `nil`.
 
@@ -321,15 +323,15 @@ git add -A && git commit -m "Day 16: deadlines, hedging, worker pool"
 
 20 minutes.
 
-Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer, in three or four minutes, and open the model answer to compare.
+Finish today's build step until its tests pass. Then answer the question out loud, as you would to a colleague or an interviewer. Take three or four minutes, then open the model answer to compare.
 
 > Implement or describe a bounded worker pool that runs N jobs with at most
-> K in flight, stops early on the first failure or a timeout, and can't leak
-> goroutines. What are the failure modes?
+> K in flight. It stops early on the first failure or a timeout, and can't
+> leak goroutines. What are the failure modes?
 
 ??? note "Model answer"
     **What's being tested.** Whether you write concurrent Go that stays
-    correct under failure (bounded, cancellable and leak-free), and whether
+    correct under failure: bounded, cancellable and leak-free. And whether
     you name the failure modes before the interviewer points at them.
 
     **Senior-level outline.**
@@ -358,7 +360,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
     **Follow-ups to expect.**
 
     - *"errgroup or `WaitGroup.Go`?"* `WaitGroup` when tasks can't fail, or
-      when you collect errors yourself. Errgroup for first error,
+      when you collect errors yourself. errgroup for first error,
       cancellation and a limit in one type.
     - *"What happens to in-flight work on cancel?"* Nothing, unless it
       checks `ctx`. Cancellation is a request. Jobs that ignore it run to
@@ -387,20 +389,24 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ## Wrap-up
 
-**Interview checklist items covered today:** a bounded worker pool that
-can't leak, and the fan-out half of the 5-minute scatter-gather walkthrough
-(bounded fan-out under a deadline, hedging only idempotent reads). See the
-[interview checklist](../interview/index.md).
+**Interview checklist items covered today:**
+
+- a bounded worker pool that can't leak
+- the fan-out half of the 5-minute scatter-gather walkthrough: bounded fan-out under a deadline, hedging only idempotent reads.
+
+See the [interview checklist](../interview/index.md).
 
 **Further reading** (all free and official):
 
 - [Go Concurrency Patterns: Context](https://go.dev/blog/context) and the
   [`context` package docs](https://pkg.go.dev/context)
 - [`errgroup` package docs](https://pkg.go.dev/golang.org/x/sync/errgroup)
-- [Testing concurrent code with testing/synctest](https://go.dev/blog/synctest)
-  (written for the Go 1.24 experiment. The stable API replaces
-  `synctest.Run` with `synctest.Test`), [Testing Time (and other asynchronicities)](https://go.dev/blog/testing-time),
-  and the [`testing/synctest` package docs](https://pkg.go.dev/testing/synctest)
+- [Testing concurrent code with
+  testing/synctest](https://go.dev/blog/synctest) (written for the Go 1.24
+  experiment: the stable API uses `synctest.Test`, not `synctest.Run`),
+  [Testing Time (and other
+  asynchronicities)](https://go.dev/blog/testing-time), and the
+  [`testing/synctest` package docs](https://pkg.go.dev/testing/synctest)
 - [`goleak` package docs](https://pkg.go.dev/go.uber.org/goleak)
 - [Go 1.26 release notes](https://go.dev/doc/go1.26), for the experimental
   goroutine leak profile
