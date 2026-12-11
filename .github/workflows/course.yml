@@ -124,7 +124,7 @@ jobs:
 
   # The try-it programs, live-coding problems and take-home reference
   # (Part 7) under the race detector and the linter. The try-its in
-  # tryit/day63-* are deliberately buggy programs: they build and lint,
+  # tryit/day63-* are deliberately buggy programs: they build and vet,
   # and nothing runs them.
   examples:
     runs-on: ubuntu-latest
@@ -143,4 +143,6 @@ jobs:
           go vet ./...
           go test -race -count=3 ./...
           go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-          "$(go env GOPATH)/bin/golangci-lint" run --config ../.golangci.yml ./...
+          # tryit/ holds page snippets, some deliberately wrong (staticcheck
+          # rightly flags the typed-nil bugs), so it's built and vetted only.
+          "$(go env GOPATH)/bin/golangci-lint" run --config ../.golangci.yml ./hello/... ./linesrv/... ./interview/...

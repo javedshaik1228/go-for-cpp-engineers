@@ -91,7 +91,7 @@ check: ## Everything: gofmt, vet, race tests and lint for all days, script, time
 		$(MAKE) --no-print-directory test DAY=$$d; \
 		$(MAKE) --no-print-directory lint DAY=$$d; \
 	done
-	@echo "== examples"; cd examples && test -z "$$(gofmt -l .)" && go vet ./... && go test -race -count=1 ./... && $(GOLANGCI_LINT) run --config $(LINT_CFG) ./...
+	@echo "== examples"; cd examples && test -z "$$(gofmt -l .)" && go vet ./... && go test -race -count=1 ./... && $(GOLANGCI_LINT) run --config $(LINT_CFG) ./hello/... ./linesrv/... ./interview/...
 	$(MAKE) --no-print-directory test-scripts
 	$(MAKE) --no-print-directory test-js
 	$(MAKE) --no-print-directory site-build
