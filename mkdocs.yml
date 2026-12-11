@@ -90,6 +90,7 @@ extra_javascript:
   - javascripts/illustrations/day13.js
   - javascripts/illustrations/day14.js
   - javascripts/illustrations/part6.js
+  - javascripts/illustrations/part7.js
 
 # The header holds a Go syntax lookup (javascripts/lookup.js) instead of
 # site-wide search.
@@ -199,6 +200,13 @@ nav:
           - "Day 55 · Backpressure, load shedding and timeout budgets": course/day-55.md
           - "Day 56 · Failure detection and membership": course/day-56.md
           - "Day 57 · SLOs, error budgets and tracing across hops": course/day-57.md
+      - "Part 7 · Interview practice":
+          - "Day 58 · System design: a payments API at ten times the traffic": course/day-58.md
+          - "Day 59 · System design: a rate limiter and a notification service": course/day-59.md
+          - "Day 60 · System design: a distributed job queue and scheduler": course/day-60.md
+          - "Day 61 · Live coding: concurrency problems under -race": course/day-61.md
+          - "Day 62 · Take-home: a small service from an empty folder": course/day-62.md
+          - "Day 63 · Debugging and the five-minute payd walkthrough": course/day-63.md
   - Capstone:
       - capstone/index.md
       - API: capstone/api.md

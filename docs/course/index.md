@@ -104,10 +104,18 @@ Signed webhooks, ordered shutdown, containers, and incident labs.
 | [**56**](day-56.md) | Failure detection and membership | Slow or dead? You can't tell; Heartbeats spread by gossip; Restarts and incarnations | Heartbeats and a small gossip protocol |
 | [**57**](day-57.md) | SLOs, error budgets and tracing across hops | SLIs, SLOs and error budgets; Burn rates and alerts that mean something; Tracing across hops | An SLO tracker and alert for `payd` (milestone) |
 
-## Still to come
+## Part 7 · Interview practice
 
-**Part 7 · Interview practice**: system design, a live concurrency round, a
-take-home and the `payd` walkthrough, for startup and distributed-systems roles.
+The rounds that decide offers, done against a clock with model answers: three system designs, live coding, a take-home, debugging and the `payd` walkthrough.
+
+| Day | Topic | You learn | You practise |
+|---|---|---|---|
+| [**58**](day-58.md) | System design: a payments API at ten times the traffic | How a design round is scored; the 45-minute shape; numbers to know | `payd` at ten times the traffic, on paper |
+| [**59**](day-59.md) | System design: a rate limiter and a notification service | The rate limiter in ten minutes; what makes notifications hard | A notification service |
+| [**60**](day-60.md) | System design: a distributed job queue and scheduler | Job queue guarantees; leases and retries; cron at scale | A job queue with delayed and recurring jobs |
+| [**61**](day-61.md) | Live coding: concurrency problems under `-race` | How the round is scored; five concurrency patterns; leaks | Two of four problems against tests |
+| [**62**](day-62.md) | Take-home: a small service from an empty folder | A take-home brief, planned and skeletoned | A stock reservation service, with README |
+| [**63**](day-63.md) | Debugging and the five-minute `payd` walkthrough | Debugging out loud; tools by symptom | Three bugs; the five-minute walkthrough |
 
 Concept sections have **Try it** programs you can run and edit right on the
 page; the build sessions need a real Go toolchain, in

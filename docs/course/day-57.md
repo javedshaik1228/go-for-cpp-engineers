@@ -215,7 +215,7 @@ elect leaders, spread merchants over a ring, replicate with quorums and
 Raft, roll back across services, share a rate limit, shed load, find each
 other by gossip and measure themselves against an SLO.
 
-Next to be written: **Part 7 · Interview practice**, system design rounds,
-a live concurrency round, a take-home and the `payd` walkthrough. Until
-then, go through [the interview checklist](../interview/index.md) and the
-[rapid-fire drills](../interview/rapid-fire.md).
+Part 7 turns all of it into interview practice: system design rounds,
+live coding, a take-home and the walkthrough.
+
+Next: [Day 58 · System design: a payments API at ten times the traffic](day-58.md).

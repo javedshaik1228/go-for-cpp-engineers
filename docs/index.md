@@ -125,10 +125,19 @@ the timer and the Run buttons.
 <li class="is-ready"><a href="course/day-57/"><b>D57</b><span>SLOs and tracing</span></a></li>
 </ol>
 </div>
-</div>
 
-Next to be written: Part 7, interview practice for startup and
-distributed-systems roles.
+<div class="day-map__week" markdown>
+<p class="day-map__label">Part 7 · interview practice</p>
+<ol class="day-map__days">
+<li class="is-ready"><a href="course/day-58/"><b>D58</b><span>Design: payd at 10x</span></a></li>
+<li class="is-ready"><a href="course/day-59/"><b>D59</b><span>Design: limiter, notifications</span></a></li>
+<li class="is-ready"><a href="course/day-60/"><b>D60</b><span>Design: job queue</span></a></li>
+<li class="is-ready"><a href="course/day-61/"><b>D61</b><span>Live coding</span></a></li>
+<li class="is-ready"><a href="course/day-62/"><b>D62</b><span>Take-home</span></a></li>
+<li class="is-ready"><a href="course/day-63/"><b>D63</b><span>Debugging and walkthrough</span></a></li>
+</ol>
+</div>
+</div>
 
 The [course overview](course/index.md) lists each day's topics, the C++
 concepts it builds on, the capstone milestone and the interview drill.

@@ -5,9 +5,9 @@ name: Course command
 on:
   push:
     branches: ["**"]
-    paths: ["tools/**", "solutions/**", ".golangci.yml", ".github/workflows/course.yml"]
+    paths: ["tools/**", "solutions/**", "examples/**", ".golangci.yml", ".github/workflows/course.yml"]
   pull_request:
-    paths: ["tools/**", "solutions/**", ".golangci.yml", ".github/workflows/course.yml"]
+    paths: ["tools/**", "solutions/**", "examples/**", ".golangci.yml", ".github/workflows/course.yml"]
   workflow_dispatch:
 
 permissions:
@@ -121,3 +121,26 @@ jobs:
           go test -race -count=1 ./...
           go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
           "$(go env GOPATH)/bin/golangci-lint" run --config ../../.golangci.yml ./...
+
+  # The try-it programs, live-coding problems and take-home reference
+  # (Part 7) under the race detector and the linter. The try-its in
+  # tryit/day63-* are deliberately buggy programs: they build and lint,
+  # and nothing runs them.
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.11"
+          cache: false
+
+      - name: Race tests and lint for examples
+        working-directory: examples
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race -count=3 ./...
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+          "$(go env GOPATH)/bin/golangci-lint" run --config ../.golangci.yml ./...

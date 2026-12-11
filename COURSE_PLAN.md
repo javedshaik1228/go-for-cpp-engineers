@@ -1,7 +1,7 @@
 # Course plan, version 2: one hour a day, no finish line
 
-Phases 1 and 2 are built: Parts 1 to 5 (days 1 to 43) and Part 6 (days 44
-to 57). Part 7 is still a plan.
+All three phases are built: Parts 1 to 5 (days 1 to 43), Part 6 (days 44
+to 57) and Part 7 (days 58 to 63).
 
 ## What changed from the plan in phase 1
 
@@ -78,7 +78,7 @@ under the race detector and the linter with a real Postgres and Redis.
 | 56 | Failure detection and membership | Heartbeats and a small gossip protocol |
 | 57 | SLOs, error budgets, tracing across hops | An SLO dashboard and alert for `payd` |
 
-### Part 7 · Interview practice (new)
+### Part 7 · Interview practice (built)
 
 Lighter days with no new syntax: you talk, sketch and code against a
 problem, then compare with a model answer.
@@ -121,4 +121,6 @@ only when you say so:
 1. **Restructure Parts 1 to 5** (days 1 to 43): the new day shape, no day
    count, the re-cut pages and snapshots. **Done.**
 2. **Part 6**, distributed systems. **Done.**
-3. **Part 7**, interview practice.
+3. **Part 7**, interview practice. **Done.** The live-coding problems and the take-home's
+   reference and acceptance tests live in `examples/interview/`; Day 61's problems
+   are also where Day 22's deferred concurrency exercises ended up.

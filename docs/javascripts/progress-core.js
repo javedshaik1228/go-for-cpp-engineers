@@ -19,7 +19,7 @@
   // One-hour days: three 20-minute sessions. The course has no fixed end;
   // LAST_DAY is only the last day written so far.
   var SESSIONS = 3;
-  var LAST_DAY = 57;
+  var LAST_DAY = 63;
 
   function empty() {
     return { done: {}, last: null };
