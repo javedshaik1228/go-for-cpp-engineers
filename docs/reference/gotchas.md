@@ -8,8 +8,8 @@ takes it apart. The day pages flag the same traps in
 !!! tip "Let the tools catch the cheap ones"
     `go vet` catches copied locks, lost `cancel` functions, printf
     mismatches, `string(int)` conversions and (since Go 1.25) a misplaced
-    `WaitGroup.Add`. `go test` runs a few vet checks automatically;
-    run `go vet ./...` or golangci-lint for the rest. Everything else on
+    `WaitGroup.Add`. `go test` runs a few vet checks automatically.
+    Run `go vet ./...` or golangci-lint for the rest. Everything else on
     this page needs you.
 
 ## Values and types
@@ -33,10 +33,10 @@ time.Sleep(time.Duration(d) * time.Second) // fine
 
 ### Integer overflow wraps, division has its own rules
 
-Signed overflow is defined and wraps silently. `MinInt64 / -1` is
-`MinInt64` rather than a trap, run-time division by zero panics, and shifts
-by at least the width are defined (they produce 0, or -1 for a negative
-signed value shifted right).
+Signed overflow is defined and wraps silently. `MinInt64 / -1` is `MinInt64`
+rather than a trap, and run-time division by zero panics. Shifts by at least
+the width are defined: they produce 0, or -1 for a negative signed value
+shifted right.
 
 ```go
 x := int8(127)
@@ -77,10 +77,10 @@ func load(path string) (cfg Config, err error) {
 ### `init()` order is implicit
 
 Imported packages initialize first, then package-level variables in
-dependency order, then `init` functions in the order the files are
-presented to the compiler (the `go` command sorts them by name). Keep
-`init` free of I/O and cross-package side effects; registration on
-`http.DefaultServeMux` is the classic surprise. [Day 1](../course/day-01.md)
+dependency order. Then `init` functions run, in the order the files go to
+the compiler (the `go` command sorts them by name). Keep `init` free of I/O
+and cross-package side effects. Registration on `http.DefaultServeMux` is
+the classic surprise. [Day 1](../course/day-01.md)
 
 ### Struct field order costs memory, and adjacent hot fields share cache lines
 
@@ -195,7 +195,7 @@ m := map[string]Counter{}
 m["a"].Inc()                         // compile error: map elements aren't addressable
 ```
 
-`Counter` doesn't have `Inc` in its method set; `*Counter` does. Store
+`Counter` doesn't have `Inc` in its method set. `*Counter` does. Store
 pointers in the map, or read, modify and write back.
 [Day 7](../course/day-07.md)
 
@@ -326,11 +326,11 @@ for {
 }
 ```
 
-Since Go 1.23 (in modules that declare `go 1.23` or later) an unreferenced
-timer can be garbage collected even if it hasn't fired, so this is no
-longer a leak. It still allocates a timer per
-message, and it's an idle timeout, not a deadline. Use one `time.NewTimer`
-with `Reset`, or a context deadline. [Day 16](../course/day-16.md)
+Since Go 1.23, in modules that declare `go 1.23` or later, the GC can
+collect an unreferenced timer even if it hasn't fired. So this is no longer
+a leak. It still allocates a timer per message, and it's an idle timeout,
+not a deadline. Use one `time.NewTimer` with `Reset`, or a context deadline.
+[Day 16](../course/day-16.md)
 
 ### `WaitGroup.Add` inside the goroutine
 
@@ -380,7 +380,7 @@ defer func() {
 }()
 ```
 
-An unclosed body leaks the connection; an undrained one stops it from going
+An unclosed body leaks the connection. An undrained one stops it from going
 back to the pool. [Day 22](../course/day-22.md)
 
 ### `http.Client` has no timeout by default
@@ -400,9 +400,13 @@ admin server. [Day 22](../course/day-22.md)
 
 ### `encoding/json` is lenient
 
-Version 1 of `encoding/json` matches object keys to struct fields
-case-insensitively (`"AMOUNT"` fills `Amount`), accepts duplicate keys (the
-last one wins), ignores unknown fields unless you call
-`DisallowUnknownFields`, and decodes numbers into `any` as `float64`,
-losing precision above 2^53. Decode into typed structs with a size-limited
-reader. [Day 22](../course/day-22.md)
+Version 1 of `encoding/json` has four surprises:
+
+- It matches object keys to struct fields case-insensitively (`"AMOUNT"`
+  fills `Amount`).
+- It accepts duplicate keys, and the last one wins.
+- It ignores unknown fields unless you call `DisallowUnknownFields`.
+- It decodes numbers into `any` as `float64`, losing precision above 2^53.
+
+Decode into typed structs with a size-limited reader.
+[Day 22](../course/day-22.md)

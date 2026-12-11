@@ -9,7 +9,7 @@ leaks" with goleak and a fake clock.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Context is a cancellation tree; Every blocking step needs a way out; Timers since Go 1.23; Fail open or fail closed |
+| S1 | [Learn](#s1-learn) | Context is a cancellation tree. Every blocking step needs a way out. Timers since Go 1.23. Fail open or fail closed |
 | S2 | [Build](#s2-build) | Deadlines and policy |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -91,15 +91,15 @@ reaching its deadline, cancels everything below it and nothing above it.
     |---|---|
     | `WithCancel(parent)` | A child, and a `cancel` function |
     | `WithTimeout(parent, d)`, `WithDeadline(parent, t)` | A child that cancels itself at the deadline |
-    | `WithCancelCause(parent)` (Go 1.20) | `cancel(err)`; `context.Cause(ctx)` returns `err` while `ctx.Err()` stays `Canceled` |
+    | `WithCancelCause(parent)` (Go 1.20) | `cancel(err)`. `context.Cause(ctx)` returns `err` while `ctx.Err()` stays `Canceled` |
     | `WithTimeoutCause`, `WithDeadlineCause` (Go 1.21) | The same, with a cause for the deadline |
     | `WithoutCancel(parent)` (Go 1.21) | A child that keeps the parent's values but is never cancelled and has no deadline |
-    | `AfterFunc(ctx, f)` (Go 1.21) | Runs `f` in its own goroutine once `ctx` is done; returns a `stop` function |
+    | `AfterFunc(ctx, f)` (Go 1.21) | Runs `f` in its own goroutine once `ctx` is done. Returns a `stop` function |
     | `WithValue(parent, key, v)` | A child that carries one value |
 
     The conventions are short and universal:
 
-    - `ctx` is the first parameter, named `ctx`. Never pass `nil`; use
+    - `ctx` is the first parameter, named `ctx`. Never pass `nil`. Use
       `context.TODO()` while plumbing is unfinished.
     - Don't store a request's context in a struct: the struct outlives the
       request. Today's pool keeps one, but it's the pool's own lifetime, created
@@ -197,7 +197,7 @@ When a signal is missing, the engine still has to decide. Failing open
 (allow on the signals that arrived) keeps revenue and accepts some fraud
 risk. Failing closed (decline) is safe and turns away good customers.
 `payd` decides by amount: below `FailClosedAt` (in minor units) it fails
-open; at or above it, it declines with `Reason: "missing signals: vendor"`.
+open. At or above it, it declines with `Reason: "missing signals: vendor"`.
 `Missing` and `Reason` are in the `Decision` so operations can see how often
 the policy, not the score, made the call.
 
@@ -216,7 +216,7 @@ course sync 16 .
 go test ./...   # internal/risk and internal/workpool don't build yet
 ```
 
-`go get` marks both modules `// indirect` until your code imports them; run
+`go get` marks both modules `// indirect` until your code imports them. Run
 `go mod tidy` once everything builds. If Day 15 isn't finished,
 `course checkpoint 15 .` replaces your code with the Day 15
 solution. Commit first: it overwrites files.
@@ -266,8 +266,8 @@ Rules the tests check:
   after exactly 300ms of fake time. The slow checker is in `Missing`, and
   the fast one's signal is in its slot.
 - Policy, in this order: a missing signal with `Amount.Minor() >= FailClosedAt`
-  declines with a non-empty `Reason`; otherwise a score at or above
-  `DeclineAt` declines; otherwise allow. Below the threshold, missing
+  declines with a non-empty `Reason`. Otherwise a score at or above
+  `DeclineAt` declines. Otherwise allow. Below the threshold, missing
   signals don't block the payment.
 - A failing checker is a missing signal, not an error. `Evaluate` returns an
   error (wrapping `context.Canceled` or `DeadlineExceeded`) only when the
@@ -299,7 +299,7 @@ Rewrite `Evaluate`. Derive `ctx` with `context.WithCancel(parent)`, or
 `ctx.Done()`. After it, `parent.Err() != nil` means the caller gave up:
 return an error. Otherwise build `Missing` from the slots that never
 arrived and apply the policy in one `switch`. Plain `go func()` launches are
-fine for now; nobody waits for them.
+fine for now. Nobody waits for them.
 
 The test file also needs `Hedged`, so stub it to return `replicas[0]`.
 
@@ -318,7 +318,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > What does cancelling a parent `context.Context` do, and what must every function that takes a `ctx` do?
 
 ??? note "Model answer"
-    1. **Cancellation flows down the tree.** Cancelling a parent cancels every context derived from it; children never cancel parents.
+    1. **Cancellation flows down the tree.** Cancelling a parent cancels every context derived from it. Children never cancel parents.
     2. **A context only signals.** Nothing stops by itself: code must watch `ctx.Done()` in its `select`s, pass `ctx` to every blocking call, and return `ctx.Err()`.
     3. **Always call `cancel`** from `WithCancel`, `WithTimeout` or `WithDeadline`, usually with `defer`, or the context's resources live until the parent ends.
     4. **Conventions:** `ctx` is the first parameter, never stored in a struct, and values in it are for request-scoped data, not optional arguments.

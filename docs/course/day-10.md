@@ -10,7 +10,7 @@ decision.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Stack or heap: the compiler decides; Benchmark hygiene; Pinning allocations in a test |
+| S1 | [Learn](#s1-learn) | Stack or heap: the compiler decides. Benchmark hygiene. Pinning allocations in a test |
 | S2 | [Build](#s2-build) | Baseline |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -19,7 +19,7 @@ decision.
 | C++ you know | Go you'll use today |
 |---|---|
 | `new`/`delete`, stack objects | Escape analysis picks stack or heap |
-| Destructors, RAII | `defer` and `Close`; `runtime.AddCleanup` as a safety net |
+| Destructors, RAII | `defer` and `Close`. `runtime.AddCleanup` as a safety net |
 | `std::weak_ptr` | `weak.Pointer[T]` |
 | Exceptions | `panic` and `recover`, for bugs only |
 | Object pools, free lists | `sync.Pool` |
@@ -98,9 +98,9 @@ on the heap and the garbage collector frees it later. Ask with `-gcflags=-m`.
     ```
 
     What escapes, in practice: pointers that are returned or stored in
-    something on the heap (a global, a map, a struct that escapes); values
+    something on the heap (a global, a map, a struct that escapes). Values
     converted to an interface when the callee might keep them, which includes
-    every `fmt` argument; variables captured by a closure that escapes; and
+    every `fmt` argument. Variables captured by a closure that escapes. And
     slices that are too large, or whose size isn't known. That last rule keeps
     loosening. Go 1.25 gives small variable-size `make` calls a 32-byte stack
     buffer (hence `scratch` above), and Go 1.26 does the same at `append`
@@ -119,11 +119,11 @@ on the heap and the garbage collector frees it later. Ask with `-gcflags=-m`.
   p-value for the difference. Today uses `-count=8`.
 - **Compare like with like.** Same machine, same power state, nothing heavy
   running alongside. The first runs after a build are often slower (cold
-  caches); many runs plus benchstat smooth that out.
+  caches). Many runs plus benchstat smooth that out.
 - **Know what the benchmark's state does.** `BenchmarkPost` posts into one
   store for the whole run, so every posting and entry ID stays live and the
   heap grows. The GC's marking cost grows with it and lands in your
-  numbers. That's fine for an A/B comparison; just don't read the absolute
+  numbers. That's fine for an A/B comparison. Just don't read the absolute
   number as "the cost of a post".
 - `-run '^$'` skips the unit tests so you only time benchmarks.
 
@@ -175,14 +175,14 @@ mkdir -p bench
 ```
 
 If Day 9 isn't green, catch up with `course checkpoint 09 .`
-(commit first; it overwrites your files).
+(commit first. It overwrites your files).
 
 Seeing the budget test fail first matters: it proves the test measures
 something before you rely on it to guard your change.
 
 ### The API to implement
 
-No new API. The signatures are Day 7's; what changes is their cost:
+No new API. The signatures are Day 7's. What changes is their cost:
 
 ```go
 func (s *MemStore) Post(ctx context.Context, e Entry) (Entry, error)                // at most 3 allocations
@@ -277,7 +277,7 @@ On the author's machine (shape names shortened):
 `alloc_objects` counts every allocation since the program started, freed
 or not. (`inuse_space`, the default, shows what's live now: that's the one
 for leaks.) The profiler samples, by default about once per 512 KiB
-allocated, so the counts are scaled estimates; read the proportions. Add
+allocated, so the counts are scaled estimates. Read the proportions. Add
 `-list 'ledger.Totals'` to see the lines: the `make` and the first
 `out[k] = sum`, two allocations per call.
 
@@ -301,10 +301,10 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > How does the Go compiler decide whether a variable lives on the stack or the heap, and how do you find out?
 
 ??? note "Model answer"
-    1. **Escape analysis.** The compiler keeps a value on the stack when it can prove the value doesn't outlive the function; otherwise it moves to the heap.
+    1. **Escape analysis.** The compiler keeps a value on the stack when it can prove the value doesn't outlive the function. Otherwise it moves to the heap.
     2. **Common reasons to escape:** returning a pointer to a local, storing it in an interface or a long-lived structure, capturing it in a closure that outlives the call, or a size unknown at compile time.
     3. **Find out** with `go build -gcflags=-m`, and measure with benchmarks run with `-benchmem` or `testing.AllocsPerRun`.
-    4. **Why it matters:** heap allocations cost GC work; stack ones are nearly free. You can't choose directly, only write code the compiler can prove safe.
+    4. **Why it matters:** heap allocations cost GC work. Stack ones are nearly free. You can't choose directly, only write code the compiler can prove safe.
 
 ## Wrap-up
 

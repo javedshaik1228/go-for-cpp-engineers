@@ -8,7 +8,7 @@ preferences.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | The rate limiter in ten minutes; What makes notifications hard |
+| S1 | [Learn](#s1-learn) | The rate limiter in ten minutes. What makes notifications hard |
 | S2 | [Design](#s2-design) | A notification service for a payments company |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Present both out loud, then compare with the model answers |
 
@@ -43,10 +43,10 @@ Practise this order until it takes ten minutes:
 3. **Where it runs:** a middleware in each service, or the API gateway.
 4. **Shared state:** Redis, with the read-compare-write in one Lua script
    for atomicity, Redis's clock, TTL on keys.
-5. **Failure:** tight timeout, fall back to local shares; fail closed only
+5. **Failure:** tight timeout, fall back to local shares. Fail closed only
    for security limits.
 6. **Response:** 429 with `Retry-After` and limit headers.
-7. **Scale:** shard keys across Redis nodes; for very hot keys, local
+7. **Scale:** shard keys across Redis nodes. For very hot keys, local
    token leasing.
 
 Day 54's model answer is the long form. Say it out loud once now with a
@@ -60,17 +60,17 @@ It sounds like a loop over a list. The hard parts:
 
 - **Delivery guarantees.** Every provider call can time out after
   sending. At-least-once delivery plus **deduplication** by a key
-  (`event ID + channel + recipient`) is the realistic goal; true
+  (`event ID + channel + recipient`) is the realistic goal. True
   exactly-once to an SMS gateway doesn't exist.
 - **Third-party limits.** Email and SMS providers rate-limit you, charge
   per message, and go down. Each provider needs its own queue, rate limit,
   retries and circuit breaker, so one slow provider can't block the rest
   (bulkheads again).
-- **Priorities.** A one-time passcode must arrive in seconds; a marketing
+- **Priorities.** A one-time passcode must arrive in seconds. A marketing
   digest can wait an hour. Separate queues, not one queue with a priority
   field that the backlog ignores.
-- **Preferences and compliance.** Users opt out per channel and type;
-  quiet hours by time zone; legal requirements (unsubscribe links, no SMS
+- **Preferences and compliance.** Users opt out per channel and type.
+  Quiet hours by time zone. Legal requirements (unsubscribe links, no SMS
   marketing without consent). Checked at send time, not at enqueue time,
   because preferences change.
 - **Fan-out.** "Notify every merchant of a maintenance window" is one
@@ -102,8 +102,8 @@ fifteen minutes on the notification service:
 2. **Architecture (7 min):** from event to provider and back (delivery
    receipts). Where are the queues? Where are preferences checked? Where
    is deduplication?
-3. **Deep dives (4 min):** pick two: OTP latency under a marketing blast;
-   a provider outage; the dedupe key and where it's stored; fan-out to
+3. **Deep dives (4 min):** pick two: OTP latency under a marketing blast.
+   A provider outage. The dedupe key and where it's stored. Fan-out to
    100,000 recipients.
 
 ??? tip "Stuck? Hints, one at a time"
@@ -129,8 +129,8 @@ Present the notification service in five minutes, out loud, then open the model 
     **Requirements.** Channels: email, SMS, push. Priorities: critical
     (OTP, security alerts: p99 under 10s), transactional (payment
     receipts: under a minute), bulk (digests, announcements: within
-    hours). At-least-once delivery with deduplication; preferences and
-    quiet hours honoured; delivery status queryable.
+    hours). At-least-once delivery with deduplication. Preferences and
+    quiet hours honoured. Delivery status queryable.
 
     **Numbers.** 20M/day ≈ 230/s average, perhaps 2,000/s at peak, most of
     it email. OTPs are a small share but the strictest. Provider limits,
@@ -153,7 +153,7 @@ Present the notification service in five minutes, out loud, then open the model 
        limit, retries with backoff and jitter, a circuit breaker, and a
        **failover provider** for critical SMS (two SMS vendors is normal).
     5. **Delivery receipts** come back by provider webhooks and update the
-       notification record; a status API reads it.
+       notification record. A status API reads it.
     6. **Fan-out jobs** for broadcasts: one job expands recipients in
        batches of a thousand into the bulk queue, resumable from a cursor.
 
@@ -162,14 +162,14 @@ Present the notification service in five minutes, out loud, then open the model 
     A bulk backlog of millions then costs OTPs nothing.
 
     **Deep dive: a provider times out.** The message may have gone. Retry
-    with the same idempotency key if the provider supports one; otherwise
+    with the same idempotency key if the provider supports one. Otherwise
     accept a small duplicate rate for transactional messages, and for
     OTPs prefer a duplicate to a miss. Record attempts.
 
     **Failures.** Kafka down: producers' outboxes buffer. Router down:
     events wait in Kafka, lag alerts fire. A provider down: breaker opens,
     fail over for critical traffic, queue the rest. Database for records
-    down: workers stop; a dedupe store you can't check means you can't
+    down: workers stop. A dedupe store you can't check means you can't
     send safely.
 
     **Trade-offs.** At-least-once with dedupe, not exactly-once. Preference

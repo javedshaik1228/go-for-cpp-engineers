@@ -8,7 +8,7 @@ replaces your thread pools and event loops: the scheduler.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | A goroutine is a call that runs on its own; Cheaper than threads, more general than coroutines; Growable stacks; The race detector |
+| S1 | [Learn](#s1-learn) | A goroutine is a call that runs on its own. Cheaper than threads, more general than coroutines. Growable stacks. The race detector |
 | S2 | [Build](#s2-build) | A race-free ledger |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -38,9 +38,9 @@ returns at once. There's no handle: you can't join a goroutine, cancel it,
 read its return value or ask whether it's still running. Everything
 `std::thread` and `std::future` gave you becomes an explicit choice:
 
-- results come back on a channel, or into memory you synchronize;
-- completion is a `sync.WaitGroup` (or errgroup, Day 16);
-- cancellation is a `context.Context` the goroutine checks (Day 16);
+- results come back on a channel, or into memory you synchronize.
+- completion is a `sync.WaitGroup` (or errgroup, Day 16).
+- cancellation is a `context.Context` the goroutine checks (Day 16).
 - a panic that isn't recovered inside that goroutine kills the process.
 
 === "C++"
@@ -91,7 +91,7 @@ runs concurrently by writing `go`.
 
 ### Growable stacks
 
-A goroutine starts with a 2 KiB stack (the runtime minimum; it may start new
+A goroutine starts with a 2 KiB stack (the runtime minimum. It may start new
 goroutines at the average size it has observed). Every function prologue
 compares the stack pointer with a guard. When the next frame doesn't fit,
 `runtime.morestack` allocates a new contiguous stack, typically twice the
@@ -116,7 +116,7 @@ it's only as good as your tests' concurrency. The Go docs put the cost at
 and CI, not in production builds.
 
 Without the mutex, today's ledger test produces reports like this one
-(trimmed; your paths and line numbers will differ):
+(trimmed. Your paths and line numbers will differ):
 
 ```text
 ==================
@@ -248,7 +248,7 @@ go test -race -run ConcurrentPosts ./internal/ledger
 
 Read the first report: which goroutines, which line, read or write. Then add
 a `sync.RWMutex` to `MemStore`. `Account`, `Balance` and `History` take
-`RLock`; `CreateAccount` and `Post` take `Lock`; each lock is followed by a
+`RLock`. `CreateAccount` and `Post` take `Lock`. Each lock is followed by a
 `defer` of its unlock. `Post` must hold the write lock across validation
 *and* application, or two entries can both validate against the same old
 balance. The duplicate-ID check belongs under the lock too. Generate the
@@ -275,7 +275,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 ??? note "Model answer"
     1. **A data race** is two goroutines touching the same memory at the same time, at least one writing, with nothing ordering them. The result is undefined, as in C++.
     2. **The detector** instruments every memory access at build time (`-race`) and tracks happens-before relations between goroutines, like ThreadSanitizer, which it is built on.
-    3. **It only sees races that happen** in the run, so tests must exercise the concurrent paths; run them more than once with `-count`.
+    3. **It only sees races that happen** in the run, so tests must exercise the concurrent paths. Run them more than once with `-count`.
     4. **Cost:** several times slower and more memory, so it runs in tests and CI, not in production.
 
 ## Wrap-up

@@ -11,7 +11,7 @@ Redis in front of merchant lookups as a cache-aside L2 with TTL jitter.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Why bank-side keys aren't enough; Fingerprinting and status codes; Don't store 5xx responses; Stale locks after a process crash |
+| S1 | [Learn](#s1-learn) | Why bank-side keys aren't enough. Fingerprinting and status codes. Don't store 5xx responses. Stale locks after a process crash |
 | S2 | [Build](#s2-build) | Idempotency store and migration |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -71,7 +71,7 @@ table and compares in fixed space.
 | Outcome of `Acquire` | HTTP status | Why |
 |---|---|---|
 | Key used with a different method, path or body | `422` (`idempotency-mismatch`) | Prevents silent reuse of a client's stale key for a different charge |
-| Same request, first attempt still running | `409` (`idempotency-in-flight`) | Stops two parallel retries from racing each other; client retries shortly |
+| Same request, first attempt still running | `409` (`idempotency-in-flight`) | Stops two parallel retries from racing each other. Client retries shortly |
 | Same request, first attempt finished (`< 500`) | Stored `200`/`201`/`4xx` | Replays `Location` and body verbatim without touching the service or bank |
 | Same request, first attempt returned `5xx` or crashed | Resumes | `Release` (on `5xx`) or lock expiry (on crash) frees the key to resume |
 
@@ -122,7 +122,7 @@ The extra paths are provided in full: `internal/storetest` (adds
 `redis:8.12.0-alpine` on Podman), `deploy/dev-deps.yaml` (adds Redis on
 `127.0.0.1:56379`), `cmd/payd/main.go` (reads `PAYD_REDIS_URL` and wires
 `idempotency.Store`) and `api/openapi.yaml` (`Idempotency-Key` required on
-writes; `409`/`422`/`504`). If Day 31 isn't finished,
+writes. `409`/`422`/`504`). If Day 31 isn't finished,
 `course checkpoint 31 .` replaces your code with the Day 31
 solution. Commit first: it overwrites files.
 
@@ -219,7 +219,7 @@ Rules the tests check:
 - **`storetest.Idempotency`** (against `idempotency.MemStore` and
   `pgstore.Idempotency`). `Acquire` creates `PointStarted` with
   `InFlight: true`. A concurrent `Acquire` with the same key and
-  fingerprint fails with `ErrInFlight`; a different fingerprint fails with
+  fingerprint fails with `ErrInFlight`. A different fingerprint fails with
   `ErrKeyMismatch`, both before and after `Complete`. Keys are scoped by
   `merchantID`. After `Complete`, `Acquire` returns `replayed = true` with
   the stored `Status`, `Location` and `Body`. `Checkpoint` + `Release` let
@@ -230,8 +230,8 @@ Rules the tests check:
   `[0001_ledger 0002_payments 0003_idempotency]`.
 - **`httpapi` idempotency.** Missing `Idempotency-Key` on `POST` returns
   `400`. Replaying a `POST /v1/payments` returns the exact `201`, `Location`
-  and JSON body while charging the bank once; reusing the key with a
-  different body returns `422` `idempotency-mismatch`; a concurrent
+  and JSON body while charging the bank once. Reusing the key with a
+  different body returns `422` `idempotency-mismatch`. A concurrent
   in-flight duplicate returns `409` `idempotency-in-flight`. A `504`
   timeout on `a1` pins `a1`, so retry hits `a1` (`a2` untouched, 1 charge,
   1 payment row). A simulated crash locked at `PointAuthorizing` returns
@@ -264,9 +264,9 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > A client retries `POST /payments` after a timeout. How does an idempotency key make that safe?
 
 ??? note "Model answer"
-    1. **The client sends a unique key** with the request; the server stores the key with a fingerprint of the request and, once done, the response.
-    2. **A retry with the same key** returns the stored response instead of charging again; the same key with a different body is rejected.
-    3. **While the first attempt is in flight,** the key is locked, so a concurrent retry gets a conflict rather than a second charge; a lock left by a crash must expire.
+    1. **The client sends a unique key** with the request. The server stores the key with a fingerprint of the request and, once done, the response.
+    2. **A retry with the same key** returns the stored response instead of charging again. The same key with a different body is rejected.
+    3. **While the first attempt is in flight,** the key is locked, so a concurrent retry gets a conflict rather than a second charge. A lock left by a crash must expire.
     4. **Don't store 5xx responses:** a server failure should stay retryable.
 
 ## Wrap-up

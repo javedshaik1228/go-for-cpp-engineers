@@ -48,12 +48,12 @@ Coding tests come early
     and Recursive a pair-programming interview. The
     [take-home playbook](take-home.md) covers all three formats.
 
-Kubernetes and platform Go keeps recurring
-:   Cisco's Bengaluru roles are about operators and CRDs, Cybozu's Go role
-    wants Kubernetes and gRPC, Mujin has a cloud platform role, Zensar and
-    MNJ Software list Kubernetes, and HungerStation, THECOO and LegalOn run
-    on it. Days 38 and 43 and [drill 5](extra-drills.md#drill-5) matter for
-    most of the list, not just the platform cluster.
+Kubernetes and platform Go keeps recurring : Cisco's Bengaluru roles are
+about operators and CRDs. Cybozu's Go role wants Kubernetes and gRPC, and
+Mujin has a cloud platform role. Zensar and MNJ Software list Kubernetes,
+and HungerStation, THECOO and LegalOn run on it. Days 38 and 43 and [drill
+5](extra-drills.md#drill-5) matter for most of the list, not just the
+platform cluster.
 
 Fintech matches the capstone
 :   Money Forward, PayPay, PayPay Securities, OneBullEx and possibly Rased.
@@ -61,17 +61,16 @@ Fintech matches the capstone
     conversation these teams have. Lead with the
     [walkthrough](walkthrough.md).
 
-Not every listing is a Go job
-:   The Datamatics listings checked are .NET, PayPay's core banking role is
-    Java and Kotlin, PayPay Securities lists PHP and Java, and Go couldn't be
-    confirmed for Xoriant, Infosys, Barracuda, Xllent or Farsighted. Confirm
-    the stack with the recruiter before you spend prep time. The service
-    concepts transfer either way.
+Not every listing is a Go job : The Datamatics listings checked are .NET.
+PayPay's core banking role is Java and Kotlin, and PayPay Securities lists
+PHP and Java. Go couldn't be confirmed for Xoriant, Infosys, Barracuda,
+Xllent or Farsighted. Confirm the stack with the recruiter before you spend
+prep time. The service concepts transfer either way.
 
 Language and residency rules vary
 :   TECH CREW wants business Japanese and Japan residence, THECOO business
     Japanese and English, Recursive candidates already living in Japan.
-    Mujin says no Japanese is needed; Money Forward and Cybozu ask for
+    Mujin says no Japanese is needed. Money Forward and Cybozu ask for
     business-level or professional English.
 
 ---
@@ -104,8 +103,8 @@ Tokyo and Kyoto · 4 listings on TokyoDev and Japan Dev.
       developer platform tools in Go and TypeScript
       ([TokyoDev](https://www.tokyodev.com/companies/money-forward)).
 - **Prioritize.** Days [28](../course/day-28.md), [32](../course/day-32.md)
-  and [35](../course/day-35.md) (Kafka is a listed plus, so the outbox and
-  consumer-group material pays off), Day [25](../course/day-25.md) for
+  and [35](../course/day-35.md) Kafka is a listed plus, so the outbox and
+  consumer-group material pays off. Then Day [25](../course/day-25.md) for
   service resilience, [drill 1](extra-drills.md#drill-1) and the
   [walkthrough](walkthrough.md).
 
@@ -127,7 +126,7 @@ Tokyo · 2 listings on TokyoDev.
   Go isn't listed for that role, but Kafka, Redis, idempotency and
   microservice resilience all carry over.
 - **Prioritize.** Days [28](../course/day-28.md), [32](../course/day-32.md),
-  [35](../course/day-35.md) and [19](../course/day-19.md);
+  [35](../course/day-35.md) and [19](../course/day-19.md).
   [drill 1](extra-drills.md#drill-1). Be ready to compare Go's GC and
   goroutines with the JVM's, since the role you'd interview against may
   not be Go.
@@ -198,16 +197,18 @@ Tokyo · 2 listings on TokyoDev and Japan Dev.
 - **Roles and stack.** *Senior Backend Engineer, Microservices (Go)*:
   OAuth2/OIDC, gRPC, Kubernetes and distributed databases, with services on
   Google Cloud. It asks for five or more years of B2B development, hands-on
-  Go, Kubernetes, CI/CD and professional English; gRPC, Istio/Envoy and
-  OAuth2/OIDC/SCIM/SAML are desirable. JPY 10–12M
-  ([Cybozu careers](https://cybozu.co.jp/recruit/entry/career/senior-backend-engineer-microservices-go.html)).
-  Cybozu recruits globally into English-language development teams
-  ([Cybozu global recruitment](https://cybozu.co.jp/en/company/careers/globalrecruitment/)).
+  Go, Kubernetes, CI/CD and professional English. GRPC, Istio/Envoy and
+  OAuth2/OIDC/SCIM/SAML are desirable. JPY 10–12M ([Cybozu
+  careers](https://cybozu.co.jp/recruit/entry/career/senior-backend-engineer-microservices-go.html)).
+  Cybozu recruits globally into English-language development teams ([Cybozu
+  global
+  recruitment](https://cybozu.co.jp/en/company/careers/globalrecruitment/)).
   Its GitHub organization publishes Go Kubernetes operators and data-center
-  tooling, including the moco MySQL operator, the cke Kubernetes engine, the
-  sabakan network boot server and the meows GitHub Actions runner controller
-  ([github.com/cybozu-go](https://github.com/cybozu-go)). Reading one of
-  those reconcile loops before the interview is cheap and specific.
+  tooling ([github.com/cybozu-go](https://github.com/cybozu-go)). Examples
+  are the moco MySQL operator, the cke Kubernetes engine, the sabakan
+  network boot server and the meows GitHub Actions runner controller.
+  Reading one of those reconcile loops before the interview is cheap and
+  specific.
 - **Prioritize.** [Drill 5](extra-drills.md#drill-5) (controllers),
   [drill 7](extra-drills.md#drill-7) (mTLS and OIDC), Days
   [25](../course/day-25.md), [38](../course/day-38.md) and
@@ -230,7 +231,7 @@ the Go roles found are platform work.
       ([Cisco careers](https://careers.cisco.com/global/en/job/CISCISGLOBAL2031415EXTERNALENGLOBAL/Software-Engineer-Golang-AWS-K8-s-Microservices-7-to-11-Years-Bangalore)).
 - **Prioritize.** [Drill 5](extra-drills.md#drill-5), Days
   [16](../course/day-16.md), [35](../course/day-35.md) (Kafka),
-  [38](../course/day-38.md) and [41](../course/day-41.md);
+  [38](../course/day-38.md) and [41](../course/day-41.md).
   [drill 7](extra-drills.md#drill-7) for the security side.
 
 ---
@@ -246,13 +247,14 @@ Bengaluru · 2 listings on Naukri.
 
 - **Interview process: Unverified.**
 - **Roles and stack.** *Senior Software Development Engineer (GoLang)*:
-  billions of requests a day, very low-latency video streaming, REST APIs,
-  choosing between SQL and NoSQL data models, goroutine and channel
-  patterns, benchmarking and hunting bottlenecks; six or more years
-  ([Built In](https://builtin.com/job/senior-software-development-engineer-golang/7521143)).
+  billions of requests a day and very low-latency video streaming. The role
+  covers REST APIs, choosing between SQL and NoSQL data models, goroutine
+  and channel patterns, benchmarking and hunting bottlenecks. Six or more
+  years ([Built
+  In](https://builtin.com/job/senior-software-development-engineer-golang/7521143)).
   The Disney+ Hotstar engineering blog covers scaling infrastructure to 59M
-  concurrent streams
-  ([Hotstar blog](https://blog.hotstar.com/scaling-infrastructure-for-millions-from-challenges-to-triumphs-part-1-6099141a99ef)),
+  concurrent streams ([Hotstar
+  blog](https://blog.hotstar.com/scaling-infrastructure-for-millions-from-challenges-to-triumphs-part-1-6099141a99ef)),
   and InfoQ wrote up their ad-decisioning flow
   ([InfoQ](https://www.infoq.com/news/2026/08/jiohotstar-ad-decisioning-flow/)).
   Read both before the design round.
@@ -283,18 +285,19 @@ Tokyo · 2 listings on TokyoDev.
 
 Tokyo · 4 listings on Japan Dev.
 
-- **Interview process.** Japan Dev's company page, which Japan Dev marks as
-  not verified with the company, lists resume screening, a take-home coding
-  test, an HR interview, a technical interview, then a culture and team-fit
-  interview ([Japan Dev](https://japan-dev.com/companies/mujin)).
+- **Interview process.** Japan Dev's company page lists resume screening, a
+  take-home coding test, an HR interview, a technical interview, then a
+  culture and team-fit interview ([Japan
+  Dev](https://japan-dev.com/companies/mujin)). Japan Dev marks the page as
+  not verified with the company.
 - **Roles and stack.** *Senior Backend Software Engineer (Go)* for Mujin
   Portal, a cloud product for managing fleets of connected robot
-  controllers: Go, GraphQL APIs, PostgreSQL and data modeling, syncing and
-  storing data from controllers, secure remote access, and auth with
-  multi-tenant access control. Concurrent and async programming,
-  GraphQL/WebSockets, OAuth 2.0/OIDC, Kubernetes, AWS and IoT are preferred.
-  No Japanese required; JPY 8–12M
-  ([Japan Dev](https://japan-dev.com/jobs/mujin/mujin-backend-software-engineer-go-obvahu)).
+  controllers. The stack is Go, GraphQL APIs, PostgreSQL and data modeling.
+  The work covers syncing and storing data from controllers, secure remote
+  access, and auth with multi-tenant access control. Concurrent and async
+  programming, GraphQL/WebSockets, OAuth 2.0/OIDC, Kubernetes, AWS and IoT
+  are preferred. No Japanese required. JPY 8–12M ([Japan
+  Dev](https://japan-dev.com/jobs/mujin/mujin-backend-software-engineer-go-obvahu)).
   The same company page also lists a *Senior Cloud Platform Engineer (Go,
   Kubernetes)* role ([Japan Dev](https://japan-dev.com/companies/mujin)).
 - **Prioritize.** The [take-home playbook](take-home.md) first, then
@@ -309,7 +312,7 @@ Tokyo · 4 listings on Japan Dev.
 
 Identity, access control and traffic inspection. Expect questions on TLS,
 tokens, rate limiting and availability targets. Cisco is filed under
-[Kubernetes](#cisco); RASED Solutions, if it's the poster, would fit here
+[Kubernetes](#cisco). RASED Solutions, if it's the poster, would fit here
 (see [Rased](#rased)).
 
 ### HENNGE {#hennge}
@@ -318,18 +321,18 @@ Tokyo · 2 listings on TokyoDev and Japan Dev.
 
 - **Interview process.** Two published versions that differ slightly:
     - Japan Dev: an online coding test, then three or four online team
-      interviews, then for experienced hires possibly a 2–3 day or two-week
-      trial, then a board member interview. Backends are mainly Python or Go,
-      as microservices on AWS with some GCP
-      ([Japan Dev](https://japan-dev.com/companies/hennge)).
+      interviews. Experienced hires may then do a 2–3 day or two-week trial.
+      Last comes a board member interview. Backends are mainly Python or Go,
+      as microservices on AWS with some GCP ([Japan
+      Dev](https://japan-dev.com/companies/hennge)).
     - TokyoDev, for *Senior Software Developer (Go)*: an online coding
       challenge, a casual HR interview, two or three engineer interviews,
       then a CEO interview
       ([TokyoDev](https://www.tokyodev.com/companies/hennge/jobs/senior-software-engineer-go)).
 - **Roles and stack.** The Go role works on HENNGE One, a cloud security
-  suite (access control, email filtering, storage, archiving), with a 99.9%
-  SLA on a fault-tolerant distributed deployment. It asks for three or more
-  years of Go, CI/CD and AWS; JPY 7.5–12M
+  suite (access control, email filtering, storage, archiving). It has a
+  99.9% SLA on a fault-tolerant distributed deployment. It asks for three or
+  more years of Go, CI/CD and AWS. JPY 7.5–12M
   ([TokyoDev](https://www.tokyodev.com/companies/hennge/jobs/senior-software-engineer-go)).
 - **Prioritize.** The [take-home playbook](take-home.md) for the coding
   challenge, [drill 7](extra-drills.md#drill-7), Days
@@ -349,7 +352,7 @@ Bengaluru · 2 listings on Naukri.
   roles fit your background directly.
 - **Prioritize.** Days [13](../course/day-13.md) (netpoller),
   [22](../course/day-22.md) (TCP, HTTP, rate limiting) and
-  [25](../course/day-25.md); [drill 7](extra-drills.md#drill-7).
+  [25](../course/day-25.md). [drill 7](extra-drills.md#drill-7).
 
 ---
 
@@ -368,10 +371,11 @@ Tokyo · 3 listings on TokyoDev.
   ([TokyoDev](https://www.tokyodev.com/companies/recursive/jobs/software-engineer)).
 - **Roles and stack.** A Tokyo AI consulting firm. The *Software Engineer*
   role covers LLM prompt and orchestration pipelines, RAG data pipelines and
-  vector stores, fast fault-tolerant backend APIs, benchmarking latency and
-  cost, and cloud on GCP, AWS or Azure. It asks for a systems language such
-  as Python, Go, Java, C++ or Rust, and candidates must already live in
-  Japan ([TokyoDev](https://www.tokyodev.com/companies/recursive/jobs/software-engineer)).
+  vector stores. It also covers fast fault-tolerant backend APIs,
+  benchmarking latency and cost, and cloud on GCP, AWS or Azure. It asks for
+  a systems language such as Python, Go, Java, C++ or Rust, and candidates
+  must already live in Japan
+  ([TokyoDev](https://www.tokyodev.com/companies/recursive/jobs/software-engineer)).
 - **Prioritize.** The pair-programming section of the
   [take-home playbook](take-home.md#pair-programming),
   [drill 6](extra-drills.md#drill-6), Days [16](../course/day-16.md),
@@ -383,10 +387,10 @@ Tokyo · 2 listings on TokyoDev.
 
 - **Interview process: Unverified.**
 - **Roles and stack.** LegalOn publishes its stack: Go, Python, TypeScript
-  and Java; Connect and gRPC with Protocol Buffers (Protovalidate) and the
-  Buf Schema Registry; sqlc; testcontainers; AlloyDB for PostgreSQL and
-  Cloud SQL; GKE, Argo CD, Terraform and Kustomize; Datadog, Cloud Logging
-  and OpenTelemetry; LLMs (OpenAI, Gemini) with LangGraph and the OpenAI
+  and Java. Connect and gRPC with Protocol Buffers (Protovalidate) and the
+  Buf Schema Registry. Sqlc. Testcontainers. AlloyDB for PostgreSQL and
+  Cloud SQL. GKE, Argo CD, Terraform and Kustomize. Datadog, Cloud Logging
+  and OpenTelemetry. LLMs (OpenAI, Gemini) with LangGraph and the OpenAI
   Agents SDK ([LegalOn engineering](https://recruit.legalontech.jp/engineer/team/)).
   TokyoDev lists AI agent and search engineering roles
   ([TokyoDev](https://www.tokyodev.com/companies/legalon-technologies)).
@@ -410,10 +414,10 @@ fundamentals screen as a default, not a known fact: the
 | Xoriant | Bengaluru, Pune, Chennai | A Silicon Valley-headquartered product engineering and technology services firm ([Xoriant careers](https://www.xoriant.com/careers/)). | **Unverified**: no Go listing confirmed. |
 | Infosys | Bengaluru | A large IT services firm. Go developer listings were seen on Indeed India, but no primary source was checked. | **Unverified** |
 | Aziro (formerly MSys Technologies) | Bengaluru, Pune | Product engineering services in storage, cloud and DevOps, renamed from MSys in 2025 ([Aziro press release](https://www.aziro.com/about-us/press-releases/aziro-s-year-of-transformation-a-year-of-evolution-partnerships-and-customer-value)). It acquired Gophers Lab to grow its fintech, API and cloud-native work ([Aziro press release](https://www.aziro.com/about-us/press-releases/msys-technologies-acquires-gophers-lab)). | **Unverified**: the listings weren't checked for Go specifics. |
-| Zensar | Bengaluru, Hyderabad, Pune | Several Go listings: Go backend services, microservices, REST and gRPC APIs, distributed systems, messaging, observability, CI/CD, Kubernetes and Docker on AWS or Azure ([Built In](https://builtin.com/job/golang-developer/12116386)); also a *Senior Golang Developer* role ([Built In](https://builtin.com/job/senior-golang-developer/12071874)). | Confirmed by listings. |
+| Zensar | Bengaluru, Hyderabad, Pune | Several Go listings: Go backend services, microservices, REST and gRPC APIs, distributed systems, messaging, observability, CI/CD, Kubernetes and Docker on AWS or Azure ([Built In](https://builtin.com/job/golang-developer/12116386)). Also a *Senior Golang Developer* role ([Built In](https://builtin.com/job/senior-golang-developer/12071874)). | Confirmed by listings. |
 | MNJ Software | Remote (India) | IT services and outsourcing. A *Golang Developer with Docker and Kubernetes* listing appears on a third-party aggregator ([Jobright](https://jobright.ai/jobs/info/6a44068265e80d3c99f2b3ae)). | Listing details **Unverified**. |
 | Xllent Corporate Services | Bengaluru | An outsourcing firm for finance, HR and legal services ([PitchBook](https://pitchbook.com/profiles/advisor/168857-02)). Possibly hiring on behalf of clients. | **Unverified** |
-| Datamatics Technologies (KSA) | Riyadh, Jeddah, Dammam/Khobar | The Riyadh listings seen are mostly .NET, for example a *Senior Backend Developer Tech Lead* with ASP.NET Core, SQL Server, Azure, Docker/Kubernetes, Redis, RabbitMQ and integrations with Nafath and Tawakkalna ([Built In](https://builtin.com/job/senior-backend-developer-tech-lead/10888439)). | Go roles **Unverified**. |
+| Datamatics Technologies (KSA) | Riyadh, Jeddah, Dammam/Khobar | The Riyadh listings seen are mostly .NET. An example is a *Senior Backend Developer Tech Lead* role. It uses ASP.NET Core, SQL Server, Azure, Docker/Kubernetes, Redis and RabbitMQ, with integrations to Nafath and Tawakkalna ([Built In](https://builtin.com/job/senior-backend-developer-tech-lead/10888439)). | Go roles **Unverified**. |
 | Farsighted Systems | Pune | A Pune-registered private company ([Economic Times profile](https://economictimes.indiatimes.com/company/farsighted-systems-private-limited/U72900PN2018PTC177473)). No public engineering information found. | **Unverified** |
 
 - **Interview process for all eight: Unverified.**
@@ -436,10 +440,11 @@ Tokyo and remote · 4 listings on TokyoDev and Japan Dev.
 - **Roles and stack.** Makes JinjiCREW, an HR and labour-management SaaS
   ([TokyoDev](https://www.tokyodev.com/companies/tech-crew)). Japan Dev's
   page, which Japan Dev marks as unverified, says Japanese communication
-  skills are required ([Japan Dev](https://japan-dev.com/companies/tech-crew)).
-  The *Software Engineer (Go / TypeScript / AI-Driven Development)* listing
-  asks for business Japanese, is open to Japan residents only, is fully
-  remote, and runs on AWS
+  skills are required ([Japan
+  Dev](https://japan-dev.com/companies/tech-crew)). The *Software Engineer
+  (Go / TypeScript / AI-Driven Development)* listing asks for business
+  Japanese and is open to Japan residents only. It's fully remote, and runs
+  on AWS
   ([TokyoDev](https://www.tokyodev.com/companies/tech-crew/jobs/software-engineer-go-typescript-ai-driven-development)).
 - **Prioritize.** Check the language requirement first. Then Days
   [22](../course/day-22.md), [28](../course/day-28.md) and
@@ -451,13 +456,14 @@ Tokyo · 2 listings on TokyoDev.
 
 - **Interview process: Unverified.**
 - **Roles and stack.** Runs Fanicon, a fan-community platform. The lead
-  *Backend Engineer* role asks for five or more years of backend work (Java,
-  Node.js, Python or Go are given as examples), microservices, Kubernetes
-  and SQL performance, with business Japanese and English; JPY 8–13M
+  *Backend Engineer* role asks for five or more years of backend work, with
+  Java, Node.js, Python or Go as examples. It also asks for microservices,
+  Kubernetes and SQL performance, with business Japanese and English. JPY
+  8–13M
   ([TokyoDev](https://www.tokyodev.com/companies/thecoo/jobs/backend-engineer)).
 - **Prioritize.** Days [28](../course/day-28.md) (indexes, `EXPLAIN`),
   [32](../course/day-32.md), [35](../course/day-35.md) and
-  [41](../course/day-41.md); [drill 3](extra-drills.md#drill-3) if live
+  [41](../course/day-41.md). [drill 3](extra-drills.md#drill-3) if live
   events or fan engagement come up.
 
 ### HungerStation {#hungerstation}
@@ -466,17 +472,17 @@ Riyadh · 2 listings on NaukriGulf. Part of Delivery Hero.
 
 - **Interview process: Unverified.**
 - **Roles and stack.** *Senior Backend Engineer*: Go, Ruby on Rails, Java or
-  Python; PostgreSQL and NoSQL with normal forms, ACID, isolation levels,
-  indexing and query optimization; Redis or Memcached; Grafana; DDD,
-  microservices and migrating a monolith to microservices; Docker and
-  Kubernetes on GCP; event-driven architecture
+  Python. PostgreSQL and NoSQL with normal forms, ACID, isolation levels,
+  indexing and query optimization. Redis or Memcached. Grafana. DDD,
+  microservices and migrating a monolith to microservices. Docker and
+  Kubernetes on GCP. Event-driven architecture
   ([SmartRecruiters](https://jobs.smartrecruiters.com/DeliveryHero/744000094780935-senior-software-engineer)).
   Google Cloud's customer story says it runs on GKE
   ([Google Cloud](https://cloud.google.com/customers/hungerstation)).
-- **Prioritize.** Day [28](../course/day-28.md) in depth (isolation levels
-  and indexing are named in the ad), Days [32](../course/day-32.md) and
-  [35](../course/day-35.md), [drill 1](extra-drills.md#drill-1) reframed as
-  an order and payment service.
+- **Prioritize.** Day [28](../course/day-28.md) in depth: the ad names
+  isolation levels and indexing. Then Days [32](../course/day-32.md) and
+  [35](../course/day-35.md), and [drill 1](extra-drills.md#drill-1) reframed
+  as an order and payment service.
 
 ---
 

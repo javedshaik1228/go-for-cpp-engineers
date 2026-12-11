@@ -4,7 +4,7 @@ Today the in-memory ledger learns overdraft rules and version numbers, and the s
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Isolation levels; Optimistic or pessimistic; The lost update; A contract written as tests |
+| S1 | [Learn](#s1-learn) | Isolation levels. Optimistic or pessimistic. The lost update. A contract written as tests |
 | S2 | [Build](#s2-build) | Overdrafts, versions and payouts in memory |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -21,7 +21,7 @@ Today the in-memory ledger learns overdraft rules and version numbers, and the s
 | Level | What Postgres does | What can still go wrong |
 |---|---|---|
 | `READ COMMITTED` (the default) | Each statement sees what was committed before it started | Read-modify-write code loses updates unless it locks or writes conditionally |
-| `REPEATABLE READ` | One snapshot for the whole transaction; updating a row someone changed since fails with `40001` | Write skew: two transactions read overlapping data and write different rows |
+| `REPEATABLE READ` | One snapshot for the whole transaction. Updating a row someone modified since fails with `40001` | Write skew: two transactions read overlapping data and write different rows |
 | `SERIALIZABLE` | Snapshot isolation plus SSI, which tracks read/write dependencies and aborts with `40001` when no serial order could explain the result | Nothing anomalous, but aborts are part of normal operation and you must retry |
 
 `READ UNCOMMITTED` behaves like `READ COMMITTED` in Postgres: there are no
@@ -71,7 +71,7 @@ if nobody else has.
 
 <div class="illo" data-illo="lost-update"></div>
 
-Two transactions that read, check and then write an absolute value can both
+Two transactions that read, validate and then write an absolute value can both
 pass the check: one update is lost. Lock the row before reading, or write
 conditionally.
 

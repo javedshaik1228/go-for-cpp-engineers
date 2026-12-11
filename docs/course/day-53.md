@@ -8,7 +8,7 @@ runner for `payd`'s refunds that survives crashes.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Two-phase commit and why it blocks; Sagas and compensations; Crashes, retries and keys |
+| S1 | [Learn](#s1-learn) | Two-phase commit and why it blocks. Sagas and compensations. Crashes, retries and keys |
 | S2 | [Build](#s2-build) | A refund saga with compensations |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -34,7 +34,7 @@ its log after a crash without refunding twice.
 coordinator asks every participant to **prepare**: do the work, lock
 what it touched, write it durably, and promise to commit if asked. If
 all say yes, the coordinator writes its decision and tells everyone to
-**commit**; if any says no, everyone aborts.
+**commit**. If any says no, everyone aborts.
 
 It's atomic, and it has two costs that rule it out between services:
 
@@ -119,7 +119,7 @@ go test ./internal/saga
 
 This syncs the tests for Days 53 to 55: `internal/saga` (today),
 `internal/ratelimit` (Day 54), and `internal/shed` and
-`internal/httpapi` (Day 55). Only `saga` builds today; the
+`internal/httpapi` (Day 55). Only `saga` builds today. The
 `ratelimit` and `httpapi` tests reference types you add on Days 54 and
 55. If Day 52 isn't finished, `course checkpoint 52 .` restores it.
 
@@ -195,16 +195,17 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ??? note "Model answer"
     1. **A saga,** almost always, between services: each step commits
-       locally and has a compensating action; a failure runs the
+       locally and has a compensating action. A failure runs the
        compensations backwards.
     2. **Why not 2PC:** locks held across network calls, a coordinator
        whose failure blocks participants holding locks, and third-party
        APIs that can't prepare.
     3. **What you give up:** isolation. Intermediate states are visible, so
        make them explicit (`pending` statuses as semantic locks) and safe.
-    4. **Make it robust:** save progress after each step; give every call
-       an idempotency key that's stable across retries; compensate the step
-       that failed too; retry compensations until they succeed, and alert.
+    4. **Make it survive failures:** save progress after each step. Give
+       every call an idempotency key that's stable across retries.
+       Compensate the step that failed too. Retry compensations until they
+       succeed, and alert.
     5. **Order steps** so the hardest to undo (charging a card, shipping)
        come last.
     6. **Tools:** an orchestrator such as Temporal or Step Functions, or

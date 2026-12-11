@@ -7,7 +7,7 @@ carry the whole safety argument, and one of them is a famous trap.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | AppendEntries and the log matching property; When an entry is committed; Messages that share memory |
+| S1 | [Learn](#s1-learn) | AppendEntries and the log matching property. When an entry is committed. Messages that share memory |
 | S2 | [Build](#s2-build) | Replicating commands |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -64,8 +64,8 @@ Two rules make "committed" permanent:
   is the trap, Figure 8 in the Raft paper. A new leader that finds an old
   term's entry on a majority can't call it committed: a different
   candidate with a longer log from a later term could still win and
-  overwrite it. So the leader commits only entries of its current term;
-  committing one commits everything before it. That's why a new leader
+  overwrite it. So the leader commits only entries of its current term.
+  Committing one commits everything before it. That's why a new leader
   immediately appends an empty entry of its own term.
 
 ### Messages that share memory
@@ -76,8 +76,8 @@ log, the next `append` overwrites entries that a message in flight still
 points at. In this course's simulated network messages are Go values in
 one process, so the receiver would read entries that change under it: a
 data race, and wrong entries. Clone the entries into each message
-(`slices.Clone`). A real network serializes them, which copies for you;
-an in-process transport doesn't, and that's Day 4's aliasing lesson
+(`slices.Clone`). A real network serializes them, which copies for you.
+An in-process transport doesn't, and that's Day 4's aliasing lesson
 again.
 
 ---
@@ -93,7 +93,7 @@ You synced the tests for this stretch on [Day 50](day-50.md#s2-build). If Day 50
 Add to `internal/raft/raft.go`:
 
 - **`Propose`** sends the command to the `Run` goroutine and waits for
-  the answer. A non-leader returns an error wrapping `ErrNotLeader`; an
+  the answer. A non-leader returns an error wrapping `ErrNotLeader`. An
   empty command returns `ErrEmptyCommand`. The leader appends
   `Entry{Term, Index: last+1}`, saves, sends to every follower and
   returns the index (not committed yet).
@@ -139,7 +139,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ??? note "Model answer"
     1. **Committed means stored on a majority** by the leader of the
-       entry's term; then it's applied, in order, everywhere, and never
+       entry's term. Then it's applied, in order, everywhere, and never
        lost.
     2. **The election restriction** keeps it: voters refuse candidates with
        less up-to-date logs, and any winning majority overlaps the

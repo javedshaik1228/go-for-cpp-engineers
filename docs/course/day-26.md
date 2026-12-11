@@ -4,7 +4,7 @@ Today `payd` talks gRPC to simulated banks through a router that retries with ba
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Interceptors; Retries, backoff and full jitter; Why Authorize is never hedged; Copying outgoing gRPC metadata |
+| S1 | [Learn](#s1-learn) | Interceptors. Retries, backoff and full jitter. Why Authorize is never hedged. Copying outgoing gRPC metadata |
 | S2 | [Build](#s2-build) | Acquirer client and router |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -47,7 +47,7 @@ you add a recovery interceptor.
 <div class="illo" data-illo="jitter"></div>
 
 Retrying at once turns a blip into a stampede. Exponential backoff spaces the
-retries out; full jitter randomizes them so clients stop arriving together.
+retries out. Full jitter randomizes them so clients stop arriving together.
 
 ??? info "What's happening"
     Retrying immediately on failure turns a blip into a thundering herd: every
@@ -67,7 +67,7 @@ retries out; full jitter randomizes them so clients stop arriving together.
     `cmd/payd`) and stops at once when the caller's `ctx.Err()` is non-nil.
 
 !!! example "Try it: full jitter and two %w verbs"
-    Seeded so the sleeps are the same every run; change the seed to see
+    Seeded so the sleeps are the same every run. Change the seed to see
     the spread. Press **Run**, or **Edit** to change it first.
 
     ```go title="examples/tryit/day09-backoff/main.go"
@@ -81,7 +81,7 @@ and if A hasn't answered, send it to replica B too and take the first answer.
 Risk checks have no side effects: a duplicate check wastes CPU, nothing else.
 
 Hedging an `Authorize` call is a double charge waiting to happen. Bank `a1`
-and bank `a2` do not share an idempotency store; sending `Authorize` to both
+and bank `a2` do not share an idempotency store. Sending `Authorize` to both
 at once can approve and settle the card on both banks while your service
 throws away the slower response. Even hedging two attempts to the **same**
 bank with the same key doubles load on the bank for every slow request.

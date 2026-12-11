@@ -7,7 +7,7 @@ Pick R and W well and reads see the latest write with replicas down.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Leaders or no leader; N, R and W; Conflicts, read repair and anti-entropy |
+| S1 | [Learn](#s1-learn) | Leaders or no leader. N, R and W. Conflicts, read repair and anti-entropy |
 | S2 | [Build](#s2-build) | A replicated key-value store with read repair |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
@@ -37,7 +37,7 @@ Two ways to keep copies in step:
   consensus (Days 50 to 52).
 - **Leaderless.** The client, or any node acting for it, writes to
   several replicas directly (Dynamo, Cassandra, Riak). No election, no
-  failover pause; in exchange, replicas can disagree, and reads must
+  failover pause. In exchange, replicas can disagree, and reads must
   reconcile them.
 
 ### N, R and W
@@ -79,7 +79,7 @@ versions. Three mechanisms bring them back together:
 
 - **A rule to pick the winner.** **Last writer wins** by timestamp is the
   simplest, and with Day 45's HLC the timestamp respects causality. It
-  silently drops one of two truly concurrent writes; when that's not
+  silently drops one of two truly concurrent writes. When that's not
   acceptable, keep both (vector clocks) and merge in the application, or
   use a CRDT, a data type whose concurrent updates always merge.
 - **Read repair.** A read that sees a stale replica writes the newest
@@ -166,16 +166,16 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **Placement:** consistent hashing with virtual nodes, so adding a
        server moves about 1/N of the keys. Each key's N replicas are the
        next N distinct servers on the ring.
-    2. **Replication:** leaderless; writes go to all N and succeed at W,
+    2. **Replication:** leaderless. Writes go to all N and succeed at W,
        reads ask all N and answer at R. With N = 3, W = 2, R = 2 every read
        overlaps the last write and one server can be down.
-    3. **Versions:** each write carries a hybrid logical clock timestamp;
-       the newest wins (last writer wins). If losing a concurrent write is
+    3. **Versions:** each write carries a hybrid logical clock timestamp.
+       The newest wins (last writer wins). If losing a concurrent write is
        unacceptable, keep siblings with vector clocks and merge, or use
        CRDTs.
-    4. **Repair:** read repair fixes stale replicas on the read path; a
-       background anti-entropy job compares Merkle trees to fix the rest;
-       hinted handoff holds writes for a down node and replays them.
+    4. **Repair:** read repair fixes stale replicas on the read path. A
+       background anti-entropy job compares Merkle trees to fix the rest.
+       Hinted handoff holds writes for a down node and replays them.
     5. **Membership and failure detection:** gossip (Day 56) so every node
        knows the ring without a coordinator.
     6. **What it doesn't give you:** linearizability, or transactions

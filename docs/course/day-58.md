@@ -1,6 +1,6 @@
 # Day 58 · System design: a payments API at ten times the traffic
 
-Part 7 is practice. No new code to learn; instead, the rounds that decide
+Part 7 is practice. No new code to learn. Instead, the rounds that decide
 offers at startups and infrastructure teams, done against a clock with
 a model answer to compare. Today: the system design round, with the
 system you know best. A new merchant will bring ten times `payd`'s
@@ -8,7 +8,7 @@ traffic in three months. What changes?
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | How a design round is scored; The 45-minute shape; Numbers you should know |
+| S1 | [Learn](#s1-learn) | How a design round is scored. The 45-minute shape. Numbers you should know |
 | S2 | [Design](#s2-design) | `payd` at ten times the traffic, on paper, against the clock |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Present it out loud in five minutes, then compare with the model answer |
 
@@ -56,7 +56,7 @@ simpler design talked through well.
 | 0–5 | Requirements | Functional list, non-functional targets (latency, availability, consistency), what's out of scope |
 | 5–10 | Numbers | Requests per second at peak, storage per year, read/write ratio, the one number that drives the design |
 | 10–15 | API and data | The main endpoints, the main tables or records and their keys |
-| 15–25 | Architecture | Boxes and arrows; trace one request through |
+| 15–25 | Architecture | Boxes and arrows. Trace one request through |
 | 25–40 | Deep dives | Two or three of the hard parts, chosen by you or the interviewer |
 | 40–45 | Failures and trade-offs | What breaks, what you'd do next, what you'd measure |
 
@@ -72,20 +72,20 @@ Back-of-the-envelope arithmetic decides designs, so carry a few numbers:
 | Main memory reference | 100 ns |
 | Read 1 MB sequentially from SSD | 1 ms (roughly 1 GB/s) |
 | Round trip within a data centre | 0.5 ms |
-| Round trip across a continent | 50–80 ms; across an ocean, 100–150 ms |
-| A Postgres primary on good hardware | 5–20k simple writes/s; reads scale with replicas |
+| Round trip across a continent | 50–80 ms. Across an ocean, 100–150 ms |
+| A Postgres primary on good hardware | 5–20k simple writes/s. Reads scale with replicas |
 | A Redis instance | 100k+ simple operations/s |
-| A Kafka partition | Tens of MB/s; scale by adding partitions |
+| A Kafka partition | Tens of MB/s. Scale by adding partitions |
 | A Go HTTP service instance | Thousands of requests/s per core for light handlers |
-| Seconds in a day | 86,400; call it 100,000 |
+| Seconds in a day | 86,400. Call it 100,000 |
 
-Peak is typically 3 to 10 times the daily average; payments peak harder on
+Peak is typically 3 to 10 times the daily average. Payments peak harder on
 sale days. "1 million payments a day" is about 12 a second on average and
 perhaps 100 at peak: one Postgres handles that. Ten times more is where
 today's question starts to bite.
 
 !!! tip "Say the arithmetic out loud"
-    "Ten million payments a day is about 120 a second on average; with a
+    "Ten million payments a day is about 120 a second on average. With a
     10x sale-day peak that's 1,200 a second, and each payment is about 6
     writes (payment row, ledger entries, outbox, idempotency key), so 7,000
     writes a second. That's near one primary's ceiling, so writes are the
@@ -95,7 +95,7 @@ today's question starts to bite.
 
 ## S2 · Design {#s2-design}
 
-20 minutes. Paper or a whiteboard tool; set a timer and stick to the
+20 minutes. Paper or a whiteboard tool. Set a timer and stick to the
 shape above.
 
 ### The prompt {#s2-the-prompt}
@@ -143,9 +143,9 @@ Finish your design until every box has a job. Then present it out loud, as you w
 ??? note "Model answer"
     <div class="illo" data-illo="payd-10x"></div>
 
-    **Requirements.** Same API; p99 under 400ms excluding the bank;
-    99.95% availability; the ledger is strongly consistent (no double
-    spend, no negative merchant balance); webhooks at least once, within a
+    **Requirements.** Same API. P99 under 400ms excluding the bank.
+    99.95% availability. The ledger is strongly consistent (no double
+    spend, no negative merchant balance). Webhooks at least once, within a
     minute. Out of scope: new payment methods, multi-region active-active.
 
     **Numbers.** 1,500 payments/s at peak × about 6 writes each ≈ 9,000
@@ -169,21 +169,21 @@ Finish your design until every box has a job. Then present it out loud, as you w
        marketplace's balance account: one row, row-locked per posting.
        That caps it at a few hundred postings a second. Fix: split its
        balance into N **sub-accounts** (Day 48's hot-key split), post to
-       one chosen by payment ID, and sum them to read the balance;
-       overdraft checks use a reservation per sub-account.
+       one chosen by payment ID, and sum them to read the balance.
+       Overdraft checks use a reservation per sub-account.
     4. **Bank concurrency.** 450 in flight per acquirer needs pooled gRPC
        connections, per-acquirer bulkheads (Day 39) so one slow bank can't
        starve the rest, and the circuit breakers already in place. Ask the
        banks for their limits: they're often the true ceiling.
     5. **Events at 10x.** The in-process broker becomes Kafka, partitioned
-       by merchant so each merchant's events stay ordered; the outbox
-       relay publishes to it; webhook delivery scales by consumer group.
+       by merchant so each merchant's events stay ordered. The outbox
+       relay publishes to it. Webhook delivery scales by consumer group.
     6. **Load shedding and per-merchant limits** (Day 55) so the
        marketplace's sale can't take down every other merchant.
 
     **Deep dive: idempotency across replicas.** The key is stored in the
     same Postgres transaction as the payment, in the merchant's partition,
-    with a unique constraint; a retry on any replica finds it. In-flight
+    with a unique constraint. A retry on any replica finds it. In-flight
     duplicates get 409 from the recovery-point state machine (Day 33).
 
     **Failures.** A partition's primary fails: its merchants fail writes
@@ -195,13 +195,13 @@ Finish your design until every box has a job. Then present it out loud, as you w
 
     **Trade-offs to volunteer.** Directory-based placement costs a lookup
     (cached) but allows moving one merchant. Sub-accounts make balance
-    reads a sum. Kafka adds operational weight; justified only at this
+    reads a sum. Kafka adds operational weight. Justified only at this
     volume. What I'd measure first: lock wait time on the marketplace's
     rows, and bank latency percentiles.
 
-    **What a strong answer shows.** The arithmetic led to the design;
-    the hot merchant was found and fixed; everything per replica was
-    noticed and moved; each failure has a blast radius.
+    **What a strong answer shows.** The arithmetic led to the design.
+    The hot merchant was found and fixed. Everything per replica was
+    noticed and moved. Each failure has a blast radius.
 
 ## Wrap-up
 

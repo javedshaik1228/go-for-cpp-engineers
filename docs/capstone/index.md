@@ -1,14 +1,14 @@
 # Capstone: `payd`
 
 `payd` is a small payments service with a double-entry ledger. Merchants call
-it to take payments; it checks risk, asks a bank to authorize the charge,
+it to take payments. It checks risk, asks a bank to authorize the charge,
 records money movements in a ledger, and notifies the merchant through signed
 webhooks. You build it one milestone per day, and every milestone exists to
 make one senior-level Go topic concrete.
 
 ## Payments in five minutes
 
-You don't need payments experience; these are the only terms the course uses.
+You don't need payments experience. These are the only terms the course uses.
 
 Merchant
 :   A business that accepts payments through `payd`. Each merchant has an API
@@ -44,11 +44,11 @@ Idempotency key
     client retries after a timeout, `payd` returns the original result instead
     of charging twice.
 
-Double-entry ledger
-:   Every money movement is an **entry** made of **postings** to accounts,
-    and the postings of an entry sum to zero per currency (debits equal
-    credits). Balances are never stored as the source of truth; they're the
-    sum of postings. That single invariant catches whole classes of bugs.
+Double-entry ledger : Every money movement is an **entry** made of
+**postings** to accounts. The postings of an entry sum to zero per currency
+(debits equal credits). Balances are never stored as the source of truth.
+They're the sum of postings. That single invariant catches whole classes of
+bugs.
 
 A captured ¥10,000 payment with a 3% fee posts one entry:
 
@@ -81,12 +81,13 @@ flowchart LR
 Two calls that look alike are handled very differently, and that difference is
 a favorite interview topic (Day 25):
 
-- **Risk checks** are reads. `payd` fans out to every checker with a deadline,
-  caps concurrency, and hedges slow ones: a second request to another replica
-  after a delay, first answer wins.
-- **Authorizations** move money. They're never hedged. They're retried only
-  on errors that are safe to retry, always with the **same idempotency key**,
-  with backoff and jitter, behind a circuit breaker per acquirer.
+- **Risk checks** are reads. `payd` fans out to every checker with a
+  deadline, and caps concurrency. It hedges slow checkers: after a delay it
+  sends a second request to another replica, and the first answer wins.
+- **Authorizations** move money. They're never hedged. `payd` retries them
+  only on errors that are safe to retry, always with the **same idempotency
+  key**. Retries use backoff and jitter, behind a circuit breaker per
+  acquirer.
 
 ## Payment lifecycle
 
@@ -108,15 +109,15 @@ Day 7 encodes this as a transition table, so an illegal move like
 
 ## Packages and when they appear
 
-Module path in the course repo: `example.com/payd` (yours will differ; the
+Module path in the course repo: `example.com/payd` (yours will differ. The
 sync script rewrites it).
 
 | Package | Day | Responsibility |
 |---|---|---|
-| `internal/money` | 1 | `Amount` as int64 minor units plus ISO 4217 currency; overflow-checked math |
-| `internal/ledger` | 4–15 | Accounts, entries, postings, balances, history iterator; `Store` interface and in-memory store (made concurrency-safe on Day 13) |
-| `internal/payment` | 7, 22 | Status and transition table (Day 7); `Service` orchestration (Day 22) |
-| `internal/risk` | 13–18, 25 | Checker interface, fan-out engine with deadlines and hedging; gRPC adapter on Day 25 |
+| `internal/money` | 1 | `Amount` as int64 minor units plus ISO 4217 currency. Overflow-checked math |
+| `internal/ledger` | 4–15 | Accounts, entries, postings, balances, history iterator. `Store` interface and in-memory store (made concurrency-safe on Day 13) |
+| `internal/payment` | 7, 22 | Status and transition table (Day 7). `Service` orchestration (Day 22) |
+| `internal/risk` | 13–18, 25 | Checker interface, fan-out engine with deadlines and hedging. GRPC adapter on Day 25 |
 | `internal/workpool` | 16 | Generic bounded worker pool, reused by webhooks |
 | `internal/cache` | 19 | Generic LRU + TTL cache with a singleflight loader |
 | `internal/merchant` | 19 | Merchant directory: hashed API keys, webhook secrets, settings |
@@ -127,24 +128,24 @@ sync script rewrites it).
 | `proto/risk/v1`, `proto/acquirer/v1` | 25 | Protobuf APIs and generated code |
 | `internal/breaker` | 25 | Circuit breaker on atomics |
 | `internal/acquirer` | 25 | Bank routing with backoff, jitter and keyed retries |
-| `cmd/sim` | 25, 38 | Risk and acquirer simulators; webhook sink |
+| `cmd/sim` | 25, 38 | Risk and acquirer simulators. Webhook sink |
 | `migrations/`, `internal/pgstore` | 28 | Schema and the Postgres store on pgxpool |
-| `internal/storetest`, `internal/testdb` | 28 | Store conformance suite; Postgres for tests (env var or testcontainers) |
+| `internal/storetest`, `internal/testdb` | 28 | Store conformance suite. Postgres for tests (env var or testcontainers) |
 | `internal/idempotency` | 32 | Keys, request fingerprints, recovery points |
 | `internal/testredis` | 32 | Redis for tests |
-| `internal/outbox`, `internal/broker` | 35 | Outbox relay; partitioned in-memory broker with consumer groups |
+| `internal/outbox`, `internal/broker` | 35 | Outbox relay. Partitioned in-memory broker with consumer groups |
 | `internal/webhook` | 35–40 | Delivery jobs, signing, dispatcher with retries and DLQ |
 | `internal/app` | 38 | Startup order and graceful shutdown |
-| `internal/memlimit`, `internal/chaos` | 41 | cgroup-aware `GOMEMLIMIT`; fault injection behind a build tag |
+| `internal/memlimit`, `internal/chaos` | 41 | cgroup-aware `GOMEMLIMIT`. Fault injection behind a build tag |
 | `internal/replica` | 44 | A primary, a lagging replica and read-your-writes by LSN token |
 | `internal/hlc` | 45 | Lamport and hybrid logical clocks with a maximum-offset check |
-| `internal/lease` | 46 | Leases with fencing tokens; the outbox relay runs on one replica (`app.Config.RelayLease`) |
-| `internal/shard` | 47–48 | Consistent-hash ring with virtual nodes; moving a shard while it serves |
+| `internal/lease` | 46 | Leases with fencing tokens. The outbox relay runs on one replica (`app.Config.RelayLease`) |
+| `internal/shard` | 47–48 | Consistent-hash ring with virtual nodes. Moving a shard while it serves |
 | `internal/quorum` | 49 | N/R/W quorum store with HLC versions and read repair |
-| `internal/raft` | 50–52 | Raft: elections, log replication, persistence; tested under `synctest` |
+| `internal/raft` | 50–52 | Raft: elections, log replication, persistence. Tested under `synctest` |
 | `internal/saga` | 53 | Saga runner with compensations, a progress log and stable idempotency keys |
 | `internal/ratelimit` (Redis) | 54 | GCRA in a Redis Lua script shared by replicas, local fallback |
-| `internal/shed` | 55 | Concurrency limit with a short queue, 503 + `Retry-After`; deadline budgets |
+| `internal/shed` | 55 | Concurrency limit with a short queue, 503 + `Retry-After`. Deadline budgets |
 | `internal/membership` | 56 | Gossip heartbeats with suspicion and incarnations |
 | `internal/slo`, `deploy/prometheus` | 57 | Error budgets, burn rates and multiwindow alerts, in Go and as Prometheus rules |
 
@@ -154,7 +155,7 @@ places), matching the regions of the companies on your list.
 ## Running it
 
 From Day 22 on, `go run ./cmd/payd` starts the service with in-process fakes
-for banks and risk checks; from Day 25 the simulators run as their own
+for banks and risk checks. From Day 25 the simulators run as their own
 processes, and from Day 28 Postgres and Redis come from `make deps-up`. Each
 day page has the exact commands for that day's demo.
 

@@ -4,7 +4,7 @@ Today the cache stops stampeding its loader and stops fighting over one lock: `s
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | The Go memory model; singleflight; Stampedes, and why the load is detached; Lock granularity and sharding; … |
+| S1 | [Learn](#s1-learn) | The Go memory model. Singleflight. Stampedes, and why the load is detached. Lock granularity and sharding. … |
 | S2 | [Build](#s2-build) | Singleflight and shards |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -22,7 +22,7 @@ Today the cache stops stampeding its loader and stops fighting over one lock: `s
   sequentially consistently. That's the same promise C++ makes to race-free
   programs.
 - **Synchronizes-before edges** come from channels (a send before the
-  matching receive completes; a close before a receive that sees it), locks
+  matching receive completes. A close before a receive that sees it), locks
   (the nth `Unlock` before the next `Lock`), `Once`, `WaitGroup`, atomics,
   and the `go` statement (before the goroutine starts). A goroutine's exit
   synchronizes with nothing.
@@ -70,7 +70,7 @@ its result: one database query instead of one per request.
     ```
 
     `golang.org/x/sync/singleflight` allows one call in flight per key.
-    Duplicates wait and receive the same result; `shared` reports that others
+    Duplicates wait and receive the same result. `shared` reports that others
     did too. `DoChan` returns a `<-chan singleflight.Result` (`Val`, `Err`,
     `Shared`) that's buffered and never closed, so each caller can `select` on
     it alongside its own `ctx.Done()`. Results come back as `any`, and they're
@@ -114,7 +114,7 @@ together don't expire together, is Day 32.
     old merchant before a key rotation can still `Set` it after the
     `Delete`, and the old key then works until the TTL runs out. A
     generation counter checked before `Set` closes the window. `payd`
-    accepts it because the TTL bounds it; say so when you're asked.
+    accepts it because the TTL bounds it. Say so when you're asked.
 
 ### Lock granularity and sharding
 
@@ -191,7 +191,7 @@ go test -run '^$' -bench Parallel -cpu 1,4,8 ./internal/cache
 ```
 
 Compare your numbers with the table in S2. The absolute numbers will
-differ; look at how each column changes as `-cpu` grows.
+differ. Look at how each column changes as `-cpu` grows.
 
 ---
 

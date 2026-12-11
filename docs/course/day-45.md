@@ -7,7 +7,7 @@ logical clock that CockroachDB orders its transactions with.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Wall clocks lie; Happened-before and Lamport clocks; Hybrid logical clocks |
+| S1 | [Learn](#s1-learn) | Wall clocks lie. Happened-before and Lamport clocks. Hybrid logical clocks |
 | S2 | [Build](#s2-build) | Ordering events across replicas |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -17,7 +17,7 @@ and you can explain why `time.Now()` can't do that.
 
 | C++ you know | Go you'll use today |
 |---|---|
-| `std::chrono::steady_clock` vs `system_clock` | `time.Now()` carries both; `t.Sub` uses the monotonic part, `t.UnixNano()` only the wall part |
+| `std::chrono::steady_clock` vs `system_clock` | `time.Now()` carries both. `t.Sub` uses the monotonic part, `t.UnixNano()` only the wall part |
 | A counter guarded by `std::mutex` | `Lamport`, the same thing with a rule for incoming messages |
 | `std::max` | The built-in `max`, since Go 1.21 |
 
@@ -61,7 +61,7 @@ A **Lamport clock** is a counter that respects this:
 
 If A happened before B, then `L(A) < L(B)`. The reverse doesn't hold: a
 smaller number doesn't mean "before", it may mean "concurrent". **Vector
-clocks**, one counter per node, fix that and can detect concurrency
+clocks**, one counter per node, correct that and can detect concurrency
 (Dynamo used them to find conflicting writes), at the cost of a vector
 per value.
 
@@ -82,10 +82,10 @@ like "payments in the last hour". A **hybrid logical clock** (HLC) keeps
 both: a timestamp is a wall reading plus a small logical counter.
 
 - **Now:** if the physical clock has moved past the last timestamp, use it
-  with counter 0; otherwise keep the last wall value and add one to the
+  with counter 0. Otherwise keep the last wall value and add one to the
   counter. So timestamps never go backwards, even when NTP steps the clock.
 - **Update on receive:** take the largest of the local physical clock,
-  the last timestamp and the message's timestamp; if the winning wall
+  the last timestamp and the message's timestamp. If the winning wall
   value came from the last timestamp or the message, bump the matching
   counter past it.
 
@@ -144,9 +144,9 @@ move backwards, so `New` takes the physical clock as a function.
 - **`Now` is strictly increasing**, even if the wall clock steps back:
   after a step back from 5000 to 4000 the next readings are `{5000 1}`,
   `{5000 2}`.
-- **`Update`** follows the four cases: the physical clock wins; the
-  message's wall wins (its counter plus one); our last wall wins (our
-  counter plus one); or the walls tie (the larger counter plus one).
+- **`Update`** follows the four cases: the physical clock wins. The
+  message's wall wins (its counter plus one). Our last wall wins (our
+  counter plus one). Or the walls tie (the larger counter plus one).
 - **Skew:** with `maxOffset > 0`, a remote timestamp more than
   `maxOffset` ahead of the physical clock returns an error wrapping
   `ErrClockSkew` and leaves the clock alone.
@@ -170,7 +170,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ??? note "Model answer"
     1. **The clocks disagree.** NTP keeps them close, not equal, and can
-       step them backwards; a reply stamped by a slow clock can carry a
+       step them backwards. A reply stamped by a slow clock can carry a
        smaller time than its request.
     2. **Causality is what you want,** not wall time: a receive must come
        after its send. Lamport clocks give that with a counter and
@@ -180,7 +180,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        preserves causality.
     4. **Bound the skew:** reject timestamps too far ahead, or one bad
        clock drags everyone forward.
-    5. **Concurrent events** have no true order; if you must detect them
+    5. **Concurrent events** have no true order. If you must detect them
        (conflicting writes), use vector clocks or version vectors.
 
 ## Wrap-up

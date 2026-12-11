@@ -4,7 +4,7 @@ Today payments move into Postgres too, with transactions that retry when Postgre
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | One error aborts the transaction; Retries under SERIALIZABLE; Fewer round trips while holding locks; The gap left for Day 12 |
+| S1 | [Learn](#s1-learn) | One error aborts the transaction. Retries under SERIALIZABLE. Fewer round trips while holding locks. The gap left for Day 12 |
 | S2 | [Build](#s2-build) | Payments, retries and wiring payd |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -60,7 +60,7 @@ Row locks last until `COMMIT`, so every round trip inside the transaction
 is time other writers to those accounts spend waiting. `Post` makes four:
 `BEGIN`, the `FOR UPDATE` query, one `pgx.Batch` of three statements, and
 `COMMIT`. The batch queues the entries insert, the postings insert and the
-balance update and sends them together; a `QueryRow` callback reads the
+balance update and sends them together. A `QueryRow` callback reads the
 entry's `created_at`, and `SendBatch(...).Close()` returns the first error.
 Multi-row writes use `unnest` over arrays (pgx encodes `[]string` as
 `text[]` and `[]int64` as `bigint[]`), so an entry with any number of
@@ -73,7 +73,7 @@ postings in entry order for their `seq` values. `History` passes a nil
 The ledger post and the payment `Update` are separate writes. Two concurrent
 captures of one payment with different idempotency keys both read version 3,
 both post a capture entry, and only then does one `Update` fail with
-`ErrConflict` (HTTP 409). The payment row is right; the ledger has two
+`ErrConflict` (HTTP 409). The payment row is right. The ledger has two
 captures. Version columns stop lost updates on one row, not inconsistency
 between two writes. Day 35 puts the state change, the postings and an
 outbox row in one transaction. Until then, say so when someone asks.
@@ -103,9 +103,9 @@ golangci-lint run
 ```
 
 `cmd/payd` is provided. Read `openDB`: the URL comes from
-`PAYD_DATABASE_URL`, not a flag, so the password doesn't show up in `ps`;
-the pool gets 20 connections, a 30-minute lifetime, a 5s statement timeout
-and a 10s idle-in-transaction timeout; and migrations run at startup unless
+`PAYD_DATABASE_URL`, not a flag, so the password doesn't show up in `ps`.
+The pool gets 20 connections, a 30-minute lifetime, a 5s statement timeout
+and a 10s idle-in-transaction timeout. And migrations run at startup unless
 you pass `-migrate=false`. With the variable unset, `payd` runs on the
 in-memory stores as before. Now a smoke test against the dev pod:
 
@@ -144,7 +144,7 @@ podman exec payd-deps-postgres psql -U payd -d payd -c 'SELECT id, balance FROM 
 (4 rows)
 ```
 
-The bank owes ¥10,000 (an asset, positive); `payd` owes the merchant ¥700,
+The bank owes ¥10,000 (an asset, positive). `payd` owes the merchant ¥700,
 the bank transfer ¥9,000 and itself ¥300 in fees (credit-normal, negative).
 The column sums to zero, as every entry did.
 
@@ -238,16 +238,16 @@ no course tests for either: the conformance suite is the test.
     success.
 
 ??? tip "Hint 3: Post in one transaction"
-    Outside the transaction: assign the ID, validate the shape, collect the
+    Outside the transaction: assign the ID, check the shape, collect the
     account IDs with `slices.Sort` and `slices.Compact`, and build three
     column slices for the postings. Inside `InTx`: the `FOR UPDATE` query
-    with `id = ANY($1)`; `len(locked) != len(ids)` means an unknown account;
-    apply the postings to copies of the balances (find accounts with
-    `slices.IndexFunc`); check `NoOverdraft` with `Overdraws(before, after)`.
+    with `id = ANY($1)`. `len(locked) != len(ids)` means an unknown account.
+    Apply the postings to copies of the balances (find accounts with
+    `slices.IndexFunc`). Check `NoOverdraft` with `Overdraws(before, after)`.
     Then one `pgx.Batch`: the entries insert with
     `ON CONFLICT (id) DO NOTHING RETURNING created_at`, whose `QueryRow`
-    callback turns `pgx.ErrNoRows` into `ErrEntryExists`; the postings insert
-    from `unnest($2::text[], $3::bigint[], $4::text[]) WITH ORDINALITY`; and
+    callback turns `pgx.ErrNoRows` into `ErrEntryExists`. The postings insert
+    from `unnest($2::text[], $3::bigint[], $4::text[]) WITH ORDINALITY`. And
     `UPDATE accounts SET balance = v.b FROM unnest(...) AS v(id, b)`. Return
     `tx.SendBatch(ctx, b).Close()`.
 
@@ -374,8 +374,8 @@ Finish today's build step until its tests pass. Then answer the question out lou
     3. **Atomic conditional update.**
        `UPDATE accounts SET balance = balance - $1 WHERE id = $2 AND balance >= $1`,
        and `RowsAffected() == 0` means insufficient funds. One statement, no
-       separate read; Postgres re-checks the `WHERE` after waiting for a
-       concurrent writer. Ideal for a single-account debit; multi-account
+       separate read. Postgres re-checks the `WHERE` after waiting for a
+       concurrent writer. Ideal for a single-account debit. Multi-account
        entries still need a lock order.
     4. **`SERIALIZABLE` with retries.** Write the naive code and let SSI
        abort one transaction with `40001`. Retry the whole transaction with
@@ -387,7 +387,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        fail loudly instead of committing an overdraft. It turns a race into
        an error, not a correct decision, so it complements the lock.
     6. **Retries and duplicates.** Locking stops two different debits from
-       overspending; it doesn't stop one debit being applied twice when the
+       overspending. It doesn't stop one debit being applied twice when the
        client retries after a timeout. That's an idempotency key (Day 32).
     7. **Prove it.** A concurrent test against the real database: 50
        goroutines debit 100 from 1000, and exactly 10 succeed, 40 are
@@ -462,9 +462,9 @@ locking and indexes from the "Databases and caching" pillar. See the
 - [Using Podman with testcontainers-go](https://golang.testcontainers.org/system_requirements/using_podman/)
 
 **New rows for the [C++ → Go reference](../reference/index.md):** libpqxx →
-pgx; a hand-rolled connection pool → `pgxpool`; `pqxx::work` →
-`pgx.BeginFunc` (commit on `nil`, roll back otherwise); `std::scoped_lock`
-over several mutexes → `ORDER BY id FOR UPDATE`; `compare_exchange` on a
-version → `UPDATE ... WHERE version = $2`; GoogleTest typed tests → a
-conformance function taking a factory; embedding files with a build step →
+pgx. A hand-rolled connection pool → `pgxpool`. `pqxx::work` →
+`pgx.BeginFunc` (commit on `nil`, roll back otherwise). `std::scoped_lock`
+over several mutexes → `ORDER BY id FOR UPDATE`. `compare_exchange` on a
+version → `UPDATE ... WHERE version = $2`. GoogleTest typed tests → a
+conformance function taking a factory. Embedding files with a build step →
 `//go:embed`.

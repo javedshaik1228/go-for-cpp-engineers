@@ -8,7 +8,7 @@ receives `SIGTERM`.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Why leases beat holding a transaction open over HTTP; HMAC signatures and replay protection |
+| S1 | [Learn](#s1-learn) | Why leases beat holding a transaction open over HTTP. HMAC signatures and replay protection |
 | S2 | [Build](#s2-build) | Leases, HMAC signing, and dispatcher |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -193,11 +193,11 @@ func (a *App) Serve(ctx context.Context) error
 Rules the tests check:
 
 - **`storetest.WebhooksDispatch`** (against `webhook.MemStore` and
-  `pgstore.Webhooks`). `Claim` stamps `lease_until`; a second `Claim` before
-  expiry returns 0 rows; advancing past `lease_until` reclaims the row.
+  `pgstore.Webhooks`). `Claim` stamps `lease_until`. A second `Claim` before
+  expiry returns 0 rows. Advancing past `lease_until` reclaims the row.
   `ReleaseLease` clears the lease without incrementing `Attempts`.
   `ScheduleRetry` bumps `Attempts`, saves `LastError`, and hides the row until
-  `next_attempt_at`. `DeadLetter` excludes the row from `Claim`; `Replay`
+  `next_attempt_at`. `DeadLetter` excludes the row from `Claim`. `Replay`
   resets status to `pending` and `Attempts = 0`. Four concurrent claimers on 12
   rows claim each row once.
 - **`webhook` signing & dispatcher.** `Sign`/`Verify` verify valid timestamps,

@@ -4,7 +4,7 @@ Today `payd` gets its rate limiter and middleware chain: authentication, request
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Routing with Go 1.22 patterns; Middleware is a function; The rate limiter that drifted; API keys and merchant isolation; … |
+| S1 | [Learn](#s1-learn) | Routing with Go 1.22 patterns. Middleware is a function. The rate limiter that drifted. API keys and merchant isolation. … |
 | S2 | [Build](#s2-build) | Rate limiter and middleware |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -26,7 +26,7 @@ mux.HandleFunc("POST /v1/payments/{id}/capture", a.capture)
 ```
 
 A pattern is an optional method and a path. `{id}` matches one segment,
-`{rest...}` the remainder, and `{$}` only the path ending in a slash; `GET`
+`{rest...}` the remainder, and `{$}` only the path ending in a slash. `GET`
 also matches `HEAD`. `r.PathValue("id")` returns the segment, and
 `r.Pattern` (Go 1.23) the pattern that matched. The right path with the
 wrong method gets 405 and an `Allow` header. The most specific pattern wins
@@ -96,7 +96,7 @@ each layer can see.
         }
         ```
 
-    The shape is the same; the data flow isn't. A Go handler writes to `w`
+    The shape is the same. The data flow isn't. A Go handler writes to `w`
     instead of returning a response, so a middleware that needs the status
     wraps the `ResponseWriter` (S4's `statusRecorder`). Values go down in the
     context under unexported key types, as on Day 16, and `r.WithContext(ctx)`
@@ -119,7 +119,7 @@ fmt.Println(tokens, tokens >= 1) // 0.9999999999999999 false
 ```
 
 Each token took 11 steps instead of 10. A C++ `double` drifts the same way,
-and the fix isn't an epsilon; it's integers. The replacement is **GCRA**,
+and the fix isn't an epsilon. It's integers. The replacement is **GCRA**,
 the generic cell rate algorithm from ATM traffic policing. Per key it keeps
 one timestamp, the **theoretical arrival time** (TAT): when the bucket would
 be full again with no more requests. With `interval = 1s / rate` and
@@ -127,16 +127,16 @@ be full again with no more requests. With `interval = 1s / rate` and
 
 1. `tat = max(stored tat, now)`: a TAT in the past means a full bucket.
 2. `next = tat + interval`: the TAT if this request passes.
-3. If `next - now > window`, refuse; the client may retry after
+3. If `next - now > window`, refuse. The client may retry after
    `next - now - window`. Otherwise store `next` and allow.
 
 With `New(2, 5)`: interval 500ms, window 2.5s. Five requests at one instant
-push the TAT to now + 2.5s; a sixth would make it 3s, so it's refused with
+push the TAT to now + 2.5s. A sixth would make it 3s, so it's refused with
 a `Retry-After` of exactly 500ms. It's a token bucket with different
 bookkeeping: the tokens left are `(window - (tat - now)) / interval`, so
 `next - now <= window` means "at least one token". The arithmetic is
 `time.Time` and `time.Duration`, integer nanoseconds, so nothing
-accumulates; the one float division happens once, in `New`. The same 1,000
+accumulates. The one float division happens once, in `New`. The same 1,000
 attempts give 91 for the float bucket and 100 for GCRA.
 
 !!! info "Internals"
@@ -160,7 +160,7 @@ depends on the hash of what the client sent, never on a stored key.
 - **Isolation is in the repository.** `Repository.Get` takes the merchant
   ID, and `MemRepository` returns the same `ErrNotFound` for "doesn't exist"
   and "someone else's", so IDs can't be probed. No endpoint takes a merchant
-  ID; the merchant comes from the key. `MemRepository` stores and returns
+  ID. The merchant comes from the key. `MemRepository` stores and returns
   copies, like returning by value instead of a reference into a container.
 
 !!! tip "Production note"
@@ -186,7 +186,7 @@ depends on the hash of what the client sent, never on a stored key.
   `init`, one `ListenAndServe(addr, nil)` away from the internet. `main`
   warns if `-admin-addr` isn't loopback.
 - **Readiness** is an `atomic.Bool` whose method value `ready.Load` goes to
-  `Admin`. `/livez` only says the process runs; `/readyz` turns 503 at the
+  `Admin`. `/livez` only says the process runs. `/readyz` turns 503 at the
   start of shutdown so the load balancer stops sending traffic (Day 38).
 
 ---
@@ -220,10 +220,12 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > How does a token-bucket rate limiter work, and how would you implement one in Go?
 
 ??? note "Model answer"
-    1. **Tokens refill at a fixed rate up to a burst size;** each request spends one, and a request with no token waits or is rejected (HTTP 429).
+    1. **Tokens refill at a fixed rate, up to a burst size.** Each request
+       spends one. A request with no token waits, or the server refuses it
+       with HTTP 429.
     2. **Compute refills lazily** from the elapsed time since the last call, under a mutex, instead of running a ticker goroutine.
     3. **Use the monotonic clock** (`time.Since`), never wall-clock differences, or a clock change drifts the rate.
-    4. **Per key:** one bucket per merchant in a map, with old buckets evicted; across replicas you need a shared store such as Redis (Day 54).
+    4. **Per key:** one bucket per merchant in a map, with old buckets evicted. Across replicas you need a shared store such as Redis (Day 54).
 
 ## Wrap-up
 

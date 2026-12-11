@@ -112,8 +112,8 @@ TEST_DATABASE_URL=postgres://payd:payd@127.0.0.1:55432/payd?sslmode=disable \
 
 ??? tip "Hint 2: skipping locked outbox rows in Postgres"
     In `pgstore.Outbox.Drain`, query `WHERE published_at IS NULL ORDER BY seq
-    LIMIT $1 FOR UPDATE SKIP LOCKED` inside `InTx`. Pass the batch to `fn`;
-    only when `fn` returns `nil`, run `UPDATE outbox SET published_at = now()
+    LIMIT $1 FOR UPDATE SKIP LOCKED` inside `InTx`. Pass the batch to `fn`.
+    Only when `fn` returns `nil`, run `UPDATE outbox SET published_at = now()
     WHERE id = ANY($1)`. A panic, error, or crash rolls back the tx and
     releases the row locks immediately.
 
@@ -230,10 +230,10 @@ Finish today's build step until its tests pass. Then answer the question out lou
        broker node is down for an hour. When brokers recover, the relay picks
        up from `WHERE published_at IS NULL`.
     4. **Practical details in production.** Partial index on `WHERE
-       published_at IS NULL` keeps polling fast regardless of history size;
+       published_at IS NULL` keeps polling fast regardless of history size.
        `FOR UPDATE SKIP LOCKED` lets relays scale horizontally without
-       contending on the same batch; the broker preserves per-merchant order
-       via partitioning by `merchant_id`; and downstream webhook storage uses
+       contending on the same batch. The broker preserves per-merchant order
+       via partitioning by `merchant_id`. And downstream webhook storage uses
        a `UNIQUE` constraint on `event_id` so at-least-once redeliveries are
        harmless.
 
@@ -251,7 +251,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
       delete `WHERE published_at < now() - interval '7 days'` in small chunks
       so vacuum keeps up.
     - *"How does Debezium CDC compare to polling `outbox`?"* Polling with `FOR
-      UPDATE SKIP LOCKED` is simpler to operate for modest throughput; CDC
+      UPDATE SKIP LOCKED` is simpler to operate for modest throughput. CDC
       reads the Postgres WAL instead of polling SQL when write rates climb and
       you want near-zero extra DB read load.
 
@@ -264,7 +264,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
     **Where it comes up.** Distributed systems and event-driven payments
     rounds (Money Forward, PayPay, PayMe / Stripe-style design) and the outbox
-    / Kafka items on the [interview checklist](../interview/index.md); see also
+    / Kafka items on the [interview checklist](../interview/index.md). See also
     the [5-minute walkthrough](../interview/walkthrough.md#230-data-correctness).
 
 ---
@@ -285,7 +285,7 @@ idempotent consumers, and atomic ledger-plus-state transactions. See the
 - [Go standard library: `testing/synctest`](https://pkg.go.dev/testing/synctest)
 
 **New rows for the [C++ → Go reference](../reference/index.md):**
-atomic multi-table write → `Transactor` (`pgstore.InTx`); job queue polling in
-SQL → `SELECT ... FOR UPDATE SKIP LOCKED` with partial index; partitioned
-event bus → `broker.Broker` with consumer groups + `AckTimeout`; deterministic
+atomic multi-table write → `Transactor` (`pgstore.InTx`). Job queue polling in
+SQL → `SELECT ... FOR UPDATE SKIP LOCKED` with partial index. Partitioned
+event bus → `broker.Broker` with consumer groups + `AckTimeout`. Deterministic
 virtual time in tests → `testing/synctest`.

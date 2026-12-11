@@ -18,7 +18,7 @@ when you're ready, work until the chime, take the break.
 
 Every two to four days a milestone of `payd` is finished. You sync its tests
 on its first day, and each day makes its own share of them pass. Some build
-items are marked **Stretch**: skip them if the session runs out; nothing
+items are marked **Stretch**. Skip them if the session runs out: nothing
 later depends on them.
 
 ### Go syntax is never assumed
@@ -29,10 +29,10 @@ starting from how to read a declaration. After that:
 - Each day opens with **New Go syntax on this page**: the constructs that
   appear in the course for the first time that day. Click one to open its
   Day 0 lesson in a small card, without leaving the page.
-- Every Go code block has a **Syntax** button. It underlines the Go syntax in
-  that snippet; hover an underline for what it means, or click it for links
-  to the official docs on go.dev (the language spec, Effective Go, the Go
-  blog and wiki) and to its Day 0 lesson.
+- Every Go code block has a **Syntax** button. It underlines the Go syntax
+  in that snippet. Hover over an underline to see what it means. Click it
+  for its Day 0 lesson and links to the official docs on go.dev: the
+  language spec, Effective Go, the Go blog and wiki.
 - The **Go syntax** bar in the header (Ctrl+K) searches Day 0 from any page.
 
 ### The page keeps your place
@@ -47,9 +47,9 @@ You don't have to remember where you stopped:
 - **Pick up where you left off.** The home page and the course overview open
   with a card that takes you back to the session you were on. The sidebar
   shows each day's progress, such as `4/6`, and a check once it's finished.
-- **Focus mode.** The **Focus mode** button on the strip shows one session at
-  a time instead of the whole day, with a **Next** button at the end of each
-  one. Links in the table of contents still work: they switch to the
+- **Focus mode.** The **Focus mode** button on the strip shows one session
+  at a time instead of the whole day. Each session ends with a **Next**
+  button. Links in the table of contents still work: they switch to the
   session they point into.
 
 All of this stays in your browser. Nothing is sent anywhere, and clearing the
@@ -133,9 +133,9 @@ Most days have a few of these as **Try it** boxes in S1 and S2. Each one is
 a file under `examples/tryit/` that `make check` builds, vets and tests, so
 what you run is what CI ran.
 
-The Playground's limits are worth knowing, because they are the reason the
-build sessions happen in your own repo (locally or in
-[Codespaces](setup.md#codespaces)) and not on the page:
+Know the Playground's limits. They are why the build sessions happen in your
+own repo, locally or in [Codespaces](setup.md#codespaces), and not on the
+page:
 
 - **Go version.** The inline runner uses the Playground's current release
   with a `go.mod` that says `go 1.26`, so newer syntax and standard library

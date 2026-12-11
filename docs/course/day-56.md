@@ -7,7 +7,7 @@ and Consul's Serf do it.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Slow or dead? You can't tell; Heartbeats spread by gossip; Restarts and incarnations |
+| S1 | [Learn](#s1-learn) | Slow or dead? You can't tell. Heartbeats spread by gossip. Restarts and incarnations |
 | S2 | [Build](#s2-build) | Heartbeats and a small gossip protocol |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -36,11 +36,11 @@ cousin is the FLP result: no deterministic consensus algorithm can
 guarantee progress if even one process may fail silently.)
 
 So a **failure detector** is a guess with a tunable trade-off: a short
-timeout notices crashes fast and accuses slow nodes falsely; a long one
+timeout notices crashes fast and accuses slow nodes falsely. A long one
 is accurate and slow. Two techniques soften it:
 
 - **Suspect before declaring dead.** A missed heartbeat first makes a node
-  *suspect*; only a longer silence makes it *dead*. Systems can route
+  *suspect*. Only a longer silence makes it *dead*. Systems can route
   around suspects without the expensive reaction (moving its shards) that
   death triggers.
 - **Adapt to the network.** The **phi accrual** detector (Cassandra,
@@ -66,7 +66,7 @@ News spreads like an epidemic: the informed set roughly doubles each
 round, so everyone knows within O(log N) rounds, and no single lost
 message matters because the same news comes by many paths. Note what's
 **not** compared across nodes: wall clocks. Each node judges silence by
-its own clock; only counters travel.
+its own clock. Only counters travel.
 
 **SWIM** (used by Consul and memberlist) refines this: a node probes one
 random member directly and, if it gets no answer, asks a few others to
@@ -146,7 +146,7 @@ func (n *Node) Alive() []string   // sorted
 ### Heartbeats and a small gossip protocol {#s2-gossip}
 
 Write `internal/membership/membership.go`. One `Run` goroutine handles
-incoming gossip and ticks; a mutex guards the table so `Members` can read
+incoming gossip and ticks. A mutex guards the table so `Members` can read
 it from outside.
 
 - **`New`** puts the node in its own table with incarnation
@@ -154,8 +154,8 @@ it from outside.
 - **Merging:** for each member in the gossip (except yourself: nobody
   knows better than you that you're alive), add it if unknown, or if its
   beat is newer, take it, set `Seen` to now and mark it alive.
-- **Each tick:** bump your heartbeat; mark members suspect or dead by how
-  long since `Seen`; build a digest of every non-dead member; pick
+- **Each tick:** bump your heartbeat. Mark members suspect or dead by how
+  long since `Seen`. Build a digest of every non-dead member. Pick
   `Fanout` targets at random from the non-dead members plus the seeds and
   send the digest to each.
 - **Deterministic randomness:** sort the target list before shuffling.
@@ -163,7 +163,7 @@ it from outside.
   would make runs differ even with the same seed.
 
 The tests run up to eight nodes in a `synctest` bubble over a network
-with 1ms latency, crash and restart nodes, and isolate one; one test
+with 1ms latency, crash and restart nodes, and isolate one. One test
 samples every node's table every round for ten seconds and fails on any
 false suspicion.
 

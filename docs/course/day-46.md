@@ -8,7 +8,7 @@ lease, and fencing tokens stop a leader that doesn't know it was replaced.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Why one leader; Leases: locks that expire; The paused leader and fencing tokens |
+| S1 | [Learn](#s1-learn) | Why one leader. Leases: locks that expire. The paused leader and fencing tokens |
 | S2 | [Build](#s2-build) | One outbox relay across many replicas |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
@@ -200,10 +200,10 @@ Finish today's build step until its tests pass. Then answer the question out lou
     5. **Make the work idempotent anyway.** Between "the job ran" and "we
        recorded that it ran", a crash means it runs again.
     6. **Trade-offs:** a short TTL fails over fast but risks flapping on a
-       slow network; a long one means minutes without a leader after a
+       slow network. A long one means minutes without a leader after a
        crash. Releasing on graceful shutdown makes the common case fast.
 
-    **Follow-ups to expect.** "Why not a Redis lock?" (no fencing token;
+    **Follow-ups to expect.** "Why not a Redis lock?" (no fencing token.
     Redlock's safety depends on timing assumptions). "How does Kubernetes
     do it?" (client-go's `leaderelection` with a `Lease` object, the same
     renew-and-step-down loop).

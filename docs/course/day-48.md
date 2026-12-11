@@ -8,7 +8,7 @@ partitioning goes wrong: one merchant hot enough to swamp its node.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Moving data while it serves; The race that loses a write; Hot keys |
+| S1 | [Learn](#s1-learn) | Moving data while it serves. The race that loses a write. Hot keys |
 | S2 | [Build](#s2-build) | Moving a shard while it serves traffic |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -41,7 +41,7 @@ used in every system from Vitess to DynamoDB's partition splits:
    Then **backfill**: copy every key that existed before dual writes
    started. Reads still come from the old node, which has everything.
 3. **Moved.** Once the backfill is done, the new node has every old key
-   and every write since; switch reads and writes to it, and later delete
+   and every write since. Switch reads and writes to it, and later delete
    the old copy.
 
 The order matters. If you copied first and turned on dual writes after,
@@ -82,7 +82,7 @@ says. Options, cheapest first:
   coalescing (Day 20's `singleflight`) so a thousand concurrent misses
   make one backend call.
 - **Split the key:** store `m_42#0` to `m_42#7` on different nodes and
-  spread writes across them; reads combine the parts. A balance counter
+  spread writes across them. Reads combine the parts. A balance counter
   split this way is a classic: sum the parts to read it.
 - **Give the hot key its own node,** moving it like any shard.
 
@@ -130,7 +130,7 @@ Write `internal/shard/move.go`.
   serving, both nodes while copying, the new node once moved. **`Get`**
   reads the old node until the move is done.
 - **`Copy`** switches to `Copying` under the lock (that's the moment dual
-  writes begin), then, without the lock, walks `from.Keys()` and copies
+  writes start), then, without the lock, walks `from.Keys()` and copies
   each with `PutIfAbsent`, checking the context between keys. It returns
   how many keys it copied. Interrupted, it returns the context's error and
   can be called again.
@@ -163,9 +163,9 @@ Finish today's build step until its tests pass. Then answer the question out lou
        Reads stay on the old database.
     2. **Then backfill** the rows that existed before, without overwriting
        anything newer: insert-if-absent, or compare versions.
-    3. **Verify:** compare row counts and checksums by key range; shadow
+    3. **Check:** compare row counts and checksums by key range. Shadow
        some reads against the new database and log differences.
-    4. **Cut over reads,** then stop writing the old database; keep it for
+    4. **Cut over reads,** then stop writing the old database. Keep it for
        a while as the rollback path.
     5. **The traps:** a backfill that overwrites newer dual writes,
        interleaved dual writes to one row, and deletes during the copy

@@ -11,7 +11,7 @@ write, where a crash in between silently loses the event. Putting `payments`,
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | The dual-write problem; The transactional outbox; Closing the Day 10 gap: order inside the transaction; Why `querier` lets stores work both standalone and inside `Transactor`; … |
+| S1 | [Learn](#s1-learn) | The dual-write problem. The transactional outbox. Closing the Day 10 gap: order inside the transaction. Why `querier` lets stores work both standalone and inside `Transactor`. … |
 | S2 | [Build](#s2-build) | Outbox, webhooks schema, and shared tx |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -239,7 +239,7 @@ Rules the tests check:
   `[0001_ledger 0002_payments 0003_idempotency 0004_outbox 0005_webhooks]`.
 - **`storetest.Outbox` and `storetest.Webhooks`** (against both `MemStore` and
   Postgres). Duplicate `outbox.Append` fails with `ErrExists`. Failed `Drain`
-  leaves rows unpublished for retry; 4 concurrent relays draining 20 rows see
+  leaves rows unpublished for retry. 4 concurrent relays draining 20 rows see
   each event exactly once. `webhook.Enqueue` deduplicates by `EventID`.
 - **`storetest.AtomicService`** (against `MemTransactor` and
   `pgstore.Transactor`). Eight goroutines blocked together inside
@@ -247,10 +247,10 @@ Rules the tests check:
   the payable account receives one entry, and the outbox contains one
   `payment.captured` envelope. Any error returned from `Tx.Run` reverts payment,
   ledger, and outbox together.
-- **`broker`.** Per-key FIFO ordering; consumer group partition split and
-  independent group offsets; redelivery on `Nack`, `Close`, and virtual-clock
-  `AckTimeout`; `ErrFull` when partition capacity fills and recovery after ack
-  compaction; zero goroutine leaks (`goleak`).
+- **`broker`.** Per-key FIFO ordering. Consumer group partition split and
+  independent group offsets. Redelivery on `Nack`, `Close`, and virtual-clock
+  `AckTimeout`. `ErrFull` when partition capacity fills and recovery after ack
+  compaction. Zero goroutine leaks (`goleak`).
 - **`payment` pipeline.** `Notify` sees `ob.Pending > 0` (runs post-commit),
   outbox failure rolls back both payment and ledger, and `Create` + `Refund`
   deliver `payment.authorized`, `payment.captured`, and `payment.refunded`
@@ -280,7 +280,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 ??? note "Model answer"
     1. **Dual write:** the two writes can't be atomic. A crash between them, or a failed publish, leaves the database and the stream disagreeing.
     2. **The outbox:** write the event to an outbox table in the same transaction as the business change, so both happen or neither does.
-    3. **A relay** reads the outbox and publishes, marking rows as sent; it may publish twice after a crash, so delivery is at-least-once.
+    3. **A relay** reads the outbox and publishes, marking rows as sent. It may publish twice after a crash, so delivery is at-least-once.
     4. **Consumers must be idempotent**, deduplicating by event ID.
 
 ## Wrap-up

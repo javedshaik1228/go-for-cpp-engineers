@@ -10,7 +10,7 @@ checklist.
 |---|---|---|
 | S1 | [Plan and skeleton](#s1-plan) | Read the brief, decide, write the README's assumptions, get one test passing |
 | S2 | [Build](#s2-build) | The domain logic, correct under concurrency and expiry |
-| S3 | [Finish and explain](#s3-finish-and-explain) | HTTP, shutdown, README; then the reviewer's checklist and the reference |
+| S3 | [Finish and explain](#s3-finish-and-explain) | HTTP, shutdown, README. Then the reviewer's checklist and the reference |
 
 **By the end of today** you have a small, reviewable Go service that
 never oversells under 200 concurrent requests, with tests, a README
@@ -41,9 +41,9 @@ hour.
 > - `POST /reservations` with `{"sku": "tee", "quantity": 2}` returns 201
 >   and the reservation, 409 if not enough is available, 404 for an
 >   unknown SKU, 400 for a bad body. Support an `Idempotency-Key` header.
-> - `GET /reservations/{id}`; `POST /reservations/{id}/confirm` (410 if
->   expired); `DELETE /reservations/{id}` (409 if already confirmed).
-> - Stock can be seeded in code. No database required; explain what you'd
+> - `GET /reservations/{id}`. `POST /reservations/{id}/confirm` (410 if
+>   expired). `DELETE /reservations/{id}` (409 if already confirmed).
+> - Stock can be seeded in code. No database required. Explain what you'd
 >   use in production.
 
 Read the [take-home playbook](../interview/take-home.md) section
@@ -90,8 +90,8 @@ atomically. Decide how before you type:
   `UPDATE items SET reserved = reserved + $n WHERE stock - reserved >= $n`).
 - **Confirm** turns a hold into a sale: it leaves stock for good.
   **Cancel** releases it. Expired ones release themselves.
-- **Idempotency:** store key → reservation ID; a retry returns the same
-  reservation; the same key with a different body is an error.
+- **Idempotency:** store key → reservation ID. A retry returns the same
+  reservation. The same key with a different body is an error.
 - **Memory:** finished reservations pile up. A `Sweep` method on a ticker
   forgets old ones.
 
@@ -152,7 +152,7 @@ Answer out loud, as in the follow-up call most take-homes end with:
     2. **Atomic hold in the database:** a conditional update,
        `UPDATE items SET reserved = reserved + $n WHERE sku = $1 AND stock -
        reserved >= $n`, in the same transaction as inserting the
-       reservation; zero rows updated means out of stock. No application
+       reservation. Zero rows updated means out of stock. No application
        lock can do this across instances.
     3. **Expiry needs care:** with a `reserved` counter, expired holds must
        be subtracted by something: a sweeper with `FOR UPDATE SKIP LOCKED`
@@ -162,8 +162,8 @@ Answer out loud, as in the follow-up call most take-homes end with:
        sweep interval of lag. Say which.
     4. **Idempotency keys** become a table with a unique constraint,
        written in the same transaction.
-    5. **Hot items:** one row per SKU is a contention point on a sale day;
-       split it into several stock buckets if needed (Day 48).
+    5. **Hot items:** one row per SKU is a contention point on a sale day.
+       Split it into several stock buckets if needed (Day 48).
     6. **The rest** is the usual: health checks, metrics, an SLO on
        reservation latency (Day 57).
 

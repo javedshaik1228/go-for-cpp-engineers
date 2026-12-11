@@ -8,7 +8,7 @@ into one you can test deterministically, thousands of faults a second.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | What a crash may forget; Deterministic simulation; What this Raft leaves out |
+| S1 | [Learn](#s1-learn) | What a crash may forget. Deterministic simulation. What this Raft leaves out |
 | S2 | [Build](#s2-build) | Partitions and crashes under `synctest` |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
@@ -36,7 +36,7 @@ Raft splits a node's state in two:
 - **Persistent:** the current term, the vote in that term, and the log.
   These must reach disk **before** the node replies to anything that
   depends on them. A node that grants a vote, crashes and forgets could
-  vote again in the same term; a follower that acknowledges entries it
+  vote again in the same term. A follower that acknowledges entries it
   hadn't saved could let the leader count a majority that doesn't exist.
 - **Volatile:** role, leader, commit index, what's been applied, the
   leader's `next` and `match`. All of it can be rebuilt: the commit index
@@ -79,7 +79,7 @@ after every step of every random run.
 
 ### What this Raft leaves out
 
-Know these by name; interviewers ask:
+Know these by name. Interviewers ask:
 
 - **Snapshots and log compaction**, above.
 - **Membership changes:** adding a node safely needs joint consensus or
@@ -88,7 +88,7 @@ Know these by name; interviewers ask:
   when it returns it forces a healthy leader to step down. Pre-vote asks
   "would you vote for me?" without raising terms first.
 - **Linearizable reads:** a leader can't just read its own state, because
-  it might be deposed without knowing. It confirms leadership with a
+  it might be deposed without knowing. It checks leadership with a
   heartbeat round first (ReadIndex) or uses a lease that relies on bounded
   clock drift.
 - **Batching and pipelining**, which production libraries need for
@@ -109,8 +109,8 @@ tests and fixing what they find. What they check:
 
 - **`TestPartitionedLeaderCannotCommit`:** a five-node cluster splits two
   against three with the leader in the minority. The old leader still
-  accepts a proposal but can never commit it; the majority elects a new
-  leader and commits other commands; after healing, the minority's
+  accepts a proposal but can never commit it. The majority elects a new
+  leader and commits other commands. After healing, the minority's
   uncommitted entry is overwritten everywhere. If yours fails here, check
   the conflict truncation in `MsgApp` handling.
 - **`TestCrashAndRestartKeepsTheLogAndTheTerm`:** every node crashes and
@@ -163,11 +163,11 @@ Finish today's build step until its tests pass. Then answer the question out lou
     2. **The majority side (three nodes):** their election timers fire, one
        wins a majority in a higher term, and it commits new entries with
        three of five.
-    3. **Two leaders exist at once,** in different terms. That's allowed;
-       only one can commit, and that's what safety needs.
+    3. **Two leaders exist at once,** in different terms. That's allowed.
+       Only one can commit, and that's what safety needs.
     4. **On healing:** the old leader sees the higher term in the first
        message it gets and steps down. Its uncommitted entries conflict with
-       the new leader's log and are truncated; the new leader's entries are
+       the new leader's log and are truncated. The new leader's entries are
        replicated to both returning nodes.
     5. **Nothing committed is lost:** every committed entry is on a
        majority, and the election restriction guarantees any leader has it.
@@ -176,8 +176,8 @@ Finish today's build step until its tests pass. Then answer the question out lou
        the command committed.
 
     **Follow-ups to expect.** "What if the partition was one node alone,
-    and it comes back with a huge term?" (it disrupts the healthy leader;
-    pre-vote prevents that). "How do you read linearizably?" (ReadIndex or
+    and it comes back with a huge term?" (it disrupts the healthy leader.
+    Pre-vote prevents that). "How do you read linearizably?" (ReadIndex or
     leader leases).
 
 ## Wrap-up

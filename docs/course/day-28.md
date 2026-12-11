@@ -10,7 +10,7 @@ composite indexes and `EXPLAIN`, and throwaway databases on Podman.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | pgx, pgxpool and database/sql; Transactions; Pool sizing and server-side timeouts; Unclosed rows leak connections |
+| S1 | [Learn](#s1-learn) | pgx, pgxpool and database/sql. Transactions. Pool sizing and server-side timeouts. Unclosed rows leak connections |
 | S2 | [Build](#s2-build) | Set up |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -115,7 +115,7 @@ return out, rows.Err() // the error that ended the loop early, if any
 
 | | `pgxpool` | `database/sql` |
 |---|---|---|
-| Connection cap | `MaxConns`; default 4 or the CPU count, whichever is larger | `SetMaxOpenConns`; default unlimited |
+| Connection cap | `MaxConns`. Default 4 or the CPU count, whichever is larger | `SetMaxOpenConns`. Default unlimited |
 | Idle connections | `MinConns`, `MaxConnIdleTime` (default 30 minutes) | `SetMaxIdleConns` (default 2), `SetConnMaxIdleTime` |
 | Recycling | `MaxConnLifetime` (default 1 hour) | `SetConnMaxLifetime` (default never) |
 | Reading many rows | `pgx.CollectRows` closes for you | `Next`, `Scan`, `Close`, `Err` by hand |
@@ -145,7 +145,7 @@ err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 
 `BeginFunc` is `pqxx::work` turned inside out: it commits when the function
 returns `nil` and rolls back otherwise, from a `defer`, so a panic rolls back
-too. `BeginTxFunc` takes `pgx.TxOptions`; the zero value means the server's
+too. `BeginTxFunc` takes `pgx.TxOptions`. The zero value means the server's
 default isolation level. In `database/sql` you write the pattern yourself:
 `tx, err := db.BeginTx(ctx, nil)`, `defer tx.Rollback()`, `return tx.Commit()`.
 The deferred `Rollback` after a successful `Commit` returns `sql.ErrTxDone`
@@ -157,7 +157,7 @@ Every connection is a separate Postgres backend process with its own
 memory, and the server caps them at `max_connections` (100 by default).
 Replicas times `MaxConns`, plus migrations, `psql` sessions and monitoring,
 must fit under it. `payd` opens 20 per replica, so four replicas leave room
-for the rest; beyond that, a pooler such as PgBouncer sits in front.
+for the rest. Beyond that, a pooler such as PgBouncer sits in front.
 `pgstore.Open` also sets two runtime parameters on every connection:
 
 - `statement_timeout`: the server cancels any statement that runs longer.
@@ -286,10 +286,10 @@ TESTCONTAINERS_PROVIDER=podman TESTCONTAINERS_RYUK_DISABLED=true go test -tags=i
   [Setup](../setup.md#podman)) selects it.
 - Ryuk, testcontainers' reaper container, removes containers that a crashed
   test binary leaves behind. On macOS it needs a rootful Podman machine, so
-  the command disables it and `testdb.Main` terminates the container itself
+  the command disables it and `testdb.Main` stops the container itself
   after the tests. A binary killed mid-run can still leave one:
   `podman rm -f $(podman ps -aq --filter label=org.testcontainers=true)`.
-- Never point `DOCKER_HOST` at Docker Desktop; the course runs on Podman
+- Never point `DOCKER_HOST` at Docker Desktop. The course runs on Podman
   throughout.
 - The container runs with `fsync=off` and friends: a test database that
   loses data on a crash is fine.
@@ -313,7 +313,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ??? note "Model answer"
     1. **Too small:** requests queue for a connection and latency climbs, even though the database is idle.
-    2. **Too large:** across many replicas the database runs out of connections or thrashes; each Postgres connection is a process.
+    2. **Too large:** across many replicas the database runs out of connections or thrashes. Each Postgres connection is a process.
     3. **Size from the database outward:** total connections the database can serve divided by replicas, then check with pool metrics (acquire wait time, idle and in-use counts).
     4. **Always release:** close rows and commit or roll back transactions, or the pool leaks until it's empty.
 

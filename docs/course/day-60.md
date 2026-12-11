@@ -8,7 +8,7 @@ partitioning and backpressure.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | What a job queue promises; Leases, visibility timeouts and retries; Schedules and cron at scale |
+| S1 | [Learn](#s1-learn) | What a job queue promises. Leases, visibility timeouts and retries. Schedules and cron at scale |
 | S2 | [Design](#s2-design) | A job queue with delayed and recurring jobs |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Present it out loud, then compare with the model answer |
 
@@ -31,7 +31,7 @@ schedules exactly when due across replicas, and isolates a noisy tenant.
 ### What a job queue promises
 
 A client **enqueues** a job (a type, a payload, maybe a run-at time and a
-priority); **workers** claim jobs, run them and report success or
+priority). **workers** claim jobs, run them and report success or
 failure. The promises worth stating in an interview:
 
 - **Durability:** an acknowledged enqueue is never lost.
@@ -52,7 +52,7 @@ Exactly-once is the trap to avoid promising. What you can offer is
 
 A worker that claims a job holds a **lease** on it until a deadline (SQS
 calls it the visibility timeout). If the worker finishes, it deletes or
-marks the job; if it crashes, the lease expires and another worker takes
+marks the job. If it crashes, the lease expires and another worker takes
 the job. Long jobs **heartbeat** to extend their lease. A worker whose
 lease expired must not report success over the top of the new attempt:
 attempt numbers act as fencing tokens (Day 46).
@@ -81,16 +81,16 @@ over, and per-job state lives in a separate store.
 
 Recurring jobs need a **scheduler** that turns schedule entries into job
 rows when they're due. Run it on every replica and each fires every
-schedule N times; so either one scheduler leads (Day 46's lease) or each
+schedule N times. So either one scheduler leads (Day 46's lease) or each
 firing is made unique: insert the job with an ID derived from the
 schedule and the due time (`nightly-settlement@2026-12-11T00:00Z`) under a
 unique constraint, and duplicates disappear. The second is simpler and
 survives a leader pause.
 
 Two more scheduler questions interviewers like: **missed runs** (the
-scheduler was down at 02:00; run once on recovery, or all missed ones, or
+scheduler was down at 02:00. Run once on recovery, or all missed ones, or
 none? It's per schedule) and **time zones and DST** (store schedules with
-a zone; a 02:30 job on a DST-skipping night needs a rule).
+a zone. A 02:30 job on a DST-skipping night needs a rule).
 
 ---
 
@@ -104,7 +104,7 @@ a zone; a 02:30 job on a DST-skipping night needs a rule).
 > enqueue jobs (send a report, re-index a merchant, charge a
 > subscription) to run now, at a given time, or on a cron schedule.
 > About 50 million jobs a day, from 10 ms to 30 minutes long. No job may
-> be lost; a subscription must never be charged twice; one tenant's burst
+> be lost. A subscription must never be charged twice. One tenant's burst
 > must not delay others.
 
 1. **Requirements and numbers (4 min):** job types and durations,
@@ -112,8 +112,8 @@ a zone; a 02:30 job on a DST-skipping night needs a rule).
 2. **API (2 min):** enqueue, schedule, cancel, status.
 3. **Architecture (8 min):** storage, claiming, workers, the scheduler,
    retries, dead letters. Trace one delayed job and one cron job.
-4. **Deep dives (6 min):** pick two: never charging twice; tenant
-   fairness; a 30-minute job on a worker that's being deployed; scaling
+4. **Deep dives (6 min):** pick two: never charging twice. Tenant
+   fairness. A 30-minute job on a worker that's being deployed. Scaling
    past one Postgres.
 
 ??? tip "Stuck? Hints, one at a time"
@@ -138,36 +138,36 @@ Finish your design, present it in five minutes out loud, then open the model ans
 ??? note "Model answer"
     <div class="illo" data-illo="job-queue"></div>
 
-    **Requirements.** Enqueue now/at/cron; durable once acknowledged;
-    at-least-once execution with idempotent effects; retries with
-    exponential backoff, dead letter after N attempts; per-tenant
-    fairness; job status API; p99 pickup delay under 1s for ready jobs.
+    **Requirements.** Enqueue now/at/cron. Durable once acknowledged.
+    At-least-once execution with idempotent effects. Retries with
+    exponential backoff, dead letter after N attempts. Per-tenant
+    fairness. Job status API. P99 pickup delay under 1s for ready jobs.
 
     **Numbers.** 50M/day ≈ 600/s average, a few thousand per second at
-    peak. Job rows ~1 KB: 50 GB/day of state if kept; keep finished jobs
+    peak. Job rows ~1 KB: 50 GB/day of state if kept. Keep finished jobs
     for 7 days, partitioned by day and dropped whole.
 
     **Architecture.**
 
     1. **API service** writes jobs to Postgres (`jobs` table, partitioned
-       by day; a `(tenant, idempotency_key)` unique index so a retried
+       by day. A `(tenant, idempotency_key)` unique index so a retried
        enqueue doesn't create a duplicate job).
     2. **Workers** claim jobs with `FOR UPDATE SKIP LOCKED` and a lease,
        heartbeat for long jobs, and finish with
        `UPDATE … WHERE id = $1 AND attempt = $2` so a worker whose lease
        was taken over can't overwrite the newer attempt.
     3. **Retries:** failure sets `run_at = now() + backoff(attempt)` with
-       jitter; past the limit the job goes to `dead`, with an alert and a
+       jitter. Past the limit the job goes to `dead`, with an alert and a
        requeue tool.
-    4. **Scheduler:** every replica runs it; each due firing inserts a job
+    4. **Scheduler:** every replica runs it. Each due firing inserts a job
        with ID `schedule:due_time` under a unique constraint, so firings
        are never duplicated and a pause doesn't matter. Per-schedule
        policy for missed runs.
     5. **Fairness:** workers claim per tenant round-robin (a small
        `tenant_queues` table of tenants with ready work), with per-tenant
-       concurrency caps; or separate queues for the noisiest tenants.
+       concurrency caps. Or separate queues for the noisiest tenants.
     6. **Deploys:** workers stop claiming on `SIGTERM`, finish or
-       checkpoint running jobs within the grace period, then exit; a long
+       checkpoint running jobs within the grace period, then exit. A long
        job that can't finish is released (lease dropped) to run again
        later, which is safe because handlers are idempotent.
 
@@ -184,13 +184,13 @@ Finish your design, present it in five minutes out loud, then open the model ans
     scanned by a leader, which publishes jobs when due.
 
     **Failures.** Database down: enqueues fail (clients retry with their
-    keys), workers idle; nothing lost. A worker dies: its leases expire,
+    keys), workers idle. Nothing lost. A worker dies: its leases expire,
     jobs rerun. A poison job: dead-lettered after N attempts, not retried
     forever. Clock skew between workers: leases use the database's
     `now()`, one clock.
 
     **Trade-offs.** Postgres keeps it simple and transactional up to a few
-    thousand jobs a second; Kafka scales further but loses per-job
+    thousand jobs a second. Kafka scales further but loses per-job
     operations (cancel, reschedule). Fairness by round-robin claiming
     costs a little throughput.
 

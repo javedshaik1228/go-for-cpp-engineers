@@ -8,7 +8,7 @@ and to stop starting work that can't finish in time.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Why overload collapses; Shed early and cheaply; Deadlines across hops |
+| S1 | [Learn](#s1-learn) | Why overload collapses. Shed early and cheaply. Deadlines across hops |
 | S2 | [Build](#s2-build) | Shedding load before it cascades |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get the milestone's tests green, then the interview drill |
 
@@ -53,17 +53,17 @@ possible**:
 
 - **Cap the requests in flight.** A semaphore around the handler, sized to
   what the service can actually serve (measure it under load).
-- **Queue a little, briefly.** A short queue absorbs bursts; a long one
+- **Queue a little, briefly.** A short queue absorbs bursts. A long one
   just adds latency. Give queued requests a timeout well under the
   clients'.
 - **Refuse the rest at once** with 503 and `Retry-After`. A refusal costs
-  microseconds; a well-behaved client backs off, and the clients that do
+  microseconds. A well-behaved client backs off, and the clients that do
   get through are served fast.
 - **Shed before expensive work.** `payd` sheds before authentication:
   under overload, even hashing an API key is work to avoid.
 
 Two refinements real systems add: **LIFO queueing** under overload (the
-newest request is the one whose client is still waiting; Facebook found
+newest request is the one whose client is still waiting. Facebook found
 this cut tail latency sharply), and **adaptive limits** that adjust the
 cap from observed latency, like TCP congestion control (Netflix's
 concurrency-limits library). Clients have their part too: retries with
@@ -134,7 +134,7 @@ func Shed(l *shed.Limiter) Middleware // nil: sheds nothing
 Write `internal/shed/shed.go` and the middleware.
 
 - **Slots** are a buffered channel with `maxInFlight` capacity. `Acquire`
-  first tries a non-blocking send; if that works, it returns a release
+  first tries a non-blocking send. If that works, it returns a release
   function that receives from the channel.
 - **The queue** is a counter, not a data structure: increment it with
   `atomic.Int64.Add` and, if it's now over `maxQueue`, decrement it and
@@ -142,7 +142,7 @@ Write `internal/shed/shed.go` and the middleware.
   the queue timeout (`ErrQueueTimeout`) or the caller's context, and
   decrement on the way out. Count refusals for `Shed`.
 - **`Check`** returns `ErrNoBudget` if the context's deadline is closer
-  than `need`; no deadline means no limit.
+  than `need`. No deadline means no limit.
 - **`Share`** returns a child context with `fraction` of the remaining
   time, or a plain cancelable child if there's no deadline.
 - **`httpapi.Shed`** acquires a slot per request and releases it when the
@@ -176,7 +176,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **Queues grew without bound.** Past capacity, every request waits
        behind the others (Little's law), so latency climbs for everyone.
     2. **Timeouts and retries closed the loop.** Clients gave up and
-       retried; the server kept working on abandoned requests. Goodput fell
+       retried. The server kept working on abandoned requests. Goodput fell
        to zero at 100% busy, and the retry load kept it there after the
        spike: a metastable failure.
     3. **Server side:** cap concurrency, keep queues short with a wait
@@ -190,11 +190,11 @@ Finish today's build step until its tests pass. Then answer the question out lou
        and circuit breakers (Day 25) so a struggling dependency gets room to
        recover.
     6. **Verify it:** load-test past capacity and watch goodput, not just
-       latency; alert on the shed count.
+       latency. Alert on the shed count.
 
     **Follow-ups to expect.** "How do you pick the limit?" (load-test to
     find the knee in the latency curve, or adapt it from measured latency).
-    "Why not autoscale?" (scaling takes minutes; shedding works in
+    "Why not autoscale?" (scaling takes minutes. Shedding works in
     milliseconds and keeps you alive until it arrives).
 
 ## Wrap-up

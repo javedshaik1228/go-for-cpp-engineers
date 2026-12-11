@@ -10,7 +10,7 @@ API keys are stored hashed
 :   The merchant directory keeps `SHA-256(key)` only. Lookups hash the
     presented key and compare with `crypto/subtle.ConstantTimeCompare`, so
     response timing doesn't leak how much of a key matched. High-entropy
-    random keys make a plain SHA-256 appropriate; passwords would need a slow
+    random keys make a plain SHA-256 appropriate. Passwords would need a slow
     KDF instead.
 
 Merchants only see their own data
@@ -20,7 +20,7 @@ Merchants only see their own data
 
 The admin listener is local only
 :   `/metrics`, `/livez`, `/readyz` and `/debug/pprof/` bind to `127.0.0.1`.
-    pprof can dump heap contents and burn CPU on demand; it must never be
+    pprof can dump heap contents and burn CPU on demand. It must never be
     reachable from the internet. In Kubernetes, probes reach it through the
     pod network namespace, not a public Service.
 
@@ -51,12 +51,12 @@ Containers run unprivileged
 
 The simulators are unauthenticated
 :   `cmd/sim` stands in for banks and risk vendors on localhost. Real
-    acquirer links use mTLS at minimum; Day 25 has an optional stretch that adds
+    acquirer links use mTLS at minimum. Day 25 has an optional stretch that adds
     it with a test certificate authority.
 
 Secrets come from flags and environment variables
 :   Fine for local runs. In production they'd come from a secret manager and
-    be rotated; the Day 41 manifests show where a Kubernetes Secret plugs in.
+    be rotated. The Day 41 manifests show where a Kubernetes Secret plugs in.
 
 Logs aren't scrubbed by a central filter
 :   The code avoids logging secrets, keys and request bodies at the call

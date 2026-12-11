@@ -4,7 +4,7 @@ Today `payd` learns to stop cleanly on `SIGTERM`, in an order that loses no work
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Ordered graceful shutdown; Don't let hard shutdown burn a retry attempt; `Context.WithoutCancel` and database shutdown ordering; Why `app.App.Serve` waits on `Broker.WaitDrained` before `Consumer.Close` |
+| S1 | [Learn](#s1-learn) | Ordered graceful shutdown. Don't let hard shutdown burn a retry attempt. `Context.WithoutCancel` and database shutdown ordering. Why `app.App.Serve` waits on `Broker.WaitDrained` before `Consumer.Close` |
 | S2 | [Build](#s2-build) | `internal/app` ordered shutdown |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -134,7 +134,7 @@ go test -tags=integration -c ./internal/pgstore ./migrations ./internal/merchant
 ??? tip "Hint 2: non-blocking per-merchant bulkhead"
     Don't block worker goroutines waiting on another tenant's semaphore slot
     inside `workpool`. Instead, call `tryAcquireMerchant(d.MerchantID)` in
-    `DispatchOnce`; if that merchant is at `MaxPerMerchant`, call
+    `DispatchOnce`. If that merchant is at `MaxPerMerchant`, call
     `ReleaseLease` on the extra rows and continue submitting later rows in the
     batch for other merchants. Release the merchant slot and call `d.Notify()`
     when `deliver` returns.
@@ -244,7 +244,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
          via `context.WithoutCancel` before the DB pool closes, so the next
          pod won't double-deliver.
        - If the target hangs past `ShutdownTimeout`, `workpool.Close` cancels
-         the worker context, aborting the TCP socket; `deliver` detects
+         the worker context, aborting the TCP socket. `deliver` detects
          `ctx.Err() != nil` and calls `ReleaseLease` so the next replica picks
          up cleanly without wasting an attempt (or at worst `lease_until`
          expires if the pod receives `SIGKILL`).
@@ -265,7 +265,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
       transactions, outbox rows, and `lease_until` expiry leave zero corrupt
       state.
     - *"What if the merchant received the webhook just as `payd` timed out?"*
-      Webhooks are at-least-once by contract; merchants must deduplicate on
+      Webhooks are at-least-once by contract. Merchants must deduplicate on
       `Payd-Event-Id` (`webhook_deliveries` and our own `sim.WebhookSink`
       expose `Payd-Event-Id` for that reason).
 
@@ -278,7 +278,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
     **Where it comes up.** Production readiness and Go backend systems rounds
     (Mercari, PayPay, Tier-4/fintech backends) and the graceful shutdown item on
-    the [interview checklist](../interview/index.md); see also the
+    the [interview checklist](../interview/index.md). See also the
     [5-minute walkthrough](../interview/walkthrough.md#415-operations).
 
 ---
@@ -299,7 +299,7 @@ signing with replay tolerance, and ordered graceful shutdown. See the
 - [AWS Builders' Library: Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 
 **New rows for the [C++ → Go reference](../reference/index.md):**
-webhook payload signing → `crypto/hmac` + `hmac.Equal` with `t=...,v1=...`;
-per-tenant bulkhead → bounded `workpool.Pool` + per-merchant active cap;
-ordered daemon teardown → readiness flip, `http.Server.Shutdown`,
+webhook payload signing → `crypto/hmac` + `hmac.Equal` with `t=...,v1=...`.
+Per-tenant bulkhead → bounded `workpool.Pool` + per-merchant active cap.
+Ordered daemon teardown → readiness flip, `http.Server.Shutdown`,
 `grpc.GracefulStop`, worker drain, resource `Close`.

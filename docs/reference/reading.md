@@ -1,16 +1,22 @@
 # Reading list
 
-Free and official sources only: the Go project's own docs and blog, the
-documentation of the libraries the course uses, and a few primary sources
-for the distributed-systems patterns. Grouped by topic, with the days they
-support.
+Free and official sources only. They are the Go project's docs and blog, the
+libraries' own documentation, and a few primary sources for the
+distributed-systems patterns. Grouped by topic, with the days they support.
 
 !!! tip "Start here"
-    ★ marks the eight to read first, roughly in this order: Go Slices usage
-    and internals, Code Review Comments, the Go memory model, the GC guide,
-    the diagnostics guide, the Go 1.26 release notes, Brandur Leach on
-    idempotency keys, and the AWS Builders' Library article on timeouts and
-    retries. Together they cover most of what senior interviews probe.
+    ★ marks the eight to read first. Roughly in this order, they are:
+
+    1. Go Slices usage and internals
+    2. Code Review Comments
+    3. the Go memory model
+    4. the GC guide
+    5. the diagnostics guide
+    6. the Go 1.26 release notes
+    7. Brandur Leach on idempotency keys
+    8. the AWS Builders' Library article on timeouts and retries.
+
+    Together they cover most of what senior interviews probe.
 
 ## Language, spec and style
 
@@ -26,7 +32,7 @@ Days [1](../course/day-01.md), [4](../course/day-04.md) and
   review checklist most Go teams apply, whether they say so or not.
 - [Google Go style guide](https://google.github.io/styleguide/go/) and the
   [Uber Go style guide](https://github.com/uber-go/guide/blob/master/style.md).
-  Two widely used house styles; Uber's has many concrete do/don't pairs.
+  Two widely used house styles. Uber's has many concrete do/don't pairs.
 - ★ [Go blog: slices, usage and internals](https://go.dev/blog/slices-intro).
   The slice header and `append`, in a few diagrams.
 - [Go blog: maps in action](https://go.dev/blog/maps) and
@@ -41,7 +47,7 @@ Days [1](../course/day-01.md), [4](../course/day-04.md) and
 - [Go blog: robust generic functions on slices](https://go.dev/blog/generic-slice-functions)
   and [Go blog: deconstructing type parameters](https://go.dev/blog/deconstructing-type-parameters).
 - [Go blog: the laws of reflection](https://go.dev/blog/laws-of-reflection).
-  How interface values relate to types and values; useful background for the
+  How interface values relate to types and values. Useful background for the
   typed-nil bug.
 
 ## Modules, toolchains and releases
@@ -56,7 +62,7 @@ Day [1](../course/day-01.md), and whenever a version question comes up.
 - Release notes: ★ [Go 1.26](https://go.dev/doc/go1.26),
   [Go 1.25](https://go.dev/doc/go1.25), [Go 1.24](https://go.dev/doc/go1.24),
   [Go 1.23](https://go.dev/doc/go1.23), [Go 1.22](https://go.dev/doc/go1.22).
-  Each is short; between them they cover almost every "what's new" question.
+  Each is short. Between them they cover almost every "what's new" question.
 - [Go blog: go fix](https://go.dev/blog/gofix) and
   [Go blog: the source-level inliner](https://go.dev/blog/inliner), the
   machinery behind the revamped `go fix` in Go 1.26.
@@ -106,7 +112,7 @@ Days [13](../course/day-13.md), [16](../course/day-16.md) and
   [Go blog: testing time](https://go.dev/blog/testing-time).
 - Runtime source:
   [`proc.go`](https://github.com/golang/go/blob/go1.26.11/src/runtime/proc.go)
-  (the scheduler; the header comment explains G, M and P),
+  (the scheduler. The header comment explains G, M and P),
   [`runtime2.go`](https://github.com/golang/go/blob/go1.26.11/src/runtime/runtime2.go)
   (the structs, including `iface` and `eface`) and
   [`chan.go`](https://github.com/golang/go/blob/go1.26.11/src/runtime/chan.go)
@@ -155,7 +161,7 @@ Days [28](../course/day-28.md) and [32](../course/day-32.md).
 Days [32](../course/day-32.md) and [35](../course/day-35.md).
 
 - ★ [Brandur Leach: implementing Stripe-like idempotency keys in Postgres](https://brandur.org/idempotency-keys).
-  Recovery points, atomic phases and the schema; Day 32 follows it.
+  Recovery points, atomic phases and the schema. Day 32 follows it.
 - [IETF draft: the Idempotency-Key HTTP header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
   and [Stripe: designing robust APIs with idempotency](https://stripe.com/blog/idempotency).
 - [Transactional outbox pattern](https://microservices.io/patterns/data/transactional-outbox.html).

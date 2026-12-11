@@ -8,7 +8,7 @@ still shows each client its own writes.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Consistency models, strongest to weakest; CAP and PACELC, read carefully; Session guarantees with a token |
+| S1 | [Learn](#s1-learn) | Consistency models, strongest to weakest. CAP and PACELC, read carefully. Session guarantees with a token |
 | S2 | [Build](#s2-build) | Read-your-writes with a read replica |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -40,7 +40,7 @@ nanoseconds:
 |---|---|---|
 | **Linearizable** | Every operation appears to happen at one instant between its call and its return, in an order consistent with real time. Once a write returns, every later read sees it. | etcd, ZooKeeper writes, Spanner, a single Postgres primary |
 | **Sequential** | One total order that respects each client's own order, but not real time | ZooKeeper reads from followers |
-| **Causal** | If B could have seen A, everyone sees A before B; unrelated writes may appear in any order | MongoDB causal sessions, COPS |
+| **Causal** | If B could have seen A, everyone sees A before B. Unrelated writes may appear in any order | MongoDB causal sessions, COPS |
 | **Read-your-writes, monotonic reads** | A client sees its own writes, and never goes back in time. Nothing about other clients. | What we build today |
 | **Eventual** | If writes stop, replicas converge. Until then, anything. | DNS, Dynamo-style stores with R + W ≤ N |
 
@@ -68,7 +68,7 @@ optional, so the only choice is what to do during one.
   replicas of a shopping cart accept adds independently.
 
 CAP says nothing about the 99.9% of the time when there's no partition.
-**PACELC** fills that in: if **P**artitioned, choose **A** or **C**;
+**PACELC** fills that in: if **P**artitioned, choose **A** or **C**.
 **E**lse, choose **L**atency or **C**onsistency. A synchronous replica
 costs latency on every write even on a perfect network.
 
@@ -87,10 +87,10 @@ captured a payment not to refresh and see it pending. That's a
 
 1. Every write on the primary gets a **log sequence number** (LSN): its
    position in the change log that replicas apply in order. Postgres calls
-   this `pg_current_wal_lsn()`; MySQL has GTIDs.
+   this `pg_current_wal_lsn()`. MySQL has GTIDs.
 2. The write returns the LSN to the client, as a header or a cookie.
 3. The client sends it back with its next read. If the replica has
-   applied at least that LSN, the replica answers; otherwise the primary
+   applied at least that LSN, the replica answers. Otherwise the primary
    does (or the read waits briefly for the replica).
 
 Clients without a token read the replica and accept the lag. The primary
@@ -101,7 +101,7 @@ token: send the highest LSN you've seen, not just your own writes.
 !!! tip "Interview phrasing"
     "We replicate asynchronously for read scaling, so replicas lag by tens
     of milliseconds. Users get read-your-writes through an LSN token on
-    their session; everyone else accepts eventual consistency." That one
+    their session. Everyone else accepts eventual consistency." That one
     sentence shows you know the model, the mechanism and the trade.
 
 ---
@@ -194,7 +194,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > your options?
 
 ??? note "Model answer"
-    1. **Replication lag.** The write went to the primary; the reload read a
+    1. **Replication lag.** The write went to the primary. The reload read a
        replica that hadn't applied it yet. Asynchronous replication makes
        that window normal, usually milliseconds, sometimes seconds.
     2. **Read-your-writes with a token:** return the write's LSN, send it

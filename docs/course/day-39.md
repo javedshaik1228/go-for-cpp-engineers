@@ -1,10 +1,12 @@
 # Day 39 · Bulkheads, backoff and dead letters
 
-Today webhook delivery gets robust against slow and broken merchants: per-merchant bulkheads, backoff, and a dead-letter queue, proven end to end against a simulated receiver.
+Today webhook delivery learns to survive slow and broken merchants:
+per-merchant bulkheads, backoff, and a dead-letter queue, proven end to end
+against a simulated receiver.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Per-merchant bulkhead and head-of-line blocking; Exponential backoff with full jitter, then DLQ; Gotcha while writing the tests: `httptest.Server.Close` waits for hung handlers |
+| S1 | [Learn](#s1-learn) | Per-merchant bulkhead and head-of-line blocking. Exponential backoff with full jitter, then DLQ. Gotcha while writing the tests: `httptest.Server.Close` waits for hung handlers |
 | S2 | [Build](#s2-build) | `sim webhook-sink` and smoke test |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 

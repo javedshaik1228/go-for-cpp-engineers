@@ -2,7 +2,7 @@
 
 A Rosetta table from the C++ you know to the Go you'll write, with the
 catch in each mapping and the day that covers it. The traps themselves are
-collected on the [gotchas](gotchas.md) page; the sources are on the
+collected on the [gotchas](gotchas.md) page. The sources are on the
 [reading list](reading.md).
 
 !!! warning "C++ instinct"
@@ -13,20 +13,20 @@ collected on the [gotchas](gotchas.md) page; the sources are on the
 
 | C++ | Go | Notes | Day |
 |---|---|---|---|
-| Translation units, separate compilation, the linker | Packages compiled as a unit; `go build` builds and links the whole module graph | A package is one directory. No link order, no ODR violations, no build scripts; the build cache is keyed by content | [1](../course/day-01.md) |
+| Translation units, separate compilation, the linker | Packages compiled as a unit. `go build` builds and links the whole module graph | A package is one directory. No link order, no ODR violations, no build scripts. The build cache is keyed by content | [1](../course/day-01.md) |
 | Headers, `public:` / `private:` | Exported identifiers (capitalized) | Two levels only: exported or package-private. `internal/` limits who may import a package | [1](../course/day-01.md) |
 | Namespaces | Packages | The package name qualifies every use (`money.Parse`). No nesting, no `using namespace` | [1](../course/day-01.md) |
-| `class` | `struct` plus methods | Methods can be declared in any file of the same package. The receiver is explicit; there's no `this` | [1](../course/day-01.md) |
+| `class` | `struct` plus methods | Methods can be declared in any file of the same package. The receiver is explicit. There's no `this` | [1](../course/day-01.md) |
 | Constructors, default member initializers | Zero values, plus `NewX` functions by convention | Make the zero value useful. No overloading, so options become a config struct or functional options | [1](../course/day-01.md) |
-| Destructors, RAII | `defer x.Close()` | Nothing runs deterministically when a value dies. The GC frees memory, never files, locks or connections; `runtime.AddCleanup` is a safety net, not a destructor | [10](../course/day-10.md) |
+| Destructors, RAII | `defer x.Close()` | Nothing runs deterministically when a value dies. The GC frees memory, never files, locks or connections. `runtime.AddCleanup` is a safety net, not a destructor | [10](../course/day-10.md) |
 | `const` member functions | Value receivers | The method gets a copy. There's no `const` for variables or parameters, only compile-time constants | [1](../course/day-01.md) |
 | References, pointer arithmetic | Pointers, without arithmetic | No `T&`. `&local` is fine to return: escape analysis moves it to the heap. Pointer arithmetic only through `unsafe` | [1](../course/day-01.md), [10](../course/day-10.md) |
 | `std::unique_ptr` | Nothing | No ownership types. "Who calls `Close`" is a documented convention | [10](../course/day-10.md) |
 | `std::shared_ptr`, `std::weak_ptr` | Plain pointers (GC), `weak.Pointer[T]` | No reference counts, no cycles to break. `weak` (Go 1.24) is for caches and canonicalization maps | [10](../course/day-10.md) |
-| Move semantics, copy elision | Copies of small values; escape analysis | No rvalue references. Small structs are copied; large data travels as a pointer or a slice | [10](../course/day-10.md) |
+| Move semantics, copy elision | Copies of small values. Escape analysis | No rvalue references. Small structs are copied. Large data travels as a pointer or a slice | [10](../course/day-10.md) |
 | Signed overflow is UB | Defined two's-complement wraparound | Also defined: shifts by at least the width, and `MinInt64 / -1` (equals `MinInt64`). Division by zero panics | [1](../course/day-01.md) |
 | `constexpr`, `static_assert` | Untyped constants | Constant arithmetic is exact and overflow-checked at compile time. No `constexpr` functions | [1](../course/day-01.md) |
-| `enum class` | A defined type plus a `const` block with `iota` | Not closed: `Status(42)` compiles. Validate at the boundaries; generate `String` with `stringer` via `go tool` | [7](../course/day-07.md) |
+| `enum class` | A defined type plus a `const` block with `iota` | Not closed: `Status(42)` compiles. Check at the boundaries. Generate `String` with `stringer` via `go tool` | [7](../course/day-07.md) |
 | Operator overloading | None | `a.Add(b)`, `cmp.Compare(a, b)`. Only built-in types get `+`, `<`, `==` | [1](../course/day-01.md) |
 | `std::format`, `printf` | `fmt` | `%v`, `%+v`, `%#v`, `%T`, and `%w` in `fmt.Errorf`. `go vet` checks format strings | [1](../course/day-01.md) |
 
@@ -38,7 +38,7 @@ collected on the [gotchas](gotchas.md) page; the sources are on the
 | Inheritance | Embedding | Promotes fields and methods. A promoted method's receiver is still the inner value: no virtual dispatch back to the outer type, no `protected` | [7](../course/day-07.md) |
 | Templates | Generics (type parameters) | GC-shape stenciling with dictionaries, not full monomorphization. No specialization, no non-type parameters, no SFINAE | [7](../course/day-07.md) |
 | Concepts | Constraints: interfaces with type sets, `comparable`, `cmp.Ordered` | `~int` means "any type whose underlying type is `int`" | [7](../course/day-07.md) |
-| `std::variant`, `std::visit` | A sealed interface (unexported marker method) and a type switch | The compiler doesn't check the switch is exhaustive; linters can | [7](../course/day-07.md) |
+| `std::variant`, `std::visit` | A sealed interface (unexported marker method) and a type switch | The compiler doesn't check the switch is exhaustive. Linters can | [7](../course/day-07.md) |
 | `dynamic_cast`, RTTI | Type assertions `v.(T)`, type switches, `errors.AsType` | The comma-ok form `t, ok := v.(T)` never panics | [7](../course/day-07.md) |
 | Lambdas, `std::function` | Closures, function values | Closures capture variables, not values, always. Calling a nil func panics | [1](../course/day-01.md) |
 
@@ -46,7 +46,7 @@ collected on the [gotchas](gotchas.md) page; the sources are on the
 
 | C++ | Go | Notes | Day |
 |---|---|---|---|
-| Exceptions | `error` values; `panic` and `recover` for bugs | A panic unwinds running defers. `recover` works only in a deferred call in the same goroutine; an unrecovered panic in any goroutine kills the process | [1](../course/day-01.md), [10](../course/day-10.md) |
+| Exceptions | `error` values. `panic` and `recover` for bugs | A panic unwinds running defers. `recover` works only in a deferred call in the same goroutine. An unrecovered panic in any goroutine kills the process | [1](../course/day-01.md), [10](../course/day-10.md) |
 | `std::expected<T, E>` | `(T, error)` | By convention, other results are zero when `err != nil`. Checked right at the call site | [1](../course/day-01.md) |
 | `std::optional<T>` | `*T`, `(v, ok)`, or a zero value meaning unset | Map lookups, type assertions and channel receives all have a comma-ok form | [4](../course/day-04.md) |
 | `std::error_code`, exception hierarchies, `std::throw_with_nested` | Sentinel errors, typed errors, wrapping with `%w` | Match with `errors.Is` and `errors.AsType`, never with `==` on wrapped errors or with strings | [1](../course/day-01.md) |
@@ -58,22 +58,22 @@ collected on the [gotchas](gotchas.md) page; the sources are on the
 | `std::vector<T>`, `std::span<T>` | Slices `[]T` | A slice is a span that can grow. `append` may reallocate, or may write into an array someone else shares | [4](../course/day-04.md) |
 | `std::array<T, N>` | Arrays `[N]T` | Arrays are values: assignment, passing and `range` copy the whole array | [4](../course/day-04.md) |
 | `std::unordered_map`, `absl::flat_hash_map` | `map[K]V` | Swiss tables since Go 1.24. Iteration order is randomized, concurrent writes are fatal, and you can't take an element's address | [4](../course/day-04.md) |
-| `std::string`, `std::string_view` | `string`, `[]byte` | Strings are immutable bytes, usually UTF-8; substrings share memory. `len` counts bytes; `range` yields runes | [4](../course/day-04.md) |
-| C++20 ranges, generators | `iter.Seq[V]`, `iter.Seq2[K, V]`, range over functions (Go 1.23) | Push iterators; `iter.Pull` converts to pull style. `slices.All`, `maps.Keys` and friends return iterators | [4](../course/day-04.md) |
+| `std::string`, `std::string_view` | `string`, `[]byte` | Strings are immutable bytes, usually UTF-8. Substrings share memory. `len` counts bytes. `range` yields runes | [4](../course/day-04.md) |
+| C++20 ranges, generators | `iter.Seq[V]`, `iter.Seq2[K, V]`, range over functions (Go 1.23) | Push iterators. `iter.Pull` converts to pull style. `slices.All`, `maps.Keys` and friends return iterators | [4](../course/day-04.md) |
 | `<algorithm>` | `slices`, `maps`, `cmp` packages | `slices.Sort`, `slices.BinarySearch`, `slices.Clone`, `min` and `max` built-ins | [4](../course/day-04.md) |
 
 ## Concurrency
 
 | C++ | Go | Notes | Day |
 |---|---|---|---|
-| `std::thread`, `std::async`, `std::jthread` | Goroutines; errgroup for structured fan-out | No handle to join or cancel. Use `sync.WaitGroup` (with `WaitGroup.Go` since 1.25), errgroup or channels, and `context` to stop | [13](../course/day-13.md), [16](../course/day-16.md) |
-| Stackless coroutines | Goroutines with growable stacks | Stacks start at a few KB and grow by copying. Blocking code is fine; the scheduler multiplexes it | [13](../course/day-13.md) |
-| `std::mutex`, `std::condition_variable` | `sync.Mutex`, `sync.Cond`, or channels | `sync.Mutex` isn't reentrant and has no owner. `sync.Cond` is rarely the right tool; a channel usually is | [13](../course/day-13.md), [19](../course/day-19.md) |
+| `std::thread`, `std::async`, `std::jthread` | Goroutines. Errgroup for structured fan-out | No handle to join or cancel. Use `sync.WaitGroup` (with `WaitGroup.Go` since 1.25), errgroup or channels, and `context` to stop | [13](../course/day-13.md), [16](../course/day-16.md) |
+| Stackless coroutines | Goroutines with growable stacks | Stacks start at a few KB and grow by copying. Blocking code is fine. The scheduler multiplexes it | [13](../course/day-13.md) |
+| `std::mutex`, `std::condition_variable` | `sync.Mutex`, `sync.Cond`, or channels | `sync.Mutex` isn't reentrant and has no owner. `sync.Cond` is rarely the right tool. A channel usually is | [13](../course/day-13.md), [19](../course/day-19.md) |
 | `std::shared_mutex` | `sync.RWMutex` | A waiting writer blocks new readers, so recursive read locking can deadlock | [19](../course/day-19.md) |
-| `std::call_once` | `sync.Once`, `sync.OnceValue`, `sync.OnceFunc` | `OnceValue` returns the computed value; a panic in it is re-raised on every call | [19](../course/day-19.md) |
+| `std::call_once` | `sync.Once`, `sync.OnceValue`, `sync.OnceFunc` | `OnceValue` returns the computed value. A panic in it is re-raised on every call | [19](../course/day-19.md) |
 | `std::atomic<T>`, `memory_order` | `sync/atomic`: `atomic.Int64`, `atomic.Pointer[T]` | Sequentially consistent only. No relaxed or acquire/release variants | [19](../course/day-19.md) |
 | `std::stop_token`, `std::stop_source` | `context.Context` | Also carries deadlines and request-scoped values. Passed explicitly as the first parameter | [16](../course/day-16.md) |
-| Boost.Asio, epoll and kqueue loops | Goroutines on the netpoller | You write blocking code per connection; the runtime uses epoll or kqueue underneath | [13](../course/day-13.md) |
+| Boost.Asio, epoll and kqueue loops | Goroutines on the netpoller | You write blocking code per connection. The runtime uses epoll or kqueue underneath | [13](../course/day-13.md) |
 
 ## I/O and services
 
@@ -94,14 +94,14 @@ collected on the [gotchas](gotchas.md) page; the sources are on the
 | Google Benchmark | `testing.B` with `b.Loop` (Go 1.24), `benchstat` | `-benchmem` reports allocations. Compare runs statistically with `benchstat` | [4](../course/day-04.md), [10](../course/day-10.md) |
 | libFuzzer | `go test -fuzz` | Coverage-guided. Failing inputs land in `testdata/fuzz/` and replay as regular tests | [1](../course/day-01.md) |
 | ThreadSanitizer | `go test -race` | Built on the same ThreadSanitizer runtime. Finds races that actually happen during the run | [13](../course/day-13.md) |
-| AddressSanitizer | Bounds checks, nil checks, the GC | Out-of-bounds and nil dereferences become panics; use-after-free can't happen in safe Go. `-asan` exists for cgo code | [10](../course/day-10.md) |
+| AddressSanitizer | Bounds checks, nil checks, the GC | Out-of-bounds and nil dereferences become panics. Use-after-free can't happen in safe Go. `-asan` exists for cgo code | [10](../course/day-10.md) |
 | `perf`, VTune | pprof (CPU, heap, goroutine, block, mutex) and execution traces | `go tool pprof -http`. `perf` still works on Go binaries | [10](../course/day-10.md), [41](../course/day-41.md) |
-| gdb, lldb | Delve (`dlv`) | Understands goroutines and the runtime; editors with Go support use it as their debugger. Not covered in the course | n/a |
+| gdb, lldb | Delve (`dlv`) | Understands goroutines and the runtime. Editors with Go support use it as their debugger. Not covered in the course | n/a |
 | clang-format | `gofmt` | One format, no options | [1](../course/day-01.md) |
 | clang-tidy, `-Wall` | `go vet`, golangci-lint, `go fix` | `go fix` (revamped in Go 1.26) applies modernizers that rewrite code to current idioms | [1](../course/day-01.md) |
 | `#ifdef CHAOS` | `//go:build chaos` vs `//go:build !chaos` | Fault injection compiles out completely unless `-tags=chaos` is passed | [41](../course/day-41.md) |
 | LTTng ring buffer, `perf` | `runtime/trace.FlightRecorder`, `net/http/pprof` | Rolling in-memory execution trace buffer (Go 1.25+) snapped via `WriteTo` on slow tails | [41](../course/day-41.md) |
-| Manual thread affinity, jemalloc limit | Container-aware `GOMAXPROCS` (Go 1.25+), `debug.SetMemoryLimit` | Runtime adjusts `GOMAXPROCS` from CPU quotas; `memlimit` reads `/sys/fs/cgroup/memory.max` to set 90% soft heap budget | [41](../course/day-41.md) |
+| Manual thread affinity, jemalloc limit | Container-aware `GOMAXPROCS` (Go 1.25+), `debug.SetMemoryLimit` | Runtime adjusts `GOMAXPROCS` from CPU quotas. `memlimit` reads `/sys/fs/cgroup/memory.max` to set 90% soft heap budget | [41](../course/day-41.md) |
 
 ## Data, messaging and operations
 
@@ -110,6 +110,6 @@ collected on the [gotchas](gotchas.md) page; the sources are on the
 | libpqxx / ODB | `github.com/jackc/pgx/v5` (`pgxpool`) | Native Postgres types, batches, context-aware pool limits and `40001`/`40P01` retries (`pgstore.InTx`) | [28](../course/day-28.md) |
 | hiredis / redis++ | `github.com/redis/go-redis/v9` | Cache-aside `RedisSource` decorator with `JitterTTL` and non-fatal DB fallback | [32](../course/day-32.md) |
 | Distributed try-lock + WAL state machine | Postgres `(merchant_id, key)` idempotency + recovery points | SHA-256 request fingerprint (`422`), stale-lock expiry (`409`), bank pinning across retries | [32](../course/day-32.md) |
-| Multi-store SQL tx + worker table | `Transactor` + `SELECT ... FOR UPDATE SKIP LOCKED` | `payments`, `ledger`, and `outbox` commit together; `Outbox.Drain` feeds a partitioned broker | [35](../course/day-35.md) |
-| OpenSSL HMAC + `CRYPTO_memcmp` + ordered teardown | `crypto/hmac` + `hmac.Equal`, `workpool.Pool`, `app.App` | `t=...,v1=...` signatures with 5m replay window; leased workers, per-merchant bulkheads, ordered `SIGTERM` drain | [38](../course/day-38.md) |
+| Multi-store SQL tx + worker table | `Transactor` + `SELECT ... FOR UPDATE SKIP LOCKED` | `payments`, `ledger`, and `outbox` commit together. `Outbox.Drain` feeds a partitioned broker | [35](../course/day-35.md) |
+| OpenSSL HMAC + `CRYPTO_memcmp` + ordered teardown | `crypto/hmac` + `hmac.Equal`, `workpool.Pool`, `app.App` | `t=...,v1=...` signatures with 5m replay window. Leased workers, per-merchant bulkheads, ordered `SIGTERM` drain | [38](../course/day-38.md) |
 | Static musl container | `CGO_ENABLED=0` -> `gcr.io/distroless/static-debian12:nonroot` | No shell, read-only rootfs, loopback-only admin `:9090` separated from public `Service` | [41](../course/day-41.md) |

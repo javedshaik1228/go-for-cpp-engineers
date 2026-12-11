@@ -14,13 +14,13 @@ links to the day that covers it properly.
 
 ??? question "What are the zero values, and which ones are usable as-is?"
     Numbers `0`, strings `""`, bools `false`, and `nil` for pointers,
-    slices, maps, channels, functions and interfaces; structs are zero field
-    by field. A nil slice works with `len`, `range` and `append`; a nil map
-    can be read but not written; `var mu sync.Mutex` and
+    slices, maps, channels, functions and interfaces. Structs are zero field
+    by field. A nil slice works with `len`, `range` and `append`. A nil map
+    can be read but not written. `var mu sync.Mutex` and
     `var b strings.Builder` are ready to use. [Day 1](../course/day-01.md)
 
 ??? question "Does Go convert between numeric types implicitly?"
-    Never, not even `int32` to `int64`; `a + b` with mismatched types is a
+    Never, not even `int32` to `int64`. `a + b` with mismatched types is a
     compile error. Untyped constants are the exception: `x * 2` works for
     any numeric `x` because the constant `2` takes on `x`'s type.
     [Day 1](../course/day-01.md)
@@ -33,14 +33,14 @@ links to the day that covers it properly.
 
 ??? question "When do deferred calls run, and when are their arguments evaluated?"
     When the surrounding function returns (normally or by panic), in LIFO
-    order. Arguments are evaluated at the `defer` statement, not at exit; a
+    order. Arguments are evaluated at the `defer` statement, not at exit. A
     deferred closure sees variables as they are at exit and can change named
     results. [Day 10](../course/day-10.md)
 
 ??? question "What changed about loop variables in Go 1.22?"
     Each iteration of a `for` loop now gets a fresh variable, so closures
     and goroutines no longer share one. It applies to modules whose `go.mod`
-    says `go 1.22` or later; older modules keep the old semantics.
+    says `go 1.22` or later. Older modules keep the old semantics.
     [Day 4](../course/day-04.md)
 
 ??? question "Value receiver or pointer receiver?"
@@ -50,7 +50,7 @@ links to the day that covers it properly.
     without a reason. [Day 1](../course/day-01.md)
 
 ??? question "What's in the method set of `T` vs `*T`?"
-    `T` has only value-receiver methods; `*T` has both. So a `T` value
+    `T` has only value-receiver methods. `*T` has both. So a `T` value
     doesn't satisfy an interface that needs a pointer method. Calling
     `v.PtrMethod()` on an addressable `v` still works because the compiler
     takes `&v`, but map elements aren't addressable.
@@ -64,7 +64,7 @@ links to the day that covers it properly.
     caller share the array. [Day 4](../course/day-04.md)
 
 ??? question "When does `append` allocate, and why does that cause bugs?"
-    Only when length would exceed capacity; then it allocates a bigger array
+    Only when length would exceed capacity. Then it allocates a bigger array
     (roughly doubling for small slices, growing more slowly for large ones)
     and copies. Otherwise it writes into the shared array, so an `append` on
     one slice can overwrite elements another slice still sees.
@@ -105,7 +105,7 @@ links to the day that covers it properly.
 
 ??? question "How is an interface value laid out?"
     Two words. A non-empty interface (`iface`) holds an itab pointer (type
-    plus method table, like a vtable) and a data pointer; the empty
+    plus method table, like a vtable) and a data pointer. The empty
     interface (`eface`, `any`) holds a type pointer and a data pointer.
     [Day 7](../course/day-07.md)
 
@@ -115,12 +115,12 @@ links to the day that covers it properly.
     success, `return nil` literally. [Day 7](../course/day-07.md)
 
 ??? question "How does a type implement an interface?"
-    Implicitly, by having the methods; there's no `implements`. To get a
+    Implicitly, by having the methods. There's no `implements`. To get a
     compile-time check, write `var _ io.Reader = (*T)(nil)`.
     [Day 7](../course/day-07.md)
 
 ??? question "Is embedding inheritance?"
-    No. Embedding promotes the inner type's fields and methods, but a
+    No. Embedding promotes the inner type's fields and methods. But a
     promoted method's receiver is still the inner value, so there's no
     virtual dispatch back into the outer type. It's composition with
     shorthand. [Day 7](../course/day-07.md)
@@ -141,7 +141,7 @@ links to the day that covers it properly.
     the same generically and returns `(T, bool)`. [Day 1](../course/day-01.md)
 
 ??? question "`%w` vs `%v` in `fmt.Errorf`?"
-    `%w` wraps, so `errors.Is` and `errors.As` can still reach the cause;
+    `%w` wraps, so `errors.Is` and `errors.As` can still reach the cause.
     `%v` flattens it to text. Use `%v` on purpose to hide an
     implementation detail. A format can hold several `%w` since Go 1.20.
     [Day 1](../course/day-01.md)
@@ -154,14 +154,14 @@ links to the day that covers it properly.
 
 ??? question "When is `panic` the right tool?"
     For bugs and impossible states: a violated invariant, a programming
-    error at init. Never for bad input or I/O failures; those are `error`
+    error at init. Never for bad input or I/O failures. Those are `error`
     values. [Day 1](../course/day-01.md)
 
 ## Concurrency
 
 ??? question "Closed and nil channels: what do send, receive and close do?"
-    Send on a closed channel panics; close of a closed or nil channel
-    panics; receive from a closed channel drains the buffer, then returns
+    Send on a closed channel panics. Close of a closed or nil channel
+    panics. Receive from a closed channel drains the buffer, then returns
     the zero value with `ok == false`. Send or receive on a nil channel
     blocks forever. [Day 13](../course/day-13.md)
 
@@ -172,7 +172,7 @@ links to the day that covers it properly.
     disable a case. [Day 13](../course/day-13.md)
 
 ??? question "How big is a goroutine's stack?"
-    It starts small (2 KiB by default; the runtime may start it at the
+    It starts small (2 KiB by default. The runtime may start it at the
     average size it has observed) and grows by copying to a larger
     contiguous stack, adjusting pointers. It can shrink during GC.
     [Day 13](../course/day-13.md)
@@ -195,7 +195,7 @@ links to the day that covers it properly.
 
 ??? question "How does context cancellation propagate?"
     Contexts form a tree. Cancelling one closes its `Done` channel and
-    cancels all its children; code stops only if it checks `ctx.Done()` or
+    cancels all its children. Code stops only if it checks `ctx.Done()` or
     passes `ctx` to calls that do. Always call the `cancel` function you get
     back (vet's `lostcancel` checks). [Day 16](../course/day-16.md)
 
@@ -213,10 +213,11 @@ links to the day that covers it properly.
 ## Memory and GC
 
 ??? question "How does Go decide stack or heap?"
-    Escape analysis at compile time: a value goes to the heap if it may
-    outlive its function (returned by pointer, stored in a global, captured
-    and kept, too large, or converted to an interface in many cases).
-    `go build -gcflags=-m` prints the decisions. [Day 10](../course/day-10.md)
+    Escape analysis, at compile time. A value goes to the heap if it may
+    outlive its function. For example: returned by pointer, stored in a
+    global, captured and kept, too large, or (in many cases) converted to an
+    interface. `go build -gcflags=-m` prints the decisions. [Day
+    10](../course/day-10.md)
 
 ??? question "What do `GOGC` and `GOMEMLIMIT` control?"
     `GOGC` (default 100) sets how much the heap may grow over the live heap
@@ -226,7 +227,7 @@ links to the day that covers it properly.
 
 ??? question "What is the Green Tea GC?"
     The default collector in Go 1.26. It's still concurrent, non-moving and
-    non-generational; Green Tea changes marking to scan small objects a
+    non-generational. Green Tea changes marking to scan small objects a
     memory span at a time, which improves locality and cuts GC CPU on many
     workloads. [Day 10](../course/day-10.md)
 
@@ -290,7 +291,7 @@ links to the day that covers it properly.
 ??? question "What is `testing/synctest` for?"
     Testing concurrent, time-dependent code without real sleeps. Inside
     `synctest.Test`, goroutines run in a bubble with a fake clock that
-    advances only when every goroutine in the bubble is blocked;
+    advances only when every goroutine in the bubble is blocked.
     `synctest.Wait` waits for that point. GA since Go 1.25.
     [Day 16](../course/day-16.md)
 
@@ -298,7 +299,7 @@ links to the day that covers it properly.
 
 ??? question "What do the `go` and `toolchain` lines in `go.mod` mean?"
     `go 1.26.0` is the minimum Go version and the language version for the
-    module; an older toolchain won't build it (with `GOTOOLCHAIN=auto` it
+    module. An older toolchain won't build it (with `GOTOOLCHAIN=auto` it
     downloads a newer one instead). `toolchain go1.26.11` names the
     toolchain to use when this is the main module, subject to
     `GOTOOLCHAIN`. [Day 1](../course/day-01.md)

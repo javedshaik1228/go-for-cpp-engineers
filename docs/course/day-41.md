@@ -9,7 +9,7 @@ architecture walkthrough.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Container CPU and memory limits; `GOMEMLIMIT` is a soft target, not a hard cap; Missing cgroup files and `"max"` containers; Untyped float constants vs runtime conversion |
+| S1 | [Learn](#s1-learn) | Container CPU and memory limits. `GOMEMLIMIT` is a soft target, not a hard cap. Missing cgroup files and `"max"` containers. Untyped float constants vs runtime conversion |
 | S2 | [Build](#s2-build) | Cgroup memlimit, chaos tags, and flight recorder |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -35,7 +35,7 @@ architecture walkthrough.
 <div class="illo" data-illo="memlimit"></div>
 
 A container gives your service a CPU budget per period and a hard memory
-ceiling. Go 1.25 sizes `GOMAXPROCS` from the CPU limit; `GOMEMLIMIT` tells
+ceiling. Go 1.25 sizes `GOMAXPROCS` from the CPU limit. `GOMEMLIMIT` tells
 the collector about the memory one.
 
 ??? info "What's happening"
@@ -156,7 +156,7 @@ Rules the tests check:
 ### Cgroup memlimit, chaos tags, and flight recorder {#s3-cgroup-memlimit-chaos-tags-and-flight-recorder}
 
 Write `internal/memlimit/memlimit.go`, `internal/chaos/{noop,chaos}.go`, and
-`internal/obs/flight.go`, and verify both default and `chaos` builds:
+`internal/obs/flight.go`, and check both default and `chaos` builds:
 
 ```sh
 go test -race ./internal/memlimit ./internal/chaos ./internal/obs
@@ -174,7 +174,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > What goes wrong when a Go service runs in a container with a CPU limit and a memory limit, and what do you set?
 
 ??? note "Model answer"
-    1. **CPU:** Go 1.25 and later set `GOMAXPROCS` from the container's CPU limit; older versions used the host's core count and got throttled.
+    1. **CPU:** Go 1.25 and later set `GOMAXPROCS` from the container's CPU limit. Older versions used the host's core count and got throttled.
     2. **Memory:** the kernel kills the process at the memory limit, while the GC by default only reacts to heap growth. Set `GOMEMLIMIT` to roughly 90% of the limit.
     3. **It's a soft limit:** with too much live data the GC thrashes rather than stopping you, so alert on GC CPU too.
     4. **Read the limit from the cgroup files,** handling `max` (no limit) and missing files on non-container hosts.

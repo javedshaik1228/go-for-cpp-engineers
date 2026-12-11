@@ -8,7 +8,7 @@ day you add a machine.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Why partition, and how; `hash % N` and the reshuffle; The hash ring and virtual nodes |
+| S1 | [Learn](#s1-learn) | Why partition, and how. `hash % N` and the reshuffle. The hash ring and virtual nodes |
 | S2 | [Build](#s2-build) | Sharding merchants across replicas |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -43,7 +43,7 @@ Two ways to split:
   Bigtable, HBase and CockroachDB split ranges automatically when they
   grow.
 - **By hash:** hash the key and place it by the hash. Load spreads
-  evenly; range scans across keys hit every node. Cassandra, DynamoDB
+  evenly. Range scans across keys hit every node. Cassandra, DynamoDB
   and Redis Cluster do this.
 
 `payd` partitions by merchant ID, by hash: every request carries the
@@ -115,7 +115,7 @@ go test -run 'Ring|Adding|Owners' ./internal/shard
 
 This syncs the tests for Days 47 to 49: `internal/shard` (today and
 tomorrow) and `internal/quorum` (Day 49). `quorum` won't build until then,
-and `shard`'s move tests need tomorrow's types; stub them (`type Move
+and `shard`'s move tests need tomorrow's types. Stub them (`type Move
 struct{}` and friends, with the signatures from Day 48) if you want the
 package to compile today, or wait. If Day 46 isn't finished,
 `course checkpoint 46 .` restores it.
@@ -140,12 +140,12 @@ Write `internal/shard/ring.go`.
 - **`Hash`** is FNV-1a 64 followed by a finalizer, so every replica
   computes the same ring.
 - **`Add`** places `vnodes` points for the node (hash `node#i`) and keeps
-  the points sorted; adding a node twice changes nothing. Break ties
+  the points sorted. Adding a node twice changes nothing. Break ties
   between equal hashes by node name, so every replica sorts identically
   whatever order nodes were added in.
 - **`Owners(key, n)`** binary-searches for the first point at or after the
   key's hash, wraps around the end, and collects up to `n` **distinct**
-  nodes. `Owner` is `Owners(key, 1)`; an empty ring returns `""`.
+  nodes. `Owner` is `Owners(key, 1)`. An empty ring returns `""`.
 - **Safe for concurrent use:** lookups take a read lock, `Add` and
   `Remove` a write lock.
 
@@ -173,7 +173,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **Almost everything moves.** A key stays only if `h % 10 == h % 11`,
        roughly 1 in 11, so over 90% of keys land on a different server and
        miss. The backing store takes the full load at once.
-    2. **Consistent hashing:** servers and keys on one hash ring; a key
+    2. **Consistent hashing:** servers and keys on one hash ring. A key
        belongs to the next server clockwise. A new server takes only the
        arcs in front of its points, about 1/11 of the keys.
     3. **Virtual nodes** (100 or more points per server) even out the arcs

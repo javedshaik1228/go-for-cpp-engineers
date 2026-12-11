@@ -9,7 +9,7 @@ failing over would charge a customer twice.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Protobuf and buf; gRPC clients, servers and embedding; Deadlines and status codes; Circuit breakers; … |
+| S1 | [Learn](#s1-learn) | Protobuf and buf. GRPC clients, servers and embedding. Deadlines and status codes. Circuit breakers. … |
 | S2 | [Build](#s2-build) | Circuit breaker and error vocabulary |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -18,7 +18,7 @@ failing over would charge a customer twice.
 | C++ you know | Go you'll use today |
 |---|---|
 | `protoc` in CMake, `grpc::Service` | `buf` plus `go tool protoc-gen-go` and `protoc-gen-go-grpc` |
-| Override pure virtual RPCs; adding an RPC breaks subclasses | Embed `Unimplemented*Server`: new RPCs return `Unimplemented` |
+| Override pure virtual RPCs. Adding an RPC breaks subclasses | Embed `Unimplemented*Server`: new RPCs return `Unimplemented` |
 | `grpc::ClientContext::set_deadline` | `context.WithTimeout` passed into the RPC (sent as `grpc-timeout`) |
 | `grpc::experimental::Interceptor` | `grpc.UnaryClientInterceptor` and `grpc.UnaryServerInterceptor` |
 | `grpc::Channel` | `*grpc.ClientConn` from `grpc.NewClient` (lazy, multiplexed HTTP/2) |
@@ -101,7 +101,7 @@ in the background, so build it once at startup and share it.
 ### Deadlines and status codes
 
 Every RPC takes a `context.Context`. When `ctx` has a deadline, grpc-go
-encodes the remaining duration in the `grpc-timeout` header; on the server,
+encodes the remaining duration in the `grpc-timeout` header. On the server,
 that remaining time becomes `ctx.Deadline()`, and client cancellation cancels
 the server's `ctx` too. Never call an RPC with a deadline-free
 `context.Background()` in production: a wedged downstream holds the caller's
@@ -138,7 +138,7 @@ through to see whether it has.
       HalfOpen --> Open: "probe fails (new openFor)"
     ```
 
-    - **Closed.** Calls flow; `Success` resets `failures` to zero, `Failure`
+    - **Closed.** Calls flow. `Success` resets `failures` to zero, `Failure`
       increments it. Reaching `threshold` moves to `Open`.
     - **Open.** `Allow` rejects immediately until `openFor` has elapsed.
     - **Half-open.** The first caller after the cooldown wins the CAS to
@@ -310,26 +310,26 @@ func ServerInterceptor(log *slog.Logger) grpc.UnaryServerInterceptor
 
 Rules the tests check:
 
-- **`breaker`.** Opens after `threshold` consecutive failures; `Success`
+- **`breaker`.** Opens after `threshold` consecutive failures. `Success`
   resets the streak. Under `synctest`: rejects during `openFor`, lets one
   probe through (`half-open`) after `openFor`, re-opens on probe failure with
   a fresh cooldown, and closes on probe success. `onChange` fires on each
   edge. `Do` ignores non-failures per `isFailure` and returns `ErrOpen`
-  without calling `fn` when open. Fifty concurrent failures open once; 50
+  without calling `fn` when open. Fifty concurrent failures open once. 50
   concurrent `Allow` calls after cooldown allow one probe.
 - **`acquirer`.** Healthy `a1` handles `Authorize` once without touching `a2`.
   When `a1` fails with `Unavailable`, `Router` fails over to `a2` and opens
   `a1`'s breaker after 3 failures so payments 4 and 5 skip `a1`. All banks
   down returns `ErrAcquirerUnavailable`. When `a1` answers too slowly after
   charging (`SlowResponses(1, time.Second)` > 200ms attempt timeout),
-  `Router` retries `a1` with the same key (`a1` gets 2 calls and 1 charge;
+  `Router` retries `a1` with the same key (`a1` gets 2 calls and 1 charge.
   `a2` is untouched). Exhausting retries returns `ErrOutcomeUnknown`, not
   `ErrAcquirerUnavailable`. Pinned `Acquirer` targets only that bank (unknown
   bank returns an error). `Capture` goes only to the authorizing bank.
   `InvalidArgument` returns an error without opening the breaker. `Backoff`
   returns `[0, min(maxWait, base*2^attempt))` and handles huge `attempt`
   values without overflow.
-- **`risk.GRPC`.** `tok_risky` scores 95; `risk.Hedged` across a 2s replica
+- **`risk.GRPC`.** `tok_risky` scores 95. `risk.Hedged` across a 2s replica
   and a 5ms replica finishes shortly after the 50ms hedge delay.
 - **`obs`.** `ClientInterceptor` sets `defaultTimeout` when the caller has no
   deadline, injects W3C `traceparent` metadata, and `ServerInterceptor`
@@ -358,7 +358,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > How does a circuit breaker work, and which errors should count against it?
 
 ??? note "Model answer"
-    1. **Three states.** Closed passes calls and counts failures; past a threshold it opens and fails fast; after a cool-down it goes half-open and lets a few trial calls through.
+    1. **Three states.** Closed passes calls and counts failures. Past a threshold it opens and fails fast. After a cool-down it goes half-open and lets a few trial calls through.
     2. **Only the dependency's failures count:** timeouts, unavailable, 5xx. A caller's own error, such as a validation failure, must not trip it.
     3. **Why:** failing fast protects the caller's threads and gives the struggling dependency room to recover.
     4. **Implementation:** state transitions with atomics or a small mutex, time from the monotonic clock, and metrics on every transition.

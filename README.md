@@ -7,15 +7,15 @@ payments and double-entry ledger service that grows every day.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/javedshaik1228/go-for-cpp-engineers?quickstart=1)
 
-Nothing to install: open the course in GitHub Codespaces and the dev container
-(`.devcontainer/`) brings Go 1.26.11, golangci-lint, your own `payd` repo, and
-the Postgres and Redis that Part 4 needs. Concept snippets on the site run
-in place on the Go Playground.
+Nothing to install: open the course in GitHub Codespaces. The dev container
+(`.devcontainer/`) brings Go 1.26.11, golangci-lint, your own `payd` repo,
+and the Postgres and Redis that Part 4 needs. Concept snippets on the site
+run in place on the Go Playground.
 
 Prefer your own machine? With Go 1.26.11 installed, the `course` command
-(plain Go in `tools/course`, same on Windows, macOS and Linux) creates the
-`payd` workspace (folders, pinned `go.mod`, linter config) and downloads its
-dependencies:
+creates the `payd` workspace (folders, pinned `go.mod`, linter config) and
+downloads its dependencies. It's plain Go in `tools/course`, the same on
+Windows, macOS and Linux:
 
 ```sh
 go -C tools/course install .

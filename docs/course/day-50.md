@@ -8,7 +8,7 @@ a cluster chooses a leader, and why it never chooses two.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | What consensus buys you; Terms, roles and votes; One goroutine owns the state |
+| S1 | [Learn](#s1-learn) | What consensus buys you. Terms, roles and votes. One goroutine owns the state |
 | S2 | [Build](#s2-build) | Leader election on a simulated network |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -40,7 +40,7 @@ Raft (Ongaro and Ousterhout, 2014) splits the problem in three:
 
 1. **Leader election:** one node at a time decides the order. Today.
 2. **Log replication:** the leader appends commands to its log and copies
-   them to the others; a command is **committed** once a majority stores
+   them to the others. A command is **committed** once a majority stores
    it. Tomorrow.
 3. **Safety:** a committed command is never lost or reordered, whatever
    fails. Both days, and Day 52 tests it.
@@ -64,7 +64,7 @@ the first reply it gets.
 - If the timer fires, it becomes a **candidate**: it increments its term,
   votes for itself and asks every other node for its vote.
 - A node grants **at most one vote per term**, to the first candidate
-  that asks (and whose log is at least as up to date as its own; that's
+  that asks (and whose log is at least as up to date as its own. That's
   tomorrow's rule). With one vote per node per term, two candidates can't
   both get a majority: **at most one leader per term**.
 - A candidate with votes from a majority becomes **leader** and starts
@@ -109,7 +109,7 @@ partitioned peer can then never stall the loop. A small `Status`
 snapshot behind a mutex lets tests and metrics read the node's view.
 
 !!! tip "One timer for both jobs"
-    Followers and candidates need an election timeout; a leader needs a
+    Followers and candidates need an election timeout. A leader needs a
     heartbeat interval. One `*time.Timer`, reset to the right duration
     whenever the role changes, does both. Since Go 1.23, `Reset` on a timer
     that has fired but wasn't drained can no longer deliver a stale tick.
@@ -200,7 +200,7 @@ Write `internal/raft/raft.go`: the types, `New` (load the saved state),
 rules:
 
 - **Timer.** Followers and candidates wait `ElectionTimeout` plus a random
-  amount up to the same again; a leader ticks every `HeartbeatInterval`
+  amount up to the same again. A leader ticks every `HeartbeatInterval`
   and sends a heartbeat, an `MsgApp` with no entries, to every peer.
 - **Campaign.** On timeout: become candidate, term + 1, vote for self,
   **save**, then send `MsgVote` to every peer with your last log index
@@ -242,7 +242,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
     2. **One vote per node per term,** saved to disk before replying, and
        a majority needed to win: two majorities of the same cluster always
        share a node, and that node voted once.
-    3. **Terms only grow.** Every message carries one; seeing a larger term
+    3. **Terms only grow.** Every message carries one. Seeing a larger term
        makes any node a follower immediately, so a deposed leader steps
        down at its first contact.
     4. **The old leader can't do harm meanwhile:** it can't commit anything,

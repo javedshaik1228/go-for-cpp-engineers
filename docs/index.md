@@ -17,11 +17,15 @@ those differences show up in senior interviews and production incidents:
 An hour a day, at your own pace, you build **`payd`**, a payments and
 double-entry ledger service, one step per day, against tests the course
 provides. There's no finish line to race: each day is a step, and the site
-keeps your place. By the end of Part 5 `payd` talks gRPC to simulated banks with circuit breakers,
-survives duplicate requests with idempotency keys, keeps Postgres consistent
-under concurrent debits, publishes events through a transactional outbox,
-delivers signed webhooks from a worker pool, shuts down cleanly on `SIGTERM`,
-and ships as a container with sane `GOMAXPROCS` and `GOMEMLIMIT`.
+keeps your place. By the end of Part 5, `payd` does all of this:
+
+- talks gRPC to simulated banks, with circuit breakers
+- survives duplicate requests with idempotency keys
+- keeps Postgres consistent under concurrent debits
+- publishes events through a transactional outbox
+- delivers signed webhooks from a worker pool
+- shuts down cleanly on `SIGTERM`
+- ships as a container with sensible `GOMAXPROCS` and `GOMEMLIMIT`.
 
 [Start Day 1](course/day-01.md){ .md-button .md-button--primary }
 [Set up your workspace](setup.md){ .md-button }
@@ -160,15 +164,14 @@ Heavier days mark extra build items as **Stretch**. Nothing later depends on the
 
 You keep two repos side by side:
 
-- **The course repo** (this site's source). Every two to four days a
-  milestone is finished; `solutions/dayNN/` holds the complete, tested `payd`
-  as it stands at the end of each milestone day.
-  `make check` runs `go vet`, golangci-lint and `go test -race` on every
-  snapshot.
+- **The course repo** (this site's source). You finish a milestone every two
+  to four days. `solutions/dayNN/` holds the complete, tested `payd` as it
+  stands at the end of each milestone day. `make check` runs `go vet`,
+  golangci-lint and `go test -race` on every snapshot.
 - **Your `payd` repo**, which you build up day by day.
 
-On the first day of a milestone, copy its tests into your repo; each day then
-makes its own share of them pass:
+On the first day of a milestone, copy its tests into your repo. Each day
+then makes its own share of them pass:
 
 ```sh
 course sync 07 ~/code/payd
@@ -179,9 +182,9 @@ The day page lists the exact types and signatures the tests compile against.
 Hints and the reference solution sit in collapsed blocks, pulled straight from
 `solutions/dayNN/`, so the code on the page is the code `make check` tests.
 
-If you fall behind, catch up from a checkpoint instead of skipping ahead:
+If you fall behind, catch up from a checkpoint instead of skipping ahead.
 `course checkpoint 06 ~/code/payd` copies the complete solution as it stands
-at the end of Day 6 into your repo (with your module path), so Day 7 starts
+at the end of Day 6 into your repo, with your module path. Day 7 then starts
 from green. Checkpoints exist for the days that end a milestone.
 
 ## Go 1.26, pinned
@@ -194,6 +197,6 @@ anywhere, and the toolchain is pinned so newer installs can't leak in. The
 ## Interview prep
 
 The [interview section](interview/index.md) maps the senior Go interview
-checklist to the days that cover each item, and profiles the 25 companies on
-your list: what's publicly known about their interview process and stack, and
-which days and drills to prioritize for each.
+checklist to the days that cover each item. It also profiles the 25
+companies on your list. For each, it gives what's publicly known about the
+interview process and stack, and the days and drills to prioritize.

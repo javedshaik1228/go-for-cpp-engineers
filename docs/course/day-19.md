@@ -10,7 +10,7 @@ underneath both.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | sync.Mutex does less than std::mutex; RWMutex; Once, OnceFunc and OnceValue; sync/atomic has one memory order; … |
+| S1 | [Learn](#s1-learn) | sync.Mutex does less than std::mutex. RWMutex. Once, OnceFunc and OnceValue. Sync/atomic has one memory order. … |
 | S2 | [Build](#s2-build) | An LRU with TTL |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -199,7 +199,7 @@ keep them alive too long. Compare instants with `Before`, `After` and `Equal`, n
 also compares the monotonic reading and the location. Expiry is lazy: an
 entry goes when a `Get` finds it expired, and `Len` counts expired entries
 nobody has touched. A background sweeper would bound memory for keys that
-are never read again; a capacity-bounded LRU already does.
+are never read again. A capacity-bounded LRU already does.
 
 ### defer Unlock, or not
 
@@ -314,7 +314,7 @@ Rules the tests check:
 - **Concurrency.** Sixteen goroutines mixing `Set`, `Get` and `Delete` keep
   `-race` quiet and `Len` within capacity.
 - **`Loader`.** 100 concurrent misses for one key cause exactly one load. A
-  hit doesn't load. After the TTL, exactly one reload; after `Forget`, a
+  hit doesn't load. After the TTL, exactly one reload. After `Forget`, a
   reload. Errors are returned and not cached. An impatient caller gets
   `DeadlineExceeded` while a patient one gets the value, and the shared load
   never sees a cancellation.
@@ -324,7 +324,7 @@ Rules the tests check:
 - **`merchant`.** `HashKey` is deterministic. Six `Authenticate` calls with
   one key query the source once. An empty key, a wrong key and the right key
   plus one character all fail with `ErrUnauthorized`. `Get` is cached and
-  refetches once after the TTL; an unknown ID fails with `ErrNotFound`.
+  refetches once after the TTL. An unknown ID fails with `ErrNotFound`.
   After a key rotation and `Invalidate`, the old key fails and the new one
   works.
 
@@ -351,8 +351,8 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
 ??? note "Model answer"
     1. **Mutex** by default: simplest, and fast when uncontended. Keep the critical section short and never call unknown code under it.
-    2. **RWMutex** only when reads vastly outnumber writes and the read sections are long enough to outweigh its extra cost; measure before switching.
-    3. **Atomics** for a single word: counters, flags, a pointer swapped as a whole. Go's atomics are sequentially consistent; there is no `memory_order` to choose.
+    2. **RWMutex** only when reads vastly outnumber writes and the read sections are long enough to outweigh its extra cost. Measure before switching.
+    3. **Atomics** for a single word: counters, flags, a pointer swapped as a whole. Go's atomics are sequentially consistent. There is no `memory_order` to choose.
     4. **Channels** when ownership of data moves between goroutines rather than being shared.
 
 ## Wrap-up

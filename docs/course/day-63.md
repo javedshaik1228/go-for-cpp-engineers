@@ -3,11 +3,11 @@
 The last day. Some loops include a debugging round: here's a program and
 a bug report, find out what's wrong while thinking aloud. And nearly every
 loop asks you to walk through something you've built. You've built
-`payd`, across 57 days; today you tell its story in five minutes.
+`payd`, across 57 days. Today you tell its story in five minutes.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | A method for debugging out loud; The tools, by symptom |
+| S1 | [Learn](#s1-learn) | A method for debugging out loud. The tools, by symptom |
 | S2 | [Build](#s2-build) | Three bug reports, three fixes |
 | S3 | [Finish and explain](#s3-finish-and-explain) | The five-minute `payd` walkthrough, recorded |
 
@@ -17,7 +17,7 @@ all, in five minutes, with a story ready for each deep dive.
 
 | C++ tool you know | Go tool for the same job |
 |---|---|
-| `gdb`, `thread apply all bt` | A goroutine dump: `SIGQUIT`, or `/debug/pprof/goroutine?debug=2`; `dlv` for stepping |
+| `gdb`, `thread apply all bt` | A goroutine dump: `SIGQUIT`, or `/debug/pprof/goroutine?debug=2`. `dlv` for stepping |
 | ThreadSanitizer | `go test -race` |
 | Valgrind massif, heaptrack | `go tool pprof` heap profiles, `inuse_space` vs `alloc_space` |
 | `perf` | CPU profiles, and the execution tracer for latency |
@@ -33,7 +33,7 @@ all, in five minutes, with a story ready for each deep dive.
 What the interviewer grades is the method, said aloud:
 
 1. **Reproduce** and state the symptom precisely: hangs, grows, wrong
-   output, crashes; always, or under load?
+   output, crashes. Always, or under load?
 2. **Gather evidence before theorising:** the error, the stack or
    goroutine dump, a profile, the logs around it.
 3. **Form one hypothesis** that explains all the evidence, and say how
@@ -54,7 +54,7 @@ scores better than five quick guesses.
 | Memory or goroutine count grows | `pprof` goroutine and heap profiles, compared over time | A stack that appears more and more times |
 | Wrong result, sometimes | `go test -race`, run with `-count=100` | Two goroutines touching one variable |
 | Wrong result, always | A failing test with the smallest input | Where the value first goes wrong |
-| Slow, or slow sometimes | CPU profile; for tail latency, the execution trace or flight recorder (Day 42) | Time on CPU, or time waiting |
+| Slow, or slow sometimes | CPU profile. For tail latency, the execution trace or flight recorder (Day 42) | Time on CPU, or time waiting |
 
 ---
 
@@ -75,8 +75,8 @@ Each program below reproduces a real bug report. For each: press
 
 ??? success "What's wrong"
     The dump shows `main` blocked in `wg.Wait` and five goroutines blocked
-    sending on `results`. Each sender waits for a receiver; the only
-    receiver is the `range` loop, which can't start until `Wait` returns;
+    sending on `results`. Each sender waits for a receiver. The only
+    receiver is the `range` loop, which can't start until `Wait` returns.
     `Wait` returns only when the senders finish. A cycle.
 
     Fix: wait and close in a separate goroutine, and range in `main`:
@@ -119,8 +119,8 @@ Each program below reproduces a real bug report. For each: press
     prints `<nil>`.
 
     Fix: have `validate` return `error`, or in `check`, `if v :=
-    validate(amount); v != nil { return v }; return nil`. Then search for
-    other functions that return concrete error pointers; linters such as
+    validate(amount). V != nil { return v }. Return nil`. Then search for
+    other functions that return concrete error pointers. Linters such as
     `nilnil` and `staticcheck` catch some cases.
 
 ---
@@ -154,16 +154,16 @@ whiteboard sketch. Play it back, then compare with the model answer.
        cached with `singleflight`, a per-merchant rate limit shared in Redis
        with a local fallback.
     3. **1:15 Risk and the bank.** Risk checks fanned out in parallel under
-       one deadline; bank calls with an error taxonomy that decides retry,
+       one deadline. Bank calls with an error taxonomy that decides retry,
        failover or stop, circuit breakers, and idempotency keys on every
        call.
     4. **2:00 Data.** Payments, ledger and outbox in one Postgres
-       transaction, accounts locked in a fixed order; idempotency keys with
-       recovery points; the outbox relay running on one replica at a time
+       transaction, accounts locked in a fixed order. Idempotency keys with
+       recovery points. The outbox relay running on one replica at a time
        under a lease with fencing tokens.
-    5. **3:00 Many replicas.** Read-your-writes from replicas by LSN token;
-       merchants spread on a consistent-hash ring; refunds as a saga with
-       compensations; membership by gossip; and a small Raft I tested with
+    5. **3:00 Many replicas.** Read-your-writes from replicas by LSN token.
+       Merchants spread on a consistent-hash ring. Refunds as a saga with
+       compensations. Membership by gossip. And a small Raft I tested with
        thousands of random faults under `synctest`.
     6. **4:00 Operations.** Ordered graceful shutdown, container-aware
        memory limits, pprof and the flight recorder, and an availability SLO
@@ -173,8 +173,8 @@ whiteboard sketch. Play it back, then compare with the model answer.
        deeper on are the ledger's locking and the Raft testing." Then stop.
 
     **Follow-ups to prepare.** One story with numbers (a profile that cut
-    allocations, a test that found a bug you'd have shipped); one thing
-    you'd do differently; how it would change at ten times the traffic
+    allocations, a test that found a bug you'd have shipped). One thing
+    you'd do differently. How it would change at ten times the traffic
     (Day 58).
 
 ## Wrap-up
@@ -190,4 +190,4 @@ Keep it sharp:
 - Do one live-coding problem from Day 61 cold each week.
 - Use the [rapid-fire drills](../interview/rapid-fire.md) and the
   [target companies](../interview/companies.md) notes before each loop.
-- Keep `payd` running and improve one thing a week; it's your portfolio.
+- Keep `payd` running and improve one thing a week. It's your portfolio.

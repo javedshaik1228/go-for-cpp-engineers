@@ -8,7 +8,7 @@ way you'd want to in the room: think aloud, test early, prove it with
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | How the round is scored; Five patterns that solve most problems; Leaks, the silent fail |
+| S1 | [Learn](#s1-learn) | How the round is scored. Five patterns that solve most problems. Leaks, the silent fail |
 | S2 | [Build](#s2-build) | Two problems against the clock |
 | S3 | [Finish and explain](#s3-finish-and-explain) | A third problem, then explain one solution out loud |
 
@@ -41,7 +41,7 @@ also check four specific things:
    `go test -race` and say so.
 2. **Bounded:** a limit on goroutines or memory, not one goroutine per
    item of an unbounded input.
-3. **Cancellable:** honours a `context.Context`; stops promptly on error.
+3. **Cancellable:** honours a `context.Context`. Stops promptly on error.
 4. **Clean exit:** every goroutine you start ends. A function that
    returns while its goroutines still run, or block forever, is a leak,
    and the most common reason a working-looking answer scores low.
@@ -50,10 +50,10 @@ also check four specific things:
 
 | Pattern | Shape | Problems it solves |
 |---|---|---|
-| **Semaphore** | `sem := make(chan struct{}, n)`; send before work, receive after | Bounded parallelism with per-item goroutines |
-| **Worker pool** | N goroutines `for j := range jobs`; close `jobs` to stop them | Fixed concurrency over a stream |
+| **Semaphore** | `sem := make(chan struct{}, n)`. Send before work, receive after | Bounded parallelism with per-item goroutines |
+| **Worker pool** | N goroutines `for j := range jobs`. Close `jobs` to stop them | Fixed concurrency over a stream |
 | **First error wins** | `sync.Once` storing the error and calling `cancel()` | Fail fast across goroutines (what `errgroup` does) |
-| **Owner goroutine** | One goroutine owns the state; others talk to it by channel | Caches, schedulers, Raft (Day 50) |
+| **Owner goroutine** | One goroutine owns the state. Others talk to it by channel | Caches, schedulers, Raft (Day 50) |
 | **Lock around a map, never around I/O** | `mu.Lock(); read/modify; mu.Unlock()`, then do the slow thing | Every shared-state problem |
 
 Say which one you're using and why before you type: "Results must keep
@@ -196,17 +196,17 @@ Spend ten minutes on one more problem, or finishing the second. Then answer the 
 ??? note "Model answer"
     1. **Races:** say what's shared and how it's protected. "Each goroutine
        writes only its own slice index, and the error is set once under
-       `sync.Once`; everything else is local." Then: "and `go test -race`
+       `sync.Once`. Everything else is local." Then: "and `go test -race`
        passes," which you ran.
     2. **Bounded:** "A semaphore of `limit` slots: never more than `limit`
        calls in flight, and the loop blocks instead of spawning."
-    3. **Prompt stop:** "The first error cancels the shared context; calls
+    3. **Prompt stop:** "The first error cancels the shared context. Calls
        in flight see `ctx.Done()`, and the loop stops starting new ones."
     4. **No leaks:** "Every goroutine I start is tracked by the WaitGroup,
-       and I wait before returning; every channel has one closer. The tests
+       and I wait before returning. Every channel has one closer. The tests
        run in a `synctest` bubble, which fails on a leftover goroutine."
     5. **What you'd change in production:** `errgroup.WithContext` with
-       `SetLimit` does this in five lines; you wrote it by hand because the
+       `SetLimit` does this in five lines. You wrote it by hand because the
        interviewer asked to see the mechanics.
 
 ## Wrap-up

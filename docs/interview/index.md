@@ -2,17 +2,17 @@
 
 Senior Go interviews have a predictable shape. A screen checks fundamentals
 fast, often by phone or as an online test. Then come live coding or a
-take-home, a system design round, and a deep dive into something you built.
-Syntax gets five minutes. The senior signal is whether you can say what the
-runtime does underneath your code, write concurrent code that survives
-`-race` and cancellation, and argue about failure modes in a distributed
-design without hand-waving.
+take-home, a system design round, and a detailed discussion of something you
+built. Syntax gets five minutes. The senior signal is whether you can do
+three things. Say what the runtime does underneath your code. Write
+concurrent code that survives `-race` and cancellation. And argue about
+failure modes in a distributed design without hand-waving.
 
 For a C++ engineer the gaps are predictable as well. The runtime (scheduler,
-GC, escape analysis) now makes decisions you used to make yourself, and the
-service layer (context, timeouts, idempotency, the outbox) is where Go
-interviews spend most of their time. The course is ordered to close both, and
-`payd` gives you one system you can defend end to end.
+GC, escape analysis) now makes decisions that you used to make yourself. Go
+interviews spend most of their time on the service layer: context, timeouts,
+idempotency, the outbox. The course is ordered to close both, and `payd`
+gives you one system you can defend end to end.
 
 ## Depth needed
 
@@ -44,22 +44,22 @@ built and drilled.
   with a full slice expression `s[a:b:c]`, `copy` or `slices.Clone`.
   Day [4](../course/day-04.md).
 - [ ] **Interface layout and typed nil.** Explain `iface` (itab plus data
-  pointer) vs `eface` (type plus data pointer), how a method call dispatches
-  through the itab, and why a nil `*MyError` returned as `error` is not
-  `nil`. Day [7](../course/day-07.md).
+  pointer) vs `eface` (type plus data pointer). Explain how a method call
+  dispatches through the itab, and why a nil `*MyError` returned as `error`
+  is not `nil`. Day [7](../course/day-07.md).
 - [ ] **Escape analysis and GC pacing.** Read `go build -gcflags=-m` output
-  and explain why a value escapes, what a heap allocation costs compared
-  with the stack, and how `GOGC` and `GOMEMLIMIT` set the GC's pace inside a
-  container. Day [10](../course/day-10.md).
+  and explain why a value escapes. Explain what a heap allocation costs
+  compared with the stack, and how `GOGC` and `GOMEMLIMIT` set the GC's pace
+  inside a container. Day [10](../course/day-10.md).
 
 ### Concurrency
 
 - [ ] **The GMP scheduler.** Walk through G, M and P, local and global run
-  queues and work stealing. Contrast a blocking syscall (the P is handed off
-  so other goroutines keep running, sysmon notices long syscalls) with a
-  network read (the goroutine parks on the netpoller and the thread keeps
-  working). Explain cooperative and asynchronous preemption.
-  Day [13](../course/day-13.md).
+  queues and work stealing. Contrast a blocking syscall with a network read.
+  In a syscall, the runtime hands the P off so other goroutines keep
+  running, and sysmon notices long syscalls. In a network read, the
+  goroutine parks on the netpoller and the thread keeps working. Explain
+  cooperative and asynchronous preemption. Day [13](../course/day-13.md).
 - [ ] **A bounded worker pool that can't leak.** `errgroup.WithContext` with
   `SetLimit`, the first error cancels the rest, and no goroutine stays
   blocked after an early failure or a timeout. Prove it with goleak.

@@ -4,7 +4,7 @@ Today you break `payd` on purpose: faults behind a build tag, a load generator, 
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Fault injection behind a build tag; Continuous flight recording vs always-on tracing; Checking which files actually compiled |
+| S1 | [Learn](#s1-learn) | Fault injection behind a build tag. Continuous flight recording vs always-on tracing. Checking which files actually compiled |
 | S2 | [Build](#s2-build) | Load generator and three incident labs |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -39,7 +39,7 @@ seconds leading up to the anomaly.
 
 ### Checking which files actually compiled
 
-Whenever a package splits code behind `//go:build` constraints, verify what
+Whenever a package splits code behind `//go:build` constraints, check what
 each build compiles instead of trusting assumptions:
 
 ```sh

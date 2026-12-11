@@ -4,7 +4,7 @@ Today merchant lookups get a second cache in Redis, shared across replicas, in t
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Redis as L2 cache-aside with TTL jitter; Redis is a cache, never the source of truth; Isolating Redis tests without separate instances |
+| S1 | [Learn](#s1-learn) | Redis as L2 cache-aside with TTL jitter. Redis is a cache, never the source of truth. Isolating Redis tests without separate instances |
 | S2 | [Build](#s2-build) | Redis merchant cache |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -36,7 +36,7 @@ random extra slice of TTL keeps keys warmed together from expiring together.
     Request ─► Directory (L1 LRU + singleflight) ─► RedisSource (L2 Redis) ─► Source (DB / MemSource)
     ```
 
-    **Cache-aside** means the application reads Redis first; on a miss it reads
+    **Cache-aside** means the application reads Redis first. On a miss it reads
     the source of truth, writes the result into Redis with a TTL, and returns
     it. Adding **TTL jitter** (`base + rand.Int64N(jitter)`) spreads expirations
     out when thousands of keys were warmed together after a deploy, avoiding a
@@ -162,7 +162,7 @@ first.
 ??? tip "Hint 4: Redis cache-aside"
     Encode `Merchant` as JSON with hex-encoded `APIKeyHash` so keys are
     readable in `redis-cli`. On `rdb.Get`, ignore `redis.Nil` and log any
-    transport error before falling back to `s.next`; on `rdb.Set`, pass
+    transport error before falling back to `s.next`. On `rdb.Set`, pass
     `JitterTTL(s.ttl, s.jitter)` and treat write errors as non-fatal.
 
 ??? success "Reference solution"
@@ -240,7 +240,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        key)` in Postgres with `in_flight = true`, `locked_at = now()`,
        `recovery_point = 'started'`, and the SHA-256 of `(method, path, body)`.
        Keys are scoped per merchant. A concurrent retry sees `in_flight` and
-       gets `409`; a different body with the same key gets `422`.
+       gets `409`. A different body with the same key gets `422`.
     2. **Durable checkpoints before side effects.** `Service.Create` creates
        the `Payment` row in `StatusCreated` and records `created` with
        `PaymentID`. Right before calling bank `a1`, `Router` calls
@@ -251,7 +251,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        response. `in_flight` stays `true`, `recovery_point` is `authorizing`,
        `payment_id` is `pay_1`, and `acquirer` is `a1`.
     4. **Client retries with the same key.** If it arrives before
-       `LockTimeout` (30s), `Acquire` returns `409`; after `LockTimeout`,
+       `LockTimeout` (30s), `Acquire` returns `409`. After `LockTimeout`,
        `Acquire` under `FOR UPDATE` reclaims the stale lock and returns the
        saved `Record`.
     5. **Resume and pin the bank.** `Service.Create` loads `pay_1` instead
@@ -269,8 +269,8 @@ Finish today's build step until its tests pass. Then answer the question out lou
     - *"Why store idempotency keys in Postgres instead of Redis?"* Eviction
       or a failover in Redis loses the record, and recovery points need to
       stay durable next to the `payments` table. Redis is great for the L2
-      merchant cache because losing a cache entry only triggers a DB read;
-      losing an idempotency key can double-charge.
+      merchant cache because losing a cache entry only triggers a DB read.
+      Losing an idempotency key can double-charge.
     - *"What if the client retries while the first request is still running on `a1`?"*
       `Acquire` returns `409 idempotency-in-flight` (`in_flight && now - locked_at < LockTimeout`).
       Pick `LockTimeout` comfortably above the maximum RPC budget so a live
@@ -290,7 +290,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 
     **Where it comes up.** Fintech and payments design rounds (Money Forward,
     PayPay, Rased, OneBullEx) and the Kafka/idempotency item on the
-    [interview checklist](../interview/index.md); see also the
+    [interview checklist](../interview/index.md). See also the
     [5-minute walkthrough](../interview/walkthrough.md#230-data-correctness).
 
 ---
@@ -312,7 +312,7 @@ and graceful fallback. See the [interview checklist](../interview/index.md).
   (TTL jitter and stampedes)
 
 **New rows for the [C++ → Go reference](../reference/index.md):**
-hiredis / redis++ → `github.com/redis/go-redis/v9`; cache-aside with jitter
-→ `RedisSource` decorator + `JitterTTL`; durable request deduplication →
+hiredis / redis++ → `github.com/redis/go-redis/v9`. Cache-aside with jitter
+→ `RedisSource` decorator + `JitterTTL`. Durable request deduplication →
 Postgres `(merchant_id, key)` with `FOR UPDATE`, fingerprint and recovery
 points.

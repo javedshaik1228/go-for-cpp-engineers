@@ -131,7 +131,7 @@ func New(m int64) Amount { return Amount{minor: m} } // exported
 func clamp(v int64) int64 { return v }               // unexported
 ```
 
-Capitalised names are visible outside the package; lowercase names aren't.
+Capitalised names are visible outside the package. Lowercase names aren't.
 That's the only access control, and it works at package level, not class
 level. Packages under an `internal/` directory can only be imported by code
 next to them.
@@ -161,7 +161,7 @@ func run() {
 }
 ```
 
-- `var name Type = value` is the full form; you can drop the type or the
+- `var name Type = value` is the full form. You can drop the type or the
   value, not both.
 - `:=` declares new variables, and their types come from the right side.
   At least one name on the left must be new.
@@ -224,7 +224,7 @@ greeting := "hi " + sb.String() // + concatenates
 _, _, _ = raw, b, greeting
 ```
 
-Strings are immutable. Indexing gives a byte; to change bytes, convert to
+Strings are immutable. Indexing gives a byte. To change bytes, convert to
 `[]byte` and back.
 
 **C++:** an immutable `std::string` of UTF-8, `R"(...)"` for raw strings, and
@@ -252,7 +252,7 @@ _ = err
 `T(x)` is the only conversion syntax. Watch out: `string(65)` is `"A"`, the
 character with code 65. Use `strconv` for numbers to text.
 
-**C++:** `static_cast<T>(x)`, written everywhere; `std::to_string` and
+**C++:** `static_cast<T>(x)`, written everywhere. `std::to_string` and
 `std::stoi`.
 
 **Go docs:** [Spec: Conversions](https://go.dev/ref/spec#Conversions) · [strconv package](https://pkg.go.dev/strconv)
@@ -331,7 +331,7 @@ func main() {
 
 | Verb | Prints |
 |---|---|
-| `%v` | any value in its default form; `%+v` adds field names |
+| `%v` | any value in its default form. `%+v` adds field names |
 | `%T` | the value's type |
 | `%d`, `%x` | integer in decimal, hex |
 | `%s`, `%q` | string, double-quoted string |
@@ -520,7 +520,7 @@ func copyFile(dst, src string) error {
 ```
 
 - `defer f(x)` schedules the call for when the surrounding function returns.
-  `x` is evaluated now; the call happens later.
+  `x` is evaluated now. The call happens later.
 - `panic(v)` stops normal execution, runs deferred calls, and crashes the
   program unless something recovers. It's for bugs and broken invariants,
   not bad input.
@@ -556,7 +556,7 @@ distinct type: an `Amount` won't mix with a plain `int64` without a
 conversion, which is exactly why you'd define one. With `=` it's only an
 alias.
 
-**C++:** a strong typedef, which C++ lacks; `using Celsius = double;` is the
+**C++:** a strong typedef, which C++ lacks. `using Celsius = double;` is the
 alias.
 
 **Go docs:** [Spec: Type declarations](https://go.dev/ref/spec#Type_declarations)
@@ -629,13 +629,13 @@ q := new(int)                 // pointer to a new zero int
 _, _ = none, q
 ```
 
-`*T` written as a type means "pointer to T"; `*p` in an expression means
+`*T` written as a type means "pointer to T". `*p` in an expression means
 "what p points to". There's no pointer arithmetic and no `delete`.
 Returning the address of a local is fine: the compiler moves it to the
 heap, and the garbage collector frees it.
 
 **C++:** `T*` without arithmetic, and `new` without `delete`. There are no
-references: pass a pointer when the callee must modify.
+references: pass a pointer when the callee must change.
 
 **Go docs:** [Spec: Pointer types](https://go.dev/ref/spec#Pointer_types) · [Spec: Address operators](https://go.dev/ref/spec#Address_operators) · [A Tour of Go: Pointers](https://go.dev/tour/moretypes/1)
 
@@ -754,7 +754,7 @@ _, _, _ = n, s, ok
 ```
 
 An interface value remembers the concrete type inside it. `v.(T)` gets the
-`T` out; a type switch branches on it.
+`T` out. A type switch branches on it.
 
 **C++:** `dynamic_cast`, `std::any_cast`, or `std::visit` over a variant.
 
@@ -791,7 +791,7 @@ seen := Set[string]{}                                                      // ex
 - Each type parameter has a **constraint**: `any` (anything), `comparable`
   (works with `==` and as a map key), or an interface listing allowed types.
 - `~int` means `int` or any type defined on it, like `type Amount int`.
-- The compiler usually infers type arguments; write them yourself as
+- The compiler usually infers type arguments. Write them yourself as
   `Name[T]` when it can't.
 
 **C++:** `template <typename T>` with concepts as constraints.
@@ -811,7 +811,7 @@ type Payment struct {
 A tag is a raw string after a field's type. Libraries read it through
 reflection: here `encoding/json` takes the JSON key from it.
 
-**C++:** no equivalent; closest to an attribute that a serialisation library
+**C++:** no equivalent. Closest to an attribute that a serialisation library
 reads at run time.
 
 **Go docs:** [Spec: Struct types](https://go.dev/ref/spec#Struct_types) · [encoding/json: Marshal](https://pkg.go.dev/encoding/json#Marshal)
@@ -912,12 +912,12 @@ convention.
 
 | Built-in | Does |
 |---|---|
-| `len(x)`, `cap(x)` | length of a string, array, slice, map or channel; capacity |
+| `len(x)`, `cap(x)` | length of a string, array, slice, map or channel. Capacity |
 | `make(T, n)` | a new slice, map or channel, with a length or capacity |
 | `new(T)` | a pointer to a new zero `T` |
 | `append(s, x...)` | adds to a slice and returns it |
 | `copy(dst, src)` | copies slice elements, returns how many |
-| `delete(m, k)` | removes a map key |
+| `delete(m, k)` | deletes a map key |
 | `clear(x)` | empties a map, or zeroes a slice's elements |
 | `close(ch)` | closes a channel |
 | `min(a, b...)`, `max(...)` | smallest, largest |
@@ -1054,7 +1054,7 @@ err = errors.Join(err1, err2)              // several errors as one
 ```
 
 `error` is an interface with one method, `Error() string`. Functions return
-it last; `nil` means success. You check it immediately, add context with
+it last. `nil` means success. You check it immediately, add context with
 `%w`, and return it. Callers match with `errors.Is` (a value) or
 `errors.AsType` (a type). Day 1 covers this in depth.
 
@@ -1125,7 +1125,7 @@ case <-time.After(time.Second):
 
 A channel passes values between goroutines. `ch <- v` sends, `v := <-ch`
 receives, and both block until the other side is ready (or the buffer has
-room). `select` waits on several channel operations; a `default` case makes
+room). `select` waits on several channel operations. A `default` case makes
 it not wait at all.
 
 **C++:** a thread-safe bounded queue built into the language, with `poll()`

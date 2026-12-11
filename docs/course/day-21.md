@@ -4,7 +4,7 @@ Today the merchant directory puts the cache to work, and you meet the lock mista
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Never call user code under your lock; The race the detector caught; Comparing secrets |
+| S1 | [Learn](#s1-learn) | Never call user code under your lock. The race the detector caught. Comparing secrets |
 | S2 | [Build](#s2-build) | The merchant directory |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -60,7 +60,7 @@ return v, true
 
 A lock protects data, not code. Anything you reach through the guarded
 structure is protected only while you hold the lock. The rule is the same in
-C++; the habit worth keeping is running the concurrent test under `-race`
+C++. The habit worth keeping is running the concurrent test under `-race`
 from the first commit.
 
 ### Comparing secrets
@@ -118,9 +118,9 @@ for either: write the test first.
 
 ??? tip "Hint 1: the list and the map"
     List elements hold a `*entry[K, V]` with the key, the value and the
-    expiry; the key is there so eviction from the back can delete the map
+    expiry. The key is there so eviction from the back can remove the map
     entry too. The map is `map[K]*list.Element`. `Get` calls
-    `c.ll.MoveToFront(el)`; a new `Set` calls `c.ll.PushFront`, then removes
+    `c.ll.MoveToFront(el)`. A new `Set` calls `c.ll.PushFront`, then removes
     `c.ll.Back()` if `Len` exceeds the capacity. Read the entry back with
     `el.Value.(*entry[K, V])`.
 
@@ -206,13 +206,13 @@ Finish today's build step until its tests pass. Then answer the question out lou
        TTL.
     4. **Eviction callbacks run outside the lock**, or a callback that
        touches the cache deadlocks it.
-    5. **Memory bound.** Entries are easy to count; variable-size values
+    5. **Memory bound.** Entries are easy to count. Variable-size values
        need a cost per entry and a byte budget.
-    6. **Stampede protection.** singleflight per key; the shared load
+    6. **Stampede protection.** singleflight per key. The shared load
        detached from any one caller's cancellation (`WithoutCancel`) with its
-       own timeout, each caller waiting with its own `ctx`;
-       stale-while-revalidate (serve the expired value, refresh in the
-       background); TTL jitter so keys loaded together don't expire together.
+       own timeout, each caller waiting with its own `ctx`.
+       Stale-while-revalidate (serve the expired value, refresh in the
+       background). TTL jitter so keys loaded together don't expire together.
        singleflight is per process, so coalescing across instances needs a
        distributed lock or a guard in Redis (Day 32).
     7. **Testing.** A `-race` hammer test, synctest for TTLs, a stampede test
@@ -267,8 +267,8 @@ token-bucket rate limiter is Day 22). See the
 - [`crypto/subtle`](https://pkg.go.dev/crypto/subtle)
 
 **New rows for the [C++ → Go reference](../reference/index.md):**
-`std::mutex` → `sync.Mutex` (not reentrant, no owner); `std::shared_mutex`
-→ `sync.RWMutex`; `std::call_once` → `sync.Once` and `sync.OnceValue`;
+`std::mutex` → `sync.Mutex` (not reentrant, no owner). `std::shared_mutex`
+→ `sync.RWMutex`. `std::call_once` → `sync.Once` and `sync.OnceValue`.
 `std::atomic<T>` with `memory_order` → `sync/atomic`, sequentially
-consistent only; a `std::list` plus `std::unordered_map` LRU →
+consistent only. A `std::list` plus `std::unordered_map` LRU →
 `container/list` plus a map.

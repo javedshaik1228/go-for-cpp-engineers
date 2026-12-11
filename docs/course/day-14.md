@@ -4,7 +4,7 @@ Today you define the risk checker's types, and look underneath goroutines at the
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | G, M and P; Three ways to block; Preemption and sysmon |
+| S1 | [Learn](#s1-learn) | G, M and P. Three ways to block. Preemption and sysmon |
 | S2 | [Build](#s2-build) | Risk types |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -76,7 +76,7 @@ runnable goroutines. `GOMAXPROCS` is the number of Ps.
 | The goroutine waits on | Its thread (M) | Its P | Who wakes it |
 |---|---|---|---|
 | A channel, a mutex, `time.Sleep`, `select` | Runs other Gs | Stays with the M | The goroutine on the other side, or a timer |
-| A blocking system call: file I/O, most cgo calls | Blocked in the kernel with the G | Handed to another M if the call lingers | The call returning; then the G needs a P again |
+| A blocking system call: file I/O, most cgo calls | Blocked in the kernel with the G | Handed to another M if the call lingers | The call returning. Then the G needs a P again |
 | A network read with no data | Runs other Gs | Stays with the M | The netpoller (epoll, kqueue, IOCP) |
 
 **Parking in user space.** For channels, mutexes and timers the runtime
@@ -86,7 +86,7 @@ the next G from its P. No system call and no kernel context switch.
 **A blocking system call.** Reading a regular file, `fsync`, or calling
 into C: the M has to enter the kernel and stays there with its G. On the
 way in, the runtime marks the P "in syscall" but leaves it attached, betting
-that the call is short; if it is, the M just carries on. If the call
+that the call is short. If it is, the M just carries on. If the call
 lingers, sysmon (below) retakes the P and hands it to another M, waking an
 idle thread or starting a new one, so the other goroutines on that P keep
 running. When the call returns, the G needs a P again. The M tries to get
@@ -95,7 +95,7 @@ idle.
 
 So thread count can exceed `GOMAXPROCS`. Eight Ps and 200 goroutines stuck
 in slow disk reads means more than 200 threads. The default cap is 10,000
-threads (`runtime/debug.SetMaxThreads`); past it the program crashes.
+threads (`runtime/debug.SetMaxThreads`). Past it the program crashes.
 
 **A network read with no data.** The runtime puts every socket in
 non-blocking mode. When `conn.Read` would block (`EAGAIN`), the G parks on
@@ -163,8 +163,8 @@ Go preempts goroutines in two ways:
   guard, and the next function call drops into the scheduler.
 - **Asynchronously, since Go 1.14.** A G that has run for more than 10 ms
   gets a signal (`SIGURG` on Unix) sent to its thread. If the G stopped at
-  an instruction that's safe for the GC, the handler switches it out;
-  otherwise the runtime tries again later.
+  an instruction that's safe for the GC, the handler switches it out.
+  Otherwise the runtime tries again later.
 
 Before 1.14, a loop without function calls, such as summing a huge slice,
 never reached a preemption point. It could starve the other goroutines on
@@ -211,8 +211,8 @@ Finish today's build step until its tests pass. Then answer the question out lou
 > What are G, M and P in the Go scheduler, and why is there a P at all?
 
 ??? note "Model answer"
-    1. **G** is a goroutine, **M** an OS thread, **P** a scheduling context; there are `GOMAXPROCS` Ps and an M needs a P to run Go code.
-    2. **Each P has a local run queue**, so most scheduling needs no global lock; idle Ps steal half of another P's queue.
+    1. **G** is a goroutine, **M** an OS thread, **P** a scheduling context. There are `GOMAXPROCS` Ps and an M needs a P to run Go code.
+    2. **Each P has a local run queue**, so most scheduling needs no global lock. Idle Ps steal half of another P's queue.
     3. **P exists so blocked threads don't hold the scheduler:** when an M blocks in a syscall, its P is handed to another M, and Go code keeps running on `GOMAXPROCS` threads.
     4. **Preemption:** since Go 1.14 a long-running goroutine is interrupted asynchronously, so one tight loop can't starve the rest.
 

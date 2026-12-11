@@ -4,7 +4,7 @@ Today a payment survives a crash half-way: each step records a recovery point, s
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Recovery points (Brandur Leach's pattern); Pinning the bank before the RPC leaves; The subtle trap when ErrAcquirerUnavailable returns; Why MemStore and PGStore clear acquirer on PointCreated |
+| S1 | [Learn](#s1-learn) | Recovery points (Brandur Leach's pattern). Pinning the bank before the RPC leaves. The subtle trap when ErrAcquirerUnavailable returns. Why MemStore and PGStore clear acquirer on PointCreated |
 | S2 | [Build](#s2-build) | Recovery points and HTTP replay |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -26,7 +26,7 @@ Leach's Stripe design, each checkpoint persists *how far* the request got:
 2. `created`: `Payment` row persisted in Postgres (`PaymentID` saved).
 3. `authorizing`: `Router` is about to call bank `a1` (`Acquirer` saved).
 4. `authorized`: bank approved and `Payment` moved to `StatusAuthorized`.
-5. `completed`: response serialized and stored; all later retries replay it.
+5. `completed`: response serialized and stored. All later retries replay it.
 
 On retry, `Service.Create` loads the saved `PaymentID` instead of calling
 `newID("pay_")` again, skips steps whose state is already persisted, and

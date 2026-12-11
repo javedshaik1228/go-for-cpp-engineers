@@ -27,15 +27,15 @@ Wherever a page says `~/code/payd`, use `$PAYD`. Read the course on this site
 in one tab and work in the codespace in another.
 
 !!! tip "Hours and keeping your work"
-    Personal GitHub accounts get a free monthly Codespaces allowance (120
-    core-hours on a free plan): about 60 hours on the default 2-core
-    machine, enough for about two months of one-hour days. Part 4 onwards
-    (Day 28 on) runs faster on 4 cores (pick it under **Change options** when you
-    create the codespace), which halves the free hours. Stop the codespace
-    when you take a long break (it also stops itself after 30 idle
-    minutes). `/workspaces` survives stops,
-    but not deleting the codespace, so push `payd` somewhere you own:
-    `cd $PAYD && gh repo create payd --private --source . --push`.
+    Personal GitHub accounts get a free monthly Codespaces allowance: 120
+    core-hours on a free plan. That's about 60 hours on the default 2-core
+    machine, enough for about two months of one-hour days. From Part 4 (Day
+    28) on, the course runs faster on 4 cores, which halves the free hours.
+    Pick 4 cores under **Change options** when you create the codespace.
+    Stop the codespace when you take a long break (it also stops itself
+    after 30 idle minutes). `/workspaces` survives stops, but not deleting
+    the codespace, so push `payd` somewhere you own: `cd $PAYD && gh repo
+    create payd --private --source . --push`.
 
 Concept snippets also run right on the course pages: every **Try it**
 block has a **Run** button ([how it works](conventions.md#run-it-on-the-page)).
@@ -82,9 +82,9 @@ its dependencies.
 
 !!! info "Windows"
     Go, golangci-lint, Podman and the `course` command all run natively in
-    PowerShell; each install step has a Windows tab. The day pages write
-    their other commands for a POSIX shell (`export`, `make`). For those, use
-    Git Bash (it comes with Git for Windows) or WSL2.
+    PowerShell. Each install step has a Windows tab. The day pages write
+    their other commands for a POSIX shell (`export`, `make`). For those,
+    use Git Bash (it comes with Git for Windows) or WSL2.
 
 | Tool | Version | Why |
 |---|---|---|
@@ -146,7 +146,7 @@ toolchain name with no `+auto` suffix, which has two effects:
     ```
 
     Or install the official archive into your home directory, no `sudo`
-    needed. This is the Apple Silicon build; Intel Macs use
+    needed. This is the Apple Silicon build. Intel Macs use
     `darwin-amd64` and the checksum listed on [go.dev/dl](https://go.dev/dl/).
 
     ```sh
@@ -160,7 +160,7 @@ toolchain name with no `+auto` suffix, which has two effects:
 
 === "Linux / WSL2"
 
-    Install the official archive into your home directory (x86-64 shown;
+    Install the official archive into your home directory (x86-64 shown.
     ARM64 uses `linux-arm64` and the checksum on [go.dev/dl](https://go.dev/dl/)):
 
     ```sh
@@ -260,11 +260,11 @@ fine: the linter type-checks your code with the `go` on your `PATH`.
 
 ### Podman
 
-You need containers from Day 28 on: integration tests start throwaway
-Postgres and Redis containers with
-[testcontainers-go](https://golang.testcontainers.org/system_requirements/using_podman/),
-`make deps-up` runs both for local development with `podman kube play`, and
-Day 43 builds the service image.
+You need containers from Day 28 on, for three things:
+
+- Integration tests start throwaway Postgres and Redis containers with [testcontainers-go](https://golang.testcontainers.org/system_requirements/using_podman/).
+- `make deps-up` runs both for local development with `podman kube play`.
+- Day 43 builds the service image.
 
 === "macOS"
 
@@ -343,10 +343,10 @@ podman run --rm docker.io/library/redis:8.12.0-alpine redis-server --version
 
 #### No containers? Use native installs
 
-If you can't run Podman, install Postgres and Redis with Homebrew or `apt` and
-point the tests at them. Integration tests read these variables first and only
-start containers when they're unset; if neither works they **skip** with a
-message instead of failing.
+If you can't run Podman, install Postgres and Redis with Homebrew or `apt`
+and point the tests at them. Integration tests read these variables first,
+and only start containers when the variables are unset. If neither works,
+the tests **skip** with a message instead of failing.
 
 ```sh
 export TEST_DATABASE_URL='postgres://payd:payd@localhost:5432/payd_test?sslmode=disable'
@@ -368,12 +368,12 @@ course init $HOME/code/payd github.com/YOUR-USER/payd
 ```
 
 `course` is a small Go program in `tools/course`, so it behaves the same on
-every OS. The module path doesn't have to exist anywhere; it's just a unique
+every OS. The module path doesn't have to exist anywhere. It's just a unique
 name. `course init` is safe to re-run and never overwrites a file. It:
 
-- creates the folders the course grows into and runs `git init`;
-- writes a `go.mod` pinned to Go 1.26 (`go 1.26.0`, `toolchain go1.26.11`);
-- copies the course's `.golangci.yml` and adds a `.gitignore`;
+- creates the folders the course grows into, and runs `git init`
+- writes a `go.mod` pinned to Go 1.26 (`go 1.26.0`, `toolchain go1.26.11`)
+- copies the course's `.golangci.yml`, and adds a `.gitignore`
 - downloads every Go module the course uses (pgx, go-redis, gRPC,
   OpenTelemetry, testcontainers) into your module cache, so later days build
   without waiting on the network.
@@ -402,10 +402,10 @@ course sync 01 .
 ```
 
 It copies only `*_test.go` files and `testdata/`, rewrites the course's
-module path (`example.com/payd`) to yours, and never touches your code. If you
-fall behind, `course checkpoint 06 .` replaces your code with the Day 6
-solution (commit first; it refuses to run over uncommitted changes).
-`course help` lists everything. Day 1 walks through it.
+module path (`example.com/payd`) to yours, and never touches your code. If
+you fall behind, `course checkpoint 06 .` replaces your code with the Day 6
+solution. Commit first: it refuses to run over uncommitted changes. `course
+help` lists everything. Day 1 walks through it.
 
 If you move the course clone, run `go -C tools/course install .` again from
 its new place (or set `COURSE` to it).
@@ -433,10 +433,10 @@ its new place (or set `COURSE` to it).
     isn't running. `podman machine start` (macOS) or
     `systemctl --user start podman.socket` (Linux).
 
-Ryuk fails to start on macOS
-:   The machine isn't rootful, or `ryuk.container.privileged=true` is
-    missing. As a last resort, `export TESTCONTAINERS_RYUK_DISABLED=true`;
-    the tests still clean up their own containers, Ryuk only covers crashes.
+Ryuk fails to start on macOS : The machine isn't rootful, or
+`ryuk.container.privileged=true` is missing. As a last resort, `export
+TESTCONTAINERS_RYUK_DISABLED=true`. The tests still remove their own
+containers. Ryuk only covers crashes.
 
 The timer chime doesn't play after a page reload
 :   Browsers only allow sound after you interact with a page. Click anywhere

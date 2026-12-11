@@ -7,7 +7,7 @@ replica, and you decide what happens when Redis is the thing that's down.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Limits multiply with replicas; One bucket in Redis, atomically; Whose clock, and what if Redis is down |
+| S1 | [Learn](#s1-learn) | Limits multiply with replicas. One bucket in Redis, atomically. Whose clock, and what if Redis is down |
 | S2 | [Build](#s2-build) | A Redis token bucket shared by replicas |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -31,7 +31,7 @@ when Redis can't answer in time.
 
 A limiter in each process enforces its limit per process. With N
 replicas and a load balancer spreading requests evenly, a merchant gets N
-times the limit; with uneven spreading, anywhere from one to N times.
+times the limit. With uneven spreading, anywhere from one to N times.
 Autoscaling makes it worse: more replicas, more allowance, exactly when
 the system is under load.
 
@@ -75,7 +75,7 @@ return {1, 0}
 Two details in it are worth an interview answer each:
 
 - **`string.format('%.0f', nxt)`, not `tostring`.** Lua numbers are
-  doubles; a microsecond timestamp has 16 digits, and `tostring` prints
+  doubles. A microsecond timestamp has 16 digits, and `tostring` prints
   only 14 significant ones. The stored time would be rounded by up to a
   second.
 - **The key expires** when its bucket would be full again, so idle
@@ -84,7 +84,7 @@ Two details in it are worth an interview answer each:
 ### Whose clock, and what if Redis is down
 
 The script reads **Redis's clock**, with `TIME`, not the caller's. Each
-replica's clock is off by a little (Day 45); if each passed its own
+replica's clock is off by a little (Day 45). If each passed its own
 `now`, a replica running fast would see buckets as fuller than they are.
 One store, one clock.
 
@@ -148,7 +148,7 @@ Write `internal/ratelimit/redis.go`, then loosen the API's limiter type.
   reply with `Int64Slice`. Wrap Redis errors.
 - **`Distributed.Allow`** has `Limiter.Allow`'s signature, so the HTTP
   middleware can take either. It calls the remote with a context that
-  times out after `Timeout`; on any error it counts a fallback and asks
+  times out after `Timeout`. On any error it counts a fallback and asks
   the local limiter.
 - **`internal/httpapi`:** add the `RateLimiter` interface and use it for
   `Config.Limiter` and `RateLimit`. `*ratelimit.Limiter` already satisfies
@@ -183,10 +183,10 @@ Finish today's build step until its tests pass. Then answer the question out lou
     2. **Algorithm:** a token bucket, stored as GCRA's single timestamp per
        customer, which allows a burst and a sustained rate with one value.
     3. **Shared state in Redis,** updated by a Lua script so the
-       read-compare-write is atomic; one round trip per request; keys expire
+       read-compare-write is atomic. One round trip per request. Keys expire
        when idle. Use Redis's clock, not each server's.
     4. **Failure policy:** a tight timeout on Redis, then fall back to a
-       local bucket of 100 ÷ 20 per server; count fallbacks and alert. Fail
+       local bucket of 100 ÷ 20 per server. Count fallbacks and alert. Fail
        closed only where the limit is a security control.
     5. **Scale further:** shard customers across Redis nodes by key, or
        have servers lease batches of tokens to cut round trips.

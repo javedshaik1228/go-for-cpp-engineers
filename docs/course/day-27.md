@@ -4,7 +4,7 @@ Today the risk checker moves behind gRPC, and requests get traces across service
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | OpenTelemetry in Go; Testing gRPC without ports, and shutting servers down |
+| S1 | [Learn](#s1-learn) | OpenTelemetry in Go. Testing gRPC without ports, and shutting servers down |
 | S2 | [Build](#s2-build) | gRPC risk checker, tracing and simulators |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -24,7 +24,7 @@ between hedging reads and retrying writes out loud.
 
 `go.opentelemetry.io/otel` splits the API (creating spans, propagating context)
 from the SDK (`sdktrace.TracerProvider`, exporters). Libraries and
-interceptors call `otel.Tracer(...)` and `otel.GetTextMapPropagator()`; only
+interceptors call `otel.Tracer(...)` and `otel.GetTextMapPropagator()`. Only
 `main` configures the provider with `obs.SetupTracing`, and flushes buffered
 spans on shutdown via `tp.Shutdown`.
 
@@ -97,7 +97,7 @@ curl -s 127.0.0.1:7292/stats
 The first payment clears on `a1`. Once `a1`'s failure rate is 1, payments
 fail over to `a2`, `payd` logs `a1`'s breaker opening on the fifth failure,
 and the sixth payment skips `a1` completely (`a1` stops at 7 calls and 1
-charge; `a2` serves all 6 failover payments):
+charge. `a2` serves all 6 failover payments):
 
 ```text
 {"time":"2026-11-29T14:39:59.084090338+05:30","level":"WARN","msg":"acquirer breaker","bank":"a1","from":"closed","to":"open"}
@@ -147,24 +147,24 @@ so no plaintext credentials stay on the wire.
 ??? tip "Hint 1: the atomic circuit breaker"
     Keep `epoch := time.Now()` so `b.now()` is `int64(time.Since(b.epoch))`.
     In `Allow`, `Open` checks `b.now()-b.openedAt.Load() < int64(b.openFor)`
-    and races `b.transition(Open, HalfOpen)` plus `b.probing.Store(true)`;
-    losers call `tryProbe()` (`state == HalfOpen && probing.CompareAndSwap(false, true)`).
+    and races `b.transition(Open, HalfOpen)` plus `b.probing.Store(true)`.
+    Losers call `tryProbe()` (`state == HalfOpen && probing.CompareAndSwap(false, true)`).
     In `Failure`, try `transition(HalfOpen, Open)` first (failed probe resets
     `openedAt` and clears `probing`), then `failures.Add(1) >= threshold && transition(Closed, Open)`.
 
 ??? tip "Hint 2: client error classification"
     In `acquirer.Client.classify`, switch on `status.Code(err)`: `Unavailable`
-    wraps `payment.ErrAcquirerUnavailable` and `err`; `DeadlineExceeded`,
-    `Canceled`, `Unknown` and `Internal` wrap `ErrOutcomeUnknown` and `err`;
-    everything else wraps only `err`. Two `%w` verbs let `errors.Is` match our
+    wraps `payment.ErrAcquirerUnavailable` and `err`. `DeadlineExceeded`,
+    `Canceled`, `Unknown` and `Internal` wrap `ErrOutcomeUnknown` and `err`.
+    Everything else wraps only `err`. Two `%w` verbs let `errors.Is` match our
     sentinel while `status.Code` still finds the gRPC status underneath.
 
 ??? tip "Hint 3: router failover vs same-bank retry"
     In `route`, if `pinned` is set, filter `r.Banks` to that bank alone. Loop
-    over `banks` calling `tryBank`: nil returns nil; `errors.Is(err, payment.ErrAcquirerUnavailable)`
-    continues to the next bank; anything else (`ErrOutcomeUnknown` or a
+    over `banks` calling `tryBank`: nil returns nil. `errors.Is(err, payment.ErrAcquirerUnavailable)`
+    continues to the next bank. Anything else (`ErrOutcomeUnknown` or a
     caller error) returns immediately. Inside `tryBank`, only `ErrOutcomeUnknown`
-    continues the retry loop (with `Backoff` and `ctx.Err()` check); caller
+    continues the retry loop (with `Backoff` and `ctx.Err()` check). Caller
     errors call `b.Breaker.Success()` and return at once.
 
 ??? tip "Hint 4: metadata carrier and deadline injection"
@@ -244,7 +244,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **Risk checks are read-only.** Calling two replicas with the same
        payload computes the same score twice and changes nothing. After a
        short hedge delay (around p95, say 50ms), sending a second request
-       cuts tail latency; the first response wins and `context` cancellation
+       cuts tail latency. The first response wins and `context` cancellation
        aborts the loser. The only cost is extra CPU on the risk tier.
     2. **Authorizations mutate external state.** Two acquirers don't share an
        idempotency table, so hedging across `a1` and `a2` can charge the card
@@ -284,7 +284,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
       `grpc-timeout` propagation, just over an in-memory pipe instead of TCP.
 
     **C++ comparison worth saying.** In C++ you'd use `grpc::ClientContext`
-    deadlines and explicit channel management; in Go the deadline and trace
+    deadlines and explicit channel management. In Go the deadline and trace
     context travel inside `context.Context` across `errgroup`, interceptors
     and RPCs uniformly, and lock-free `sync/atomic` CAS transitions keep the
     breaker simple without worrying about `memory_order` tuning.
@@ -319,7 +319,7 @@ propagation across services. See the
 
 **New rows for the [C++ → Go reference](../reference/index.md):**
 `protoc` + `grpc::Service` → `buf` + `go tool protoc-gen-go` / `protoc-gen-go-grpc`
-with embedded `Unimplemented*Server`; `grpc::Channel` → `*grpc.ClientConn` from
-`grpc.NewClient`; `ClientContext::set_deadline` → `context.WithTimeout` (sent
-as `grpc-timeout`); gRPC interceptors → `UnaryClientInterceptor` /
+with embedded `Unimplemented*Server`. `grpc::Channel` → `*grpc.ClientConn` from
+`grpc.NewClient`. `ClientContext::set_deadline` → `context.WithTimeout` (sent
+as `grpc-timeout`). GRPC interceptors → `UnaryClientInterceptor` /
 `UnaryServerInterceptor`.

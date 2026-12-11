@@ -4,7 +4,7 @@ Today the ledger posts entries, kept in maps keyed by account. Go maps and strin
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Maps; Strings; Map traps; Strings: bytes, runes and copies |
+| S1 | [Learn](#s1-learn) | Maps. Strings. Map traps. Strings: bytes, runes and copies |
 | S2 | [Build](#s2-build) | Posting |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -47,7 +47,7 @@ strings, numbers, pointers, and structs or arrays of comparable fields, so
 Two differences from C++ matter today. Reading a missing key never inserts.
 And a map variable is a reference to the runtime's table, so passing it to a
 function lets that function modify your map. A set is
-`map[K]struct{}`; the empty struct takes no space. The ledger uses one for
+`map[K]struct{}`. The empty struct takes no space. The ledger uses one for
 entry IDs.
 
 ### Strings
@@ -80,7 +80,7 @@ and yields runes (code points) with their byte offsets.
     ```
 
 Think of a Go string as a `string_view` that the GC keeps valid and nobody
-can write through. `[]byte` is the mutable form; converting between the two
+can write through. `[]byte` is the mutable form. Converting between the two
 copies. Build strings with `strings.Builder` (Day 1's `Amount.String` does).
 
 ### Map traps
@@ -99,7 +99,7 @@ copies. Build strings with `strings.Builder` (Day 1's `Amount.String` does).
 - **Concurrent writes are fatal.** Two goroutines writing a map without a
   lock can end the process with `fatal error: concurrent map writes`. That's
   not a panic, and `recover` can't catch it. Today's ledger isn't safe for
-  concurrent use; Day 13 adds the mutex and the race detector.
+  concurrent use. Day 13 adds the mutex and the race detector.
 - **Maps never shrink.** Deleting entries frees slots for reuse but keeps
   the memory. To give it back, copy the survivors into a new map.
 
@@ -134,7 +134,7 @@ You synced the tests for this stretch on [Day 4](day-04.md#s2-build). If Day 4 i
 
 ### Posting {#s4-posting}
 
-`Post` in three phases: check, compute, apply. Validate the shape and the
+`Post` in three phases: validate, compute, apply. Validate the shape and the
 per-currency sums, then compute every touched account's new balance
 without changing anything, and only then assign the ID and timestamp and
 apply. Copy the postings on the way in and on the way out.
@@ -162,7 +162,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
     1. **Missing key:** you get the value type's zero value. Use `v, ok := m[k]` to tell a stored zero from a missing key.
     2. **Nil map:** reads work and return zero values, `len` is 0, but a write panics. Create maps with a literal or `make`.
     3. **Ranging twice** can give two different orders: the runtime randomises iteration order on purpose, so code can't come to depend on it. Sort the keys when order matters.
-    4. **Concurrency:** a map is not safe for concurrent writes; the runtime may crash with `concurrent map writes`. Guard it with a mutex (Day 13).
+    4. **Concurrency:** a map is not safe for concurrent writes. The runtime may crash with `concurrent map writes`. Guard it with a mutex (Day 13).
 
 ## Wrap-up
 

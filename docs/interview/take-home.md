@@ -1,11 +1,11 @@
 # Take-home playbook
 
-Several companies on your list test with code before they talk design:
-Mujin lists a take-home coding test, HENNGE an online coding challenge, and
-Recursive a pair-programming interview (sources on the
-[target companies](companies.md) page). The formats differ, but reviewers
-look for the same things: a working solution, clear decisions, tests that
-prove it, and no surprises when they run it.
+Several companies on your list test with code before they talk design. Mujin
+lists a take-home coding test, HENNGE an online coding challenge, and
+Recursive a pair-programming interview. The [target companies](companies.md)
+page has the sources. The formats differ, but reviewers look for the same
+things. They want a working solution, clear decisions, tests that prove it,
+and no surprises when they run it.
 
 `payd` is your model throughout. A take-home is a one-day `payd`: a small
 service or library, built test-first, with honest trade-offs in the README.
@@ -17,12 +17,11 @@ Read the prompt twice
     List the inputs, outputs and error cases you can see. Anything the
     prompt leaves open is a decision you'll write down.
 
-Ask, then assume
-:   If there's a channel for questions, ask the one or two that change the
-    design ("Can the same request arrive twice?", "Is persistence
-    required, or is in-memory fine?"). Everything else becomes an explicit
-    assumption in the README, so the reviewer sees a decision, not an
-    oversight.
+Ask, then assume : If there's a channel for questions, ask the one or two
+that change the design. For example: "Can the same request arrive twice?" or
+"Is persistence required, or is in-memory fine?" Everything else becomes an
+explicit assumption in the README, so the reviewer sees a decision, not an
+oversight.
 
 Time-box it
 :   If they say "about 4 hours", spend about 4 hours. Reviewers compare
@@ -39,9 +38,9 @@ Time-box it
 
 !!! warning "C++ instinct"
     The C++ habit is to build the abstraction layer first. In a Go
-    take-home, start with the concrete type and one interface at the seam
-    you actually need to fake in tests (a clock, a store, an upstream
-    client). Interfaces in Go are defined by the consumer, after the fact.
+    take-home, start with the concrete type. Add one interface at the seam
+    that you actually need to fake in tests: a clock, a store, an upstream
+    client. Interfaces in Go are defined by the consumer, after the fact.
     Day [7](../course/day-07.md) covers why.
 
 ## Repo layout
@@ -174,8 +173,8 @@ addr := flag.String("addr", envOr("ADDR", ":8080"), "listen address")
 flag.Parse()
 ```
 
-The standard `flag` package is enough. Validate config at startup and exit
-non-zero with a clear message; don't discover a bad value on the first
+The standard `flag` package is enough. Check config at startup and exit
+non-zero with a clear message. Don't discover a bad value on the first
 request.
 
 ### Logging with slog
@@ -304,13 +303,13 @@ an HTTP test with httptest. What isn't, and why.>
 ## Pre-submission checklist
 
 - [ ] `make test` passes on a clean clone (`git clone` into `/tmp` and run
-  it; this catches missing files).
+  it. This catches missing files).
 - [ ] `go test -race ./...` and `golangci-lint run` are clean.
 - [ ] `go.mod` has `go 1.26.0` and `toolchain go1.26.11`, and `go mod tidy`
   changes nothing.
-- [ ] Every error is checked; no `panic` on bad input; no `log.Fatal`
+- [ ] Every error is checked. No `panic` on bad input. No `log.Fatal`
   outside `main`.
-- [ ] Every goroutine has a way to stop; `context` flows from the request.
+- [ ] Every goroutine has a way to stop. `context` flows from the request.
 - [ ] The HTTP server has timeouts and shuts down on `SIGTERM`.
 - [ ] No secrets, binaries, `.DS_Store` or editor files committed.
 - [ ] The README covers run, assumptions, design, trade-offs and next steps.
@@ -327,7 +326,7 @@ as much as what you produce.
 
 - **Think aloud.** Say what you're about to do and why, before you type.
   Silence for five minutes reads as being stuck, even when you aren't.
-- **Restate the problem and confirm one example** before writing code.
+- **Restate the problem and check one example** before writing code.
 - **Tests first, or at least early.** Write the first table-driven case,
   watch it fail, make it pass. It shows the interviewer your target and
   catches misunderstandings in minute five, not minute forty.
@@ -339,7 +338,7 @@ as much as what you produce.
   race-free." It's the cheapest senior signal there is.
 - **Take hints gracefully.** If the interviewer nudges, follow it and say
   what you learned. Arguing a hint costs more than the hint.
-- **Narrate trade-offs as you go**: "I'll use a mutex here; with heavy read
+- **Narrate trade-offs as you go**: "I'll use a mutex here. With heavy read
   contention I'd look at sharding, which I can show if we have time."
 - **Know your editor.** Running a single test, jumping to a definition and
   renaming a symbol should be muscle memory before the interview day.

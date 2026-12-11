@@ -4,7 +4,7 @@ Today the relay moves events from the outbox to a partitioned broker, and severa
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | Partial indexes and `FOR UPDATE SKIP LOCKED`; Never wake the relay before `COMMIT`; `testing/synctest` for `AckTimeout` without waiting 30s |
+| S1 | [Learn](#s1-learn) | Partial indexes and `FOR UPDATE SKIP LOCKED`. Never wake the relay before `COMMIT`. `testing/synctest` for `AckTimeout` without waiting 30s |
 | S2 | [Build](#s2-build) | Partitioned broker and relay |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -37,7 +37,7 @@ LIMIT $1
 FOR UPDATE SKIP LOCKED;
 ```
 
-Relay A locks rows 1..64 and starts publishing them; Relay B concurrently
+Relay A locks rows 1..64 and starts publishing them. Relay B concurrently
 skips locked rows 1..64 and immediately claims rows 65..128. If Relay A
 crashes mid-publish, Postgres rolls back its open transaction and rows 1..64
 become claimable immediately.
@@ -55,7 +55,7 @@ every single payment).
 
 `broker_test.go` tests `AckTimeout` (5s) redelivery using Go's stdlib
 `testing/synctest`. `synctest.Run` creates an isolated bubble with virtual
-time; calling `synctest.Wait()` blocks until every goroutine in the bubble is
+time. Calling `synctest.Wait()` blocks until every goroutine in the bubble is
 durably idle, then advances the synthetic clock straight past `5s` in under a
 millisecond instead of making `go test -race` sleep for five real seconds.
 
@@ -93,7 +93,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
 ??? note "Model answer"
     1. **Each relay claims a batch** with `SELECT ... FOR UPDATE SKIP LOCKED LIMIT n`: rows locked by another relay are skipped instead of waited on.
     2. **A partial index** on unsent rows keeps that query fast as the table grows.
-    3. **Publish, then mark sent** in the same transaction that holds the locks; a crash before commit releases the rows for another relay.
+    3. **Publish, then mark sent** in the same transaction that holds the locks. A crash before commit releases the rows for another relay.
     4. **Ordering** holds only within a partition key, such as the payment ID, so related events go to the same partition.
 
 ## Wrap-up

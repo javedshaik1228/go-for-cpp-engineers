@@ -1,10 +1,10 @@
 # Day 17 · errgroup and hedging
 
-Today the risk engine bounds how many checks run at once and hedges slow ones by asking a second replica. `errgroup` does the bounding; hedging is a pattern you'll meet in every interview about tail latency.
+Today the risk engine bounds how many checks run at once and hedges slow ones by asking a second replica. `errgroup` does the bounding. Hedging is a pattern you'll meet in every interview about tail latency.
 
 | | Session | What you do |
 |---|---|---|
-| S1 | [Learn](#s1-learn) | errgroup; Three shapes of concurrent work; Why the engine uses errgroup only as a limiter; Hedged requests |
+| S1 | [Learn](#s1-learn) | errgroup. Three shapes of concurrent work. Why the engine uses errgroup only as a limiter. Hedged requests |
 | S2 | [Build](#s2-build) | Bounded concurrency and hedging |
 | S3 | [Finish and explain](#s3-finish-and-explain) | Get today's tests green, then answer one question out loud |
 
@@ -48,7 +48,7 @@ if err := g.Wait(); err != nil { // waits for every task, returns the first erro
 - `Wait` returns only the first error. To report all of them, record them
   yourself and `errors.Join` them.
 - A panic in a task isn't recovered. It crashes the process like a panic in
-  any goroutine; v0.25.0 deliberately doesn't carry panics over to `Wait`.
+  any goroutine. V0.25.0 deliberately doesn't carry panics over to `Wait`.
 
 | | `sync.WaitGroup` | `errgroup.Group` |
 |---|---|---|
@@ -83,7 +83,7 @@ buffered channel of tokens would do the same job.
 
 ### Hedged requests
 
-A hedge attacks tail latency. Send the request; if no answer has arrived
+A hedge attacks tail latency. Send the request. If no answer has arrived
 after a delay, send a second copy to another replica, take whichever answers
 first, and cancel the other.
 
@@ -91,7 +91,7 @@ first, and cancel the other.
   anything else that moves money: two winners mean two charges.
 - **It costs load.** Budget it. Hedging only after about the p95 latency
   means roughly 5% of requests send a second copy. A fixed `after` is the
-  simple version; production systems often track the percentile.
+  simple version. Production systems often track the percentile.
 - **Cancel the losers and let them exit**: a derived context with
   `defer cancel()`, and an answers channel buffered to the number of
   replicas.
@@ -108,7 +108,7 @@ You synced the tests for this stretch on [Day 16](day-16.md#s2-build). If Day 16
 
 ### Bounded concurrency and hedging {#s4-bounded-concurrency-and-hedging}
 
-Add `MaxInFlight` with an `errgroup.Group` and `SetLimit`. Launch from a
+Add `MaxInFlight` with an `errgroup.Group` and `SetLimit`. Start from a
 separate goroutine that stops once `ctx` is done (Hint 2 says why). Then
 write `Hedged`: start `replicas[0]`, start the next replica when a timer
 fires or the current one fails, return the first success under the hedge's

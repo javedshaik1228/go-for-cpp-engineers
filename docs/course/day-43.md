@@ -212,13 +212,13 @@ Finish today's build step until its tests pass. Then answer the question out lou
        `context`, hedged replicas with 50ms stagger, partial failure fails open
        below `FailClosedAt` and closed at or above).
     4. **1:45 Acquirer routing.** Explicit gRPC error taxonomy (`Unavailable`
-       fails over to next bank; timeout / `Unknown` / `Internal` retries the
+       fails over to next bank. Timeout / `Unknown` / `Internal` retries the
        *same* bank with the *same* key), atomic CAS state machine circuit
        breakers, full jitter backoff. Authorize is never hedged.
     5. **2:30 Data correctness.** Edge `idempotency_keys` (`409` in-flight,
-       `422` mismatch, recovery points + bank pinning); Postgres `Ledger` locks
+       `422` mismatch, recovery points + bank pinning). Postgres `Ledger` locks
        accounts in sorted ID order (`FOR UPDATE`) and checks overdrafts before
-       posting; `Transactor` combines `Payments.Update` (first, version CAS),
+       posting. `Transactor` combines `Payments.Update` (first, version CAS),
        `Ledger.Post`, and `Outbox.Append` in one ACID transaction.
     6. **3:30 Events and webhooks.** Outbox relay (`FOR UPDATE SKIP LOCKED`,
        post-commit notify) -> FNV-1a partitioned broker with consumer groups ->
@@ -227,7 +227,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
        jitter + DLQ).
     7. **4:15 Operations.** Ordered `SIGTERM` shutdown (readiness flip -> HTTP
        shutdown -> gRPC graceful stop -> relay/broker/dispatcher drain -> pools
-       last); distroless non-root static binary, Go 1.25+ cgroup `GOMAXPROCS`
+       last). Distroless non-root static binary, Go 1.25+ cgroup `GOMAXPROCS`
        + 90% `GOMEMLIMIT`, `pprof` + `FlightRecorder`, `chaos` behind build tags.
 
     **Follow-ups to expect.** Keep one concrete story ready from your own
@@ -237,7 +237,7 @@ Finish today's build step until its tests pass. Then answer the question out lou
     `FOR UPDATE` stopping deadlocks.
 
     **Where it comes up.** System design + Go architecture interviews across
-    every target company on [companies.md](../interview/companies.md); finish by
+    every target company on [companies.md](../interview/companies.md). Finish by
     drilling [rapid-fire.md](../interview/rapid-fire.md) under two minutes per
     topic.
 
@@ -259,9 +259,9 @@ checkpoint for everything so far.
 - [GoogleContainerTools/distroless (`static-debian12:nonroot`)](https://github.com/GoogleContainerTools/distroless)
 
 **New rows for the [C++ → Go reference](../reference/index.md):**
-container heap soft limit → `debug.SetMemoryLimit` from `/sys/fs/cgroup/memory.max`;
-conditional debug/chaos hooks → `//go:build chaos` vs `//go:build !chaos`;
-always-on rolling execution trace → `runtime/trace.FlightRecorder`; static
+container heap soft limit → `debug.SetMemoryLimit` from `/sys/fs/cgroup/memory.max`.
+Conditional debug/chaos hooks → `//go:build chaos` vs `//go:build !chaos`.
+Always-on rolling execution trace → `runtime/trace.FlightRecorder`. Static
 non-root container → `CGO_ENABLED=0` + `gcr.io/distroless/static-debian12:nonroot`.
 
 Next: [Day 44 · Consistency models and read-your-writes](day-44.md).

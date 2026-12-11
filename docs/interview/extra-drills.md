@@ -4,9 +4,9 @@ Seven design drills beyond the daily S6 drills, each aimed at a cluster on
 your [target companies](companies.md) list. Use them after Day 41, or
 earlier once the related days are done.
 
-Run them like the daily drills: set a 20-minute timer, spend two minutes
-asking clarifying questions out loud (write your own answers down), then
-talk through the design for 8–10 minutes as if at a whiteboard. Open the
+Run them like the daily drills. Set a 20-minute timer. Spend two minutes
+asking clarifying questions out loud, and write your own answers down. Then
+talk through the design for 8–10 minutes, as if at a whiteboard. Open the
 model answer only after that.
 
 | Drill | Topic | Maps to | Days |
@@ -53,25 +53,25 @@ model answer only after that.
        `SELECT ... FOR UPDATE` in a fixed order (by account ID), so two
        opposite transfers can't deadlock. Alternatively run at
        `SERIALIZABLE` and retry on SQLSTATE `40001`. Say which one you'd
-       pick and why (row locks are predictable; serializable is simpler to
+       pick and why (row locks are predictable. Serializable is simpler to
        reason about but retries under contention).
     4. **"Exactly once" for the user.** Clients send an idempotency key.
        The key, a request fingerprint and the final response are stored in
        the same transaction as the postings, under a unique constraint. A
-       retry returns the stored response; a retry with a different body gets
-       `422`; a concurrent duplicate gets `409`. Multi-step flows keep
+       retry returns the stored response. A retry with a different body gets
+       `422`. A concurrent duplicate gets `409`. Multi-step flows keep
        recovery points so a crashed request resumes instead of restarting.
     5. **Side effects through an outbox.** Notifications, fraud signals and
        analytics come from an outbox row written in the same transaction,
        relayed to Kafka keyed by account ID. Consumers dedupe on event ID.
     6. **Hot accounts.** A merchant account taking thousands of credits a
        second serializes on one row. Split it into N sub-accounts and credit
-       a random one; sum them for the balance. Debits from it are rarer and
+       a random one. Sum them for the balance. Debits from it are rarer and
        can lock all shards or draw from one with enough funds.
     7. **Scale-out.** 1,000 TPS is within reach of one well-tuned Postgres
-       primary; contention breaks first, not throughput. Beyond that, shard
+       primary. Contention breaks first, not throughput. Beyond that, shard
        by account ID. Keep both legs of a transfer in one shard where you
-       can; across shards, use a saga with a pending state and compensating
+       can. Across shards, use a saga with a pending state and compensating
        entries, not two-phase commit.
     8. **Reconciliation.** A scheduled job checks that postings sum to zero
        and balances match the postings, and reconciles against bank
@@ -80,7 +80,7 @@ model answer only after that.
     **Follow-ups to expect.**
 
     - *"The bank call times out after you've debited the wallet. Now
-      what?"* The transfer stays pending; retry with the same idempotency
+      what?"* The transfer stays pending. Retry with the same idempotency
       key, or query the bank. Reverse with a compensating entry, never a
       delete.
     - *"Can you cache balances in Redis?"* For display, with a short TTL.
@@ -134,20 +134,20 @@ model answer only after that.
     3. **Single writer per book.** Partition by symbol. One goroutine owns
        each order book and consumes its partition in sequence order. No
        mutex on the book at all: ownership replaces locking. Spread books
-       across processes; give the hottest symbols their own.
+       across processes. Give the hottest symbols their own.
     4. **Determinism.** The engine is a pure function of its input
        sequence: no wall-clock reads (the sequencer stamps time), no map
        iteration order, integer arithmetic only. Then a replay produces the
        identical book and trades, which is what makes recovery and hot
        standbys work.
     5. **Event sourcing and snapshots.** The input log is the source of
-       truth. Snapshot each book every N events with its sequence number;
-       recovery loads the latest snapshot and replays the rest. A standby
+       truth. Snapshot each book every N events with its sequence number.
+       Recovery loads the latest snapshot and replays the rest. A standby
        replays the same log and is promoted on failure, using an epoch so
        only one engine publishes.
     6. **Backpressure.** Bounded queues between stages. When a symbol's
        queue is full, the gateway rejects new orders with a retryable
-       "busy" response instead of buffering without limit; per-account rate
+       "busy" response instead of buffering without limit. Per-account rate
        limits stop one client from starving the rest. Market data is
        conflated (latest book state) before orders are ever dropped.
     7. **Data structures and GC.** Price levels in a sorted structure (or an
@@ -161,20 +161,20 @@ model answer only after that.
     **Follow-ups to expect.**
 
     - *"How do you fail over without matching an order twice?"* The standby
-      consumes the same sequenced log; only the leader for the current epoch
+      consumes the same sequenced log. Only the leader for the current epoch
       publishes, and downstream consumers dedupe by sequence number.
     - *"What about GC pauses?"* Go's stop-the-world pauses are short, and
       most GC work is concurrent, but it costs CPU. Cut allocation on the
       hot path, set `GOMEMLIMIT`, and measure tail latency with the flight
       recorder rather than guessing.
     - *"Why not one goroutine per order?"* Ordering. Matching is inherently
-      sequential per book; concurrency comes from many books.
+      sequential per book. Concurrency comes from many books.
     - *"24/7: how do you deploy?"* Start a new engine version as a standby,
       let it catch up from the log, switch leadership at a sequence number.
 
     **C++ comparison.** This is the LMAX-style single-threaded engine that
     C++ and Java shops build with ring buffers. In Go, a goroutine owning
-    the book and reading from a channel is the idiomatic version; batch
+    the book and reading from a channel is the idiomatic version. Batch
     messages if channel overhead per order shows up in the profile.
 
     **Related days.** [13](../course/day-13.md) (goroutines and channels),
@@ -202,7 +202,7 @@ model answer only after that.
 
     **Senior-level outline.**
 
-    1. **Clarify.** Video goes through the CDN; this is the metadata and
+    1. **Clarify.** Video goes through the CDN. This is the metadata and
        control channel. Message rate and size per event? Is "latest value
        wins" acceptable (scores) or must every message arrive (chat)? Peak
        concurrent connections? WebSocket, SSE, or polling a CDN-cached
@@ -219,11 +219,11 @@ model answer only after that.
        handshakes. Measure memory per connection, size gateways from it, and
        raise fd limits.
     4. **Coalescing.** For latest-value data, keep one slot per topic per
-       connection and overwrite it; send on a tick (say every 250 ms) in one
+       connection and overwrite it. Send on a tick (say every 250 ms) in one
        frame. That bounds work per connection no matter how fast updates
        arrive.
     5. **Slow consumers.** Each connection has a small bounded send queue.
-       If it's full, conflate or drop; if the client stays behind,
+       If it's full, conflate or drop. If the client stays behind,
        disconnect it. The broadcaster never blocks on one client.
     6. **Load shedding.** Admission control on new connections (a token
        bucket on handshakes per gateway), feature degradation in priority
@@ -240,7 +240,7 @@ model answer only after that.
     **Follow-ups to expect.**
 
     - *"Why topics and not per-user channels?"* Fan-out cost scales with
-      gateways, not users; per-user state lives only on the gateway that
+      gateways, not users. Per-user state lives only on the gateway that
       holds the connection.
     - *"How do you deploy gateways holding a million connections?"* Drain
       gradually: stop accepting, ask clients to reconnect elsewhere in
@@ -297,10 +297,10 @@ model answer only after that.
        `CopyFrom` beats row-by-row inserts by a wide margin.
     6. **Dedup and ordering.** A unique key on `(device_id, seq)` with
        `ON CONFLICT DO NOTHING` makes redelivery harmless. One consumer per
-       partition keeps per-device order; late data is placed by event time,
+       partition keeps per-device order. Late data is placed by event time,
        not arrival time.
     7. **Storage.** Time-partitioned tables so retention is dropping a
-       partition, not a huge `DELETE`; downsample old data.
+       partition, not a huge `DELETE`. Downsample old data.
     8. **Failure modes.** A consumer crash mid-batch means redelivery, which
        dedup absorbs. A poison message goes to a dead-letter queue after N
        attempts instead of blocking its partition.
@@ -309,8 +309,8 @@ model answer only after that.
 
     - *"A device's clock is wrong. Now what?"* Order by the device sequence
       number, record server receive time as well, and flag large skew.
-    - *"One device floods the system."* Per-device rate limits at the edge;
-      it only affects its own partition.
+    - *"One device floods the system."* Per-device rate limits at the edge.
+      It only affects its own partition.
     - *"How do you bound memory?"* Every queue is bounded and every batch
       has a size cap, so memory is a sum you can compute.
 
@@ -329,9 +329,9 @@ model answer only after that.
 ## Drill 5 · A Kubernetes controller's reconcile loop {#drill-5}
 
 > Walk me through how you'd write a Kubernetes controller for a custom
-> resource, say a managed database cluster. How does it learn about
-> changes, what does one reconcile do, and how does it behave when it
-> crashes, runs as several replicas, or the resource is deleted?
+> resource, say a managed database cluster. How does it learn about changes?
+> What does one reconcile do? How does it behave when it crashes, runs as
+> several replicas, or the resource is deleted?
 
 **Maps to:** Cybozu, Cisco and Mujin, in the Kubernetes and IoT clusters on
 the [target companies](companies.md) page.
@@ -344,7 +344,7 @@ the [target companies](companies.md) page.
     **Senior-level outline.**
 
     1. **Desired vs observed state.** The resource's `spec` is what the user
-       wants; `status` is what the controller observed. The controller's job
+       wants. `status` is what the controller observed. The controller's job
        is to move the world towards `spec` and report in `status`.
     2. **Informers.** A shared informer lists and then watches the
        resources, keeping a local cache and calling handlers on changes.
@@ -359,7 +359,7 @@ the [target companies](companies.md) page.
        coalesced events are harmless. It must be idempotent: running it
        twice in a row does nothing the second time.
     5. **Errors and requeues.** Return an error to requeue with per-key
-       exponential backoff; requeue after a delay to poll slow external
+       exponential backoff. Requeue after a delay to poll slow external
        state. Conflicts on `resourceVersion` (optimistic concurrency) are
        normal: requeue and re-read.
     6. **Ownership and deletion.** Children carry owner references so the
@@ -370,21 +370,21 @@ the [target companies](companies.md) page.
        reasons and `observedGeneration`, written through the status
        subresource, and only when they change, to avoid update loops.
     8. **High availability.** Several replicas with leader election on a
-       Lease object; only the leader reconciles. On losing the lease, cancel
+       Lease object. Only the leader reconciles. On losing the lease, cancel
        the context and stop at once.
 
     **Follow-ups to expect.**
 
     - *"Why not act on the event payload directly?"* Events can be missed,
-      merged or arrive out of order; the current state can't be wrong.
-    - *"How do you test it?"* Unit-test `Reconcile` against a fake client;
-      integration-test with envtest (a real API server and etcd, no
+      merged or arrive out of order. The current state can't be wrong.
+    - *"How do you test it?"* Unit-test `Reconcile` against a fake client.
+      Integration-test with envtest (a real API server and etcd, no
       kubelet).
     - *"The controller restarts and reconciles 10,000 objects at once."*
       Bounded worker count, the queue's rate limiter, and reconciles cheap
       enough that a full resync is routine.
     - *"controller-runtime or raw client-go?"* controller-runtime for most
-      operators; client-go when you need control over informers and queues.
+      operators. Client-go when you need control over informers and queues.
 
     **C++ comparison.** It's an event loop with dirty flags instead of
     per-event callbacks: mark the object dirty, and later bring it fully up
@@ -403,9 +403,10 @@ the [target companies](companies.md) page.
 ## Drill 6 · A rate-limited gateway that streams LLM responses {#drill-6}
 
 > Several internal teams call large language models through one gateway
-> you own. Responses stream token by token to the caller. Design it so each
-> tenant gets a fair share of a token budget, cancelled requests stop
-> costing money, and failures don't produce duplicated or garbled output.
+> you own. Responses stream token by token to the caller. Design it so that
+> each tenant gets a fair share of a token budget. Cancelled requests must
+> stop costing money. Failures must not produce duplicated or garbled
+> output.
 
 **Maps to:** Recursive and LegalOn, in the LLM and AI cluster on the
 [target companies](companies.md) page.
@@ -426,7 +427,7 @@ the [target companies](companies.md) page.
        `WriteTimeout` kills long streams, so extend the write deadline per
        chunk with the response controller instead. Over gRPC, server
        streaming gives you flow control for free.
-    3. **Cancellation.** The caller's disconnect cancels `r.Context()`; pass
+    3. **Cancellation.** The caller's disconnect cancels `r.Context()`. Pass
        that context into the upstream request so the provider call stops
        and stops billing. Add an overall deadline and an idle timeout
        between tokens.
@@ -461,7 +462,7 @@ the [target companies](companies.md) page.
       streams up to a cap, then sends a final event telling callers to
       resume or retry.
     - *"Slow reader?"* A bounded buffer between the upstream reader and the
-      downstream writer; if it fills, the caller is too slow and the
+      downstream writer. If it fills, the caller is too slow and the
       request is cancelled, upstream included.
 
     **C++ comparison.** In an async C++ proxy you'd thread a cancellation
